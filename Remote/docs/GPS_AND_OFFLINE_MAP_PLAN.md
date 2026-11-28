@@ -49,3 +49,16 @@ Important current limitation: this module does not yet draw map tiles in LVGL. T
 
 
 For the complete project decisions and current readiness boundary, see [`PROJECT_MASTER_STATUS.md`](PROJECT_MASTER_STATUS.md).
+
+## Boat-up offline renderer continuation (2026-11-28)
+
+The Remote renderer now rotates installed RGB565 offline tiles around the
+boat using fresh heading telemetry. Home, waypoint and route overlays use the
+same rotated projection; map dragging is transformed back into world
+coordinates. If heading is invalid or outside 0–359.999 degrees, the renderer
+falls back to north-up. This is software implementation only: compass
+calibration, tile-edge alignment, SD load time and rendering performance still
+need review on the Waveshare board. Online Google Maps rendering remains
+separate and unavailable until its credential, TLS, decoder and attribution
+path is implemented. Map tiles are not downloaded from Google or public OSM
+servers.

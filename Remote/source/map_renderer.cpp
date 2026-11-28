@@ -10,17 +10,23 @@
 #include <string.h>
 #include <stdio.h>
 
-static constexpr uint8_t TILE_SLOTS=12;
+static constexpr uint8_t TILE_GRID_WIDTH=4,TILE_GRID_HEIGHT=4;
+static constexpr uint8_t TILE_SLOTS=TILE_GRID_WIDTH*TILE_GRID_HEIGHT;
 static constexpr uint8_t MIN_ZOOM=5,MAX_ZOOM=19;
-struct TileSlot { int32_t x,y; uint8_t z; OfflineMapStyle style; uint16_t *pixels; lv_image_dsc_t dsc; lv_obj_t *image; bool valid; uint32_t retryAt; };
+struct TileSlot { int32_t x,y; uint8_t z; OfflineMapStyle style; uint16_t *pixels; lv_image_dsc_t dsc; lv_obj_t *image; bool valid; uint32_t retryAt; int32_t rotation10; };
 static TileSlot tiles[TILE_SLOTS]={};
 static TileSlot *pendingTile=nullptr;
 static lv_obj_t *view=nullptr,*boat=nullptr,*home=nullptr,*wps[16]={},*route=nullptr,*zoomText=nullptr,*attributionLabel=nullptr;
 static lv_point_precise_t routePoints[2];
 static uint8_t zoomLevel=15; static OfflineMapStyle mapStyle=OFFLINE_MAP_STREET;
 static double centerLat=0,centerLon=0; static bool haveCenter=false,followBoat=true;
+static double viewHeadingDeg=0.0; // Zero keeps north-up until fresh compass heading is available.
 static lv_point_t dragPoint={};static bool dragging=false;
 static int viewW=0,viewH=0;
+static int32_t headingRotation10(){
+ int32_t angle=(int32_t)lround(-viewHeadingDeg*10.0);
+ angle%=3600;if(angle<0)angle+=3600;return angle;
+}
 static lv_color_t missingColor(){return lv_color_hex(0x263746);}
 static bool offlineSourceSelected(){
  const MapSourceMode mode=mapSource_getMode();
@@ -60,22 +66,33 @@ static void drawTiles()
  if(!offlineSourceSelected()||!offlineMap_hasMapData()){for(auto&t:tiles){hideTile(t);releaseTile(t);}return;}
  if(!haveCenter){if(pendingTile)releaseTile(*pendingTile);for(auto&t:tiles)hideTile(t);return;}
  const MapWorldPixel c=mapProjection_toWorldPixel(centerLat,centerLon,zoomLevel);
- const double left=c.x-viewW/2.0,top=c.y-viewH/2.0;
- const int32_t firstX=(int32_t)floor(left/256.0),firstY=(int32_t)floor(top/256.0);
+ // Rotate the viewport corners into map coordinates so boat-up mode loads
+ // every tile that can appear after the imagery is rotated around the boat.
+ double minX=0,maxX=0,minY=0,maxY=0;
+ for(uint8_t corner=0;corner<4;corner++){
+  const double sx=(corner&1U)?viewW/2.0:-viewW/2.0;
+  const double sy=(corner&2U)?viewH/2.0:-viewH/2.0;
+  const MapWorldPixel offset=mapProjection_screenOffsetToWorld(sx,sy,viewHeadingDeg);
+  if(corner==0){minX=maxX=offset.x;minY=maxY=offset.y;}
+  else{minX=fmin(minX,offset.x);maxX=fmax(maxX,offset.x);minY=fmin(minY,offset.y);maxY=fmax(maxY,offset.y);}
+ }
+ const int32_t firstX=(int32_t)floor((c.x+minX)/256.0),firstY=(int32_t)floor((c.y+minY)/256.0);
+ const int32_t lastX=(int32_t)floor((c.x+maxX)/256.0),lastY=(int32_t)floor((c.y+maxY)/256.0);
  const int32_t n=(1L<<zoomLevel);
  uint8_t loadsThisUpdate=0;
  // Cancel requests no longer matching the current viewport before doing I/O.
  if(pendingTile){
-  const int idx=(int)(pendingTile-tiles),dx=idx%4,dy=idx/4;
+  const int idx=(int)(pendingTile-tiles),dx=idx%TILE_GRID_WIDTH,dy=idx/TILE_GRID_WIDTH;
   const int32_t tx=firstX+dx,ty=firstY+dy;
-  if(ty<0||ty>=n||tx*256.0>=left+viewW||ty*256.0>=top+viewH||pendingTile->x!=(tx%n+n)%n||pendingTile->y!=ty||pendingTile->z!=zoomLevel||pendingTile->style!=mapStyle)releaseTile(*pendingTile);
+  if(tx>lastX||ty>lastY||ty<0||ty>=n||pendingTile->x!=(tx%n+n)%n||pendingTile->y!=ty||pendingTile->z!=zoomLevel||pendingTile->style!=mapStyle)releaseTile(*pendingTile);
  }
  if(pendingTile){stepTile();loadsThisUpdate=1;}
  // At most one 4 KiB read or one file-open per renderer update.
- for(int dy=0;dy<3;dy++)for(int dx=0;dx<4;dx++)
+ const int32_t rotation=headingRotation10();
+ for(int dy=0;dy<TILE_GRID_HEIGHT;dy++)for(int dx=0;dx<TILE_GRID_WIDTH;dx++)
  {
-  const uint8_t idx=(uint8_t)(dy*4+dx);TileSlot &t=tiles[idx];hideTile(t);
-  const int32_t displayX=firstX+dx,ty=firstY+dy;if(ty<0||ty>=n||displayX*256.0>=left+viewW||ty*256.0>=top+viewH){releaseTile(t);continue;}
+  const uint8_t idx=(uint8_t)(dy*TILE_GRID_WIDTH+dx);TileSlot &t=tiles[idx];hideTile(t);
+  const int32_t displayX=firstX+dx,ty=firstY+dy;if(displayX>lastX||ty>lastY||ty<0||ty>=n){releaseTile(t);continue;}
   const int32_t tileX=(displayX%n+n)%n;
   const bool matches=t.valid&&t.x==tileX&&t.y==ty&&t.z==zoomLevel&&t.style==mapStyle&&(t.pixels||pendingTile==&t||(int32_t)(millis()-t.retryAt)<0);
   if(!matches)
@@ -84,14 +101,18 @@ static void drawTiles()
    loadTileInto(t,tileX,ty,zoomLevel);++loadsThisUpdate;
   }
   if(!t.pixels)continue;
-  lv_obj_set_pos(t.image,(int)round(displayX*256.0-left),(int)round(ty*256.0-top));
+  const double worldDx=(displayX+0.5)*256.0-c.x,worldDy=(ty+0.5)*256.0-c.y;
+  const MapWorldPixel screen=mapProjection_screenOffsetToWorld(worldDx,worldDy,-viewHeadingDeg);
+  lv_obj_set_pos(t.image,(int)round(viewW/2.0+screen.x-128.0),(int)round(viewH/2.0+screen.y-128.0));
+  if(t.rotation10!=rotation){lv_image_set_rotation(t.image,rotation);t.rotation10=rotation;}
   lv_obj_remove_flag(t.image,LV_OBJ_FLAG_HIDDEN);
  }
 }
 static bool projectPoint(float lat,float lon,int &x,int &y){
  if(!haveCenter)return false;MapWorldPixel c=mapProjection_toWorldPixel(centerLat,centerLon,zoomLevel),p=mapProjection_toWorldPixel(lat,lon,zoomLevel);
  double dx=p.x-c.x,dy=p.y-c.y;if(dx>=(double)(1UL<<zoomLevel)*256/2)dx-=((double)(1UL<<zoomLevel)*256);if(dx< -((double)(1UL<<zoomLevel)*256/2))dx+=((double)(1UL<<zoomLevel)*256);
- x=(int)round(viewW/2.0+dx);y=(int)round(viewH/2.0+dy);return x>=-24&&x<=viewW+24&&y>=-24&&y<=viewH+24;
+ const MapWorldPixel screen=mapProjection_screenOffsetToWorld(dx,dy,-viewHeadingDeg);
+ x=(int)round(viewW/2.0+screen.x);y=(int)round(viewH/2.0+screen.y);return x>=-24&&x<=viewW+24&&y>=-24&&y<=viewH+24;
 }
 static void panEvent(lv_event_t *e){
  if(!haveCenter)return;
@@ -101,7 +122,7 @@ static void panEvent(lv_event_t *e){
  if(lv_event_get_code(e)==LV_EVENT_RELEASED||lv_event_get_code(e)==LV_EVENT_PRESS_LOST){dragging=false;return;}
  if(!dragging)return;
  int dx=p.x-dragPoint.x,dy=p.y-dragPoint.y;
- if(dx||dy){followBoat=false;mapProjection_pan(centerLat,centerLon,zoomLevel,-dx,-dy);dragPoint=p;}
+ if(dx||dy){followBoat=false;const MapWorldPixel world=mapProjection_screenOffsetToWorld(dx,dy,viewHeadingDeg);mapProjection_pan(centerLat,centerLon,zoomLevel,-world.x,-world.y);dragPoint=p;}
 }
 void mapRenderer_create(lv_obj_t *viewport){
  if(!viewport||view)return;
@@ -115,10 +136,14 @@ void mapRenderer_create(lv_obj_t *viewport){
  for(uint8_t i=0;i<16;i++){wps[i]=lv_label_create(view);lv_label_set_text(wps[i],"WP");lv_obj_set_style_text_color(wps[i],lv_color_hex(0x7CFC00),LV_PART_MAIN);lv_obj_set_style_bg_color(wps[i],lv_color_hex(0x162A38),LV_PART_MAIN);lv_obj_set_style_bg_opa(wps[i],LV_OPA_COVER,LV_PART_MAIN);lv_obj_set_style_pad_all(wps[i],2,LV_PART_MAIN);lv_obj_add_flag(wps[i],LV_OBJ_FLAG_HIDDEN);}
  attributionLabel=lv_label_create(view);lv_obj_set_style_text_color(attributionLabel,lv_color_hex(0xFFFFFF),LV_PART_MAIN);lv_obj_set_style_bg_color(attributionLabel,lv_color_hex(0x101820),LV_PART_MAIN);lv_obj_set_style_bg_opa(attributionLabel,LV_OPA_80,LV_PART_MAIN);lv_obj_set_style_pad_all(attributionLabel,2,LV_PART_MAIN);lv_label_set_long_mode(attributionLabel,LV_LABEL_LONG_DOT);lv_obj_add_flag(attributionLabel,LV_OBJ_FLAG_HIDDEN);
 }
-void mapRenderer_update(bool gpsValid,float boatLat,float boatLon,float heading,bool homeValid,float homeLat,float homeLon,const MapRendererWaypoint *waypoints,uint8_t selectedIndex,bool returnHome){
+void mapRenderer_update(bool gpsValid,float boatLat,float boatLon,bool headingValid,float heading,bool homeValid,float homeLat,float homeLon,const MapRendererWaypoint *waypoints,uint8_t selectedIndex,bool returnHome){
  if(!view)return;
- (void)heading;if(offlineMap_hasMapData()&&mapStyle!=offlineMap_getStyle()){mapStyle=offlineMap_getStyle();for(auto&t:tiles)releaseTile(t);}
+ const double nextHeading=headingValid&&isfinite(heading)&&heading>=0.0f&&heading<360.0f?heading:0.0;
+ const bool headingChanged=fabs(nextHeading-viewHeadingDeg)>=0.25;
+ viewHeadingDeg=nextHeading;
+ if(offlineMap_hasMapData()&&mapStyle!=offlineMap_getStyle()){mapStyle=offlineMap_getStyle();for(auto&t:tiles)releaseTile(t);}
  if(followBoat)haveCenter=false;viewW=lv_obj_get_width(view);viewH=lv_obj_get_height(view);bool validCenter=gpsValid;if(!followBoat&&haveCenter){}else if(validCenter){centerLat=boatLat;centerLon=boatLon;haveCenter=true;}else if(homeValid){centerLat=homeLat;centerLon=homeLon;haveCenter=true;}else{for(uint8_t i=0;i<16;i++)if(waypoints&&waypoints[i].valid){centerLat=waypoints[i].lat;centerLon=waypoints[i].lon;haveCenter=true;break;}}
+ if(headingChanged){const int32_t rotation=headingRotation10();for(auto &t:tiles)if(t.image&&t.pixels){lv_image_set_rotation(t.image,rotation);t.rotation10=rotation;}}
  drawTiles();
  if(attributionLabel){
   char attribution[128]={0};
@@ -140,6 +165,6 @@ void mapRenderer_setStyle(OfflineMapStyle style){if(style!=mapStyle){mapStyle=st
 
 void mapRenderer_invalidateTiles(){for(auto&t:tiles)releaseTile(t);drawTiles();}
 
-void mapRenderer_resetProfile(){haveCenter=false;followBoat=true;dragging=false;zoomLevel=lakeStorage_getZoom();for(auto&t:tiles){releaseTile(t);hideTile(t);}if(route)lv_obj_add_flag(route,LV_OBJ_FLAG_HIDDEN);if(home)lv_obj_add_flag(home,LV_OBJ_FLAG_HIDDEN);for(auto *w:wps)if(w)lv_obj_add_flag(w,LV_OBJ_FLAG_HIDDEN);}
+void mapRenderer_resetProfile(){haveCenter=false;followBoat=true;dragging=false;viewHeadingDeg=0.0;zoomLevel=lakeStorage_getZoom();for(auto&t:tiles){releaseTile(t);hideTile(t);t.rotation10=-1;}if(route)lv_obj_add_flag(route,LV_OBJ_FLAG_HIDDEN);if(home)lv_obj_add_flag(home,LV_OBJ_FLAG_HIDDEN);for(auto *w:wps)if(w)lv_obj_add_flag(w,LV_OBJ_FLAG_HIDDEN);}
 
 void mapRenderer_recenter(){followBoat=true;dragging=false;}
