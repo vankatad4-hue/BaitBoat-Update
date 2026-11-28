@@ -62,3 +62,11 @@ need review on the Waveshare board. Online Google Maps rendering remains
 separate and unavailable until its credential, TLS, decoder and attribution
 path is implemented. Map tiles are not downloaded from Google or public OSM
 servers.
+
+The boat-up change is synced at source commit `35ac5fc6`. Its Remote
+PlatformIO no-flash build passed in [run #46165649894](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46165649894),
+Remote host checks passed in [run #46165649926](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46165649926),
+source inventory passed in [run #46165649845](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46165649845),
+and packaging passed in [run #46165649836](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46165649836).
+These verify compile/software contracts only; heading calibration, SD tile
+alignment and runtime rendering still need the physical Waveshare remote.
