@@ -70,7 +70,7 @@ Both exporters are capped at 6,000 tiles to match the Remote firmware index and 
 
 
 ## Coverage index ver029.1
-The MBTiles area exporter now writes `/maps/coverage_index.csv` (`z,x,y,present`) including missing planned tile entries. The remote requires a valid index at boot and checks indexed coverage before tile reads. Firmware index limit is 6000 rows. Map Manager shows coverage counts and selected area coverage. This is not a downloader or staged-pack installer; no import transfer progress exists yet.
+The ver029.1 milestone added `/maps/coverage_index.csv` (`z,x,y,present`), boot-time index validation and coverage counts. At that milestone it did not yet provide a staged-pack installer; the later import path is described below.
 
 
 ## Coverage index + import path
