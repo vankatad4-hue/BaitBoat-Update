@@ -4,6 +4,7 @@ import argparse, json, sqlite3
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import urlparse
 from PIL import Image
 from map_area_planner import build_plan
 
@@ -14,6 +15,18 @@ SOURCE_TYPE_CHOICES = ("raster-mbtiles", "osm-pbf-rendered")
 def pack_created_utc():
     """Return an ISO-8601 UTC pack-build time; this is not source-data freshness."""
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+def validate_source_type(source_type, attribution, licence_url):
+    """Require on-pack OSM credit and its copyright link for OSM PBF renders."""
+    if source_type not in SOURCE_TYPE_CHOICES:
+        raise ValueError(f"source_type must be one of {SOURCE_TYPE_CHOICES}")
+    if source_type == "osm-pbf-rendered":
+        credit = attribution.casefold()
+        licence = urlparse(licence_url)
+        if "openstreetmap" not in credit or "odbl" not in credit:
+            raise ValueError("OSM PBF packs must attribute OpenStreetMap contributors and mention ODbL")
+        if licence.scheme.lower() != "https" or licence.hostname not in ("www.openstreetmap.org", "openstreetmap.org") or not licence.path.startswith("/copyright"):
+            raise ValueError("OSM PBF packs must link to https://www.openstreetmap.org/copyright")
 
 def validate_metadata(style, provider, attribution, licence_url):
     if style not in ("street", "satellite"):
@@ -43,7 +56,7 @@ def single_line(value):
 
 def export_area(mbtiles_path,output_dir,style,lat,lon,side_m,zooms,provider,attribution,licence_url,source_type="raster-mbtiles"):
     provider=single_line(provider);attribution=single_line(attribution);licence_url=single_line(licence_url)
-    if source_type not in SOURCE_TYPE_CHOICES:raise ValueError(f"source_type must be one of {SOURCE_TYPE_CHOICES}")
+    validate_source_type(source_type,attribution,licence_url)
     validate_metadata(style,provider,attribution,licence_url)
     if not zooms:raise ValueError("At least one zoom level is required")
     created=pack_created_utc()

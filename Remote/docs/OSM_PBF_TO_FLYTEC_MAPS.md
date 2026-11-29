@@ -91,7 +91,8 @@ The map displays `© OpenStreetMap contributors | ODbL 1.0 |
 openstreetmap.org/copyright`; the manifest also retains the full copyright URL.
 It records `source_type=osm-pbf-rendered` and `pack_created_utc` in ISO-8601
 UTC. The timestamp is when this pack was built, not the update date of the OSM
-source extract.
+source extract. The exporter rejects an OSM source type if its attribution omits
+OpenStreetMap or ODbL, or if its licence URL omits the OSM copyright page.
 
 ## Limits
 

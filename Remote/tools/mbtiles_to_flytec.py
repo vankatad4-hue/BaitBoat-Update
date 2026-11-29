@@ -18,6 +18,7 @@ from mbtiles_area_export import (
     rgb565_le,
     single_line,
     validate_metadata,
+    validate_source_type,
 )
 from map_area_planner import MAX_PACK_TILES
 
@@ -26,8 +27,7 @@ def export_archive(mbtiles_path, output_dir, style, attribution, licence_url, so
     """Convert every tile in a local MBTiles archive to firmware pack format."""
     attribution = single_line(attribution)
     licence_url = single_line(licence_url)
-    if source_type not in SOURCE_TYPE_CHOICES:
-        raise ValueError(f"source_type must be one of {SOURCE_TYPE_CHOICES}")
+    validate_source_type(source_type, attribution, licence_url)
     created = pack_created_utc()
     db = sqlite3.connect(f"file:{Path(mbtiles_path).resolve()}?mode=ro", uri=True)
     try:
