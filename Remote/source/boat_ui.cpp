@@ -331,11 +331,13 @@ static void createHeader()
 
 static void mapZoomInEvent(lv_event_t *event){if(lv_event_get_code(event)==LV_EVENT_CLICKED){mapRenderer_zoomIn();if(mapZoomLabel){char z[8];snprintf(z,sizeof(z),"Z%u",(unsigned)mapRenderer_getZoom());lv_label_set_text(mapZoomLabel,z);}}}
 static void mapZoomOutEvent(lv_event_t *event){if(lv_event_get_code(event)==LV_EVENT_CLICKED){mapRenderer_zoomOut();if(mapZoomLabel){char z[8];snprintf(z,sizeof(z),"Z%u",(unsigned)mapRenderer_getZoom());lv_label_set_text(mapZoomLabel,z);}}}
+// Show AUTO's current source fallback so the short selector button is actionable.
+static const char *mapSourceButtonText(MapSourceMode mode){return mode==MAP_SOURCE_AUTO&&!mapSource_onlineAvailable()?"AUTO/SD":mapSource_modeLabel(mode);}
 static void mapSourceCycleEvent(lv_event_t *event)
 {
     if (lv_event_get_code(event) != LV_EVENT_CLICKED) return;
     const MapSourceMode mode = mapSource_nextMode();
-    if (mapSourceLabel) lv_label_set_text(mapSourceLabel, mapSource_modeLabel(mode));
+    if (mapSourceLabel) lv_label_set_text(mapSourceLabel, mapSourceButtonText(mode));
     updateBoatScreen(boatState);
 }
 static void mapManagerOpenEvent(lv_event_t *event){if(lv_event_get_code(event)!=LV_EVENT_CLICKED)return;const bool gpsFresh=boatState.gpsValid&&(uint32_t)(millis()-boatState.gpsLastUpdateMs)<=2000U;mapManagerActive=true;lv_obj_add_flag(headerPanel,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(contentPanel,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(footerPanel,LV_OBJ_FLAG_HIDDEN);mapManagerUI_open(mainScreen,boatState.latitude,boatState.longitude,gpsFresh,[]{mapManagerActive=false;lv_obj_remove_flag(headerPanel,LV_OBJ_FLAG_HIDDEN);lv_obj_remove_flag(contentPanel,LV_OBJ_FLAG_HIDDEN);lv_obj_remove_flag(footerPanel,LV_OBJ_FLAG_HIDDEN);updateBoatScreen(boatState);});}
@@ -350,7 +352,7 @@ static void createMapPanel()
     boatUI_refreshLakeLabel();
     lv_obj_t *sourceButton=lv_button_create(mapPanel);styleTouchButton(sourceButton, lv_color_hex(0x174F92));
     lv_obj_set_size(sourceButton,86,28);lv_obj_set_pos(sourceButton,285,4);
-    mapSourceLabel=lv_label_create(sourceButton);lv_label_set_text(mapSourceLabel,mapSource_modeLabel(mapSource_getMode()));lv_obj_center(mapSourceLabel);
+    mapSourceLabel=lv_label_create(sourceButton);lv_label_set_text(mapSourceLabel,mapSourceButtonText(mapSource_getMode()));lv_obj_center(mapSourceLabel);
     lv_obj_add_event_cb(sourceButton,mapSourceCycleEvent,LV_EVENT_CLICKED,nullptr);
     lv_obj_t *manager=lv_button_create(mapPanel);styleTouchButton(manager, lv_color_hex(0x174F92));lv_obj_set_size(manager,92,28);lv_obj_set_pos(manager,180,4);lv_label_set_text(lv_label_create(manager),"УПРАВЛЕНИЕ");lv_obj_center(lv_obj_get_child(manager,0));lv_obj_add_event_cb(manager,mapManagerOpenEvent,LV_EVENT_CLICKED,nullptr);
     gpsCoordinatesLabel=createLabel(mapPanel,"ШИР: --.------  ДЪЛ: --.------",10,31);

@@ -22,7 +22,7 @@ The selected nRF24L01+ PA/LNA radio transport remains a placeholder. Therefore, 
 
 ## Offline map decision
 
-Use licensed offline map data on microSD in the Waveshare remote as the operational fallback. Google Maps Platform is the selected online imagery design, but its authorized client is not implemented. The Remote source selector supports AUTO, ONLINE and OFFLINE; AUTO currently resolves to SD because online imagery reports unavailable.
+Use licensed offline map data on microSD in the Waveshare remote as the operational fallback. Google Maps Platform is the selected online imagery design, but its authorized client is not implemented. The Remote source selector supports AUTO, ONLINE and OFFLINE; its button displays `AUTO/SD` while AUTO resolves to SD because online imagery reports unavailable.
 
 The current remote display adapter now attempts to mount the Waveshare SD interface using GPIO11/12/13 and the board-owned CH422G EXIO4 card select. The GPIO6 dummy-CS arrangement is documented in `OFFLINE_MAP_STORAGE.md` and still requires physical-board verification.
 
