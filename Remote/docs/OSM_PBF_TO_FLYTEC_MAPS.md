@@ -108,4 +108,3 @@ OpenStreetMap or ODbL, or if its licence URL omits the OSM copyright page.
   missing tiles. This validates the desktop pipeline only; inspect the map for
   the actual fishing area and verify the pack on the Remote SD card before
   relying on it on the water.
-

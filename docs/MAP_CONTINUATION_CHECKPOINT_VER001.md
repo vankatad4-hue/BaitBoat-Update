@@ -13,4 +13,3 @@
 - Local shell Git fetch still fails DNS resolution for `github.com`; the connected GitHub service is used to sync the branch. Source trees are compared before updating the remote ref.
 - The first QGIS runtime execution exposed an invalid generic symbol styling call in `osm_pbf_to_mbtiles.py`; it now uses typed fill/line setters compatible with QGIS 3.44. MBTiles inspection also closes its SQLite connection explicitly.
 - Next: inspect the generated map visually, build a pack for the user's actual fishing area, then import it and verify SD rendering on the Remote. Firmware-side area download/resume and the online-provider path remain outstanding; online integration still needs credentials, TLS, API session, image decoding, attribution and transient-buffer design.
-
