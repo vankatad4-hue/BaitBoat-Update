@@ -81,6 +81,12 @@ def run():
     output = Path(required_env("FLYTEC_MBTILES_OUT")).expanduser().resolve()
     if not pbf.is_file() or pbf.suffix.lower() != ".pbf":
         raise ValueError(f"FLYTEC_OSM_PBF must point to an existing .pbf file: {pbf}")
+    if output.suffix.lower() != ".mbtiles":
+        raise ValueError(f"FLYTEC_MBTILES_OUT must use the .mbtiles extension: {output}")
+    if output == pbf:
+        raise ValueError("The MBTiles output path cannot be the input PBF path")
+    if output.exists():
+        raise FileExistsError(f"Refusing to overwrite existing MBTiles output: {output}")
 
     lat = float(required_env("FLYTEC_OSM_LAT"))
     lon = float(required_env("FLYTEC_OSM_LON"))

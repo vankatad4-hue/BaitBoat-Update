@@ -25,8 +25,9 @@ prohibits prefetching and offline use.
 Before starting QGIS, set the input file, output filename, centre and map size
 in PowerShell. Replace the sample coordinates with the desired map centre. Use
 a contiguous zoom sequence: QGIS renders every zoom from the minimum through
-the maximum. The script uses the firmware area planner and rejects plans above
-6,000 tiles.
+the maximum. Choose a new `.mbtiles` output path for each render; the script
+refuses to overwrite an existing file or the PBF source. It uses the firmware
+area planner and rejects plans above 6,000 tiles.
 
 ```powershell
 $env:FLYTEC_OSM_PBF = 'D:\maps\region-latest.osm.pbf'
