@@ -25,6 +25,7 @@ static lv_obj_t *keyboardLanguage = nullptr;
 static uint8_t keyboardLayout = 0;
 static lv_obj_t *wifiStatus = nullptr;
 static lv_obj_t *scanResults = nullptr;
+static lv_obj_t *wifiHotspotSwitch = nullptr;
 static lv_obj_t *brightnessSwitch = nullptr;
 static lv_obj_t *themeSwitch = nullptr;
 static lv_obj_t *timeoutLabel = nullptr;
@@ -37,6 +38,10 @@ static lv_obj_t *mapWiFiLabel = nullptr;
 static lv_timer_t *mapStatusTimer = nullptr;
 static bool wifiScanActive = false;
 static bool wifiConnectActive = false;
+static bool wifiHotspotEnabled = false;
+static char wifiHotspotSsid[33] = {};
+static char wifiHotspotPassword[65] = {};
+static uint32_t wifiNextRetryAt = 0;
 // Sonar preference widgets; values are persisted locally until boat-side sync exists.
 static lv_obj_t *sonarRange = nullptr;
 static lv_obj_t *sonarGain = nullptr;
@@ -329,6 +334,7 @@ static void wifiScanPoll(lv_timer_t *timer)
     {
         if (wifiStatus) lv_label_set_text(wifiStatus, "СКАНИРАНЕТО НЕ УСПЯ. ВЪВЕДИ SSID РЪЧНО.");
         WiFi.scanDelete();
+        if (!wifiHotspotEnabled) WiFi.mode(WIFI_OFF);
         (void)timer;
         return;
     }
@@ -341,6 +347,8 @@ static void wifiScanPoll(lv_timer_t *timer)
     if (scanResults) lv_label_set_text(scanResults, output.c_str());
     if (wifiStatus) lv_label_set_text(wifiStatus, "СКАНИРАНЕТО ЗАВЪРШИ.");
     WiFi.scanDelete();
+    // Return the radio to low-power OFF when scanning was requested without hotspot use.
+    if (!wifiHotspotEnabled) WiFi.mode(WIFI_OFF);
     (void)timer;
 }
 
@@ -361,6 +369,7 @@ static void scanWiFiEvent(lv_event_t *event)
     if (result == WIFI_SCAN_FAILED)
     {
         if (wifiStatus) lv_label_set_text(wifiStatus, "СКАНИРАНЕТО НЕ МОЖЕ ДА СТАРТИРА.");
+        if (!wifiHotspotEnabled) WiFi.mode(WIFI_OFF);
         return;
     }
     wifiScanActive = (result == WIFI_SCAN_RUNNING);
@@ -372,7 +381,8 @@ static void wifiConnectPoll(lv_timer_t *timer)
     if (WiFi.status() == WL_CONNECTED)
     {
         wifiConnectActive = false;
-        if (wifiStatus) lv_label_set_text(wifiStatus, "WI-FI Е СВЪРЗАН.");
+        wifiNextRetryAt = 0;
+        if (wifiStatus) lv_label_set_text(wifiStatus, "HOTSPOT Е СВЪРЗАН; ИНТЕРНЕТЪТ ЗАВИСИ ОТ ТЕЛЕФОНА.");
         lv_timer_del(timer);
         wifiConnectTimer = nullptr;
         return;
@@ -380,10 +390,68 @@ static void wifiConnectPoll(lv_timer_t *timer)
     if ((uint32_t)(millis() - wifiConnectStartedAt) >= 20000U)
     {
         wifiConnectActive = false;
-        if (wifiStatus) lv_label_set_text(wifiStatus, "ИЗТЕЧЕ ВРЕМЕТО. ПРОВЕРИ SSID / ПАРОЛА.");
+        if (wifiStatus) lv_label_set_text(wifiStatus, "HOTSPOT НЕ Е НАМЕРЕН. ПРОВЕРИ SSID / ПАРОЛАТА.");
         lv_timer_del(timer);
         wifiConnectTimer = nullptr;
     }
+}
+
+// Begin a station connection to the configured phone hotspot without waiting
+// for association; an LVGL timer reports the result without blocking touch/UI.
+static void beginPhoneHotspot(const char *ssid, const char *password)
+{
+    snprintf(wifiHotspotSsid, sizeof(wifiHotspotSsid), "%s", ssid ? ssid : "");
+    snprintf(wifiHotspotPassword, sizeof(wifiHotspotPassword), "%s", password ? password : "");
+    WiFi.mode(WIFI_STA);
+    WiFi.setAutoReconnect(true);
+    WiFi.begin(wifiHotspotSsid, wifiHotspotPassword);
+    wifiConnectStartedAt = millis();
+    wifiNextRetryAt = wifiConnectStartedAt + 15000U;
+    wifiConnectActive = true;
+    if (wifiStatus) lv_label_set_text(wifiStatus, "СВЪРЗВАНЕ КЪМ ТЕЛЕФОННИЯ HOTSPOT...");
+    if (wifiStatus && wifiConnectTimer == nullptr)
+        wifiConnectTimer = lv_timer_create(wifiConnectPoll, 500, nullptr);
+}
+
+// Persist whether this saved network is the phone hotspot used for internet.
+// Disabling it powers down station Wi-Fi but keeps credentials for later use.
+static void wifiHotspotSwitchEvent(lv_event_t *event)
+{
+    (void)event;
+    const bool enabled = wifiHotspotSwitch &&
+        lv_obj_has_state(wifiHotspotSwitch, LV_STATE_CHECKED);
+    if (!enabled)
+    {
+        wifiHotspotEnabled = false;
+        settingsPrefs.begin("flytec", false);
+        settingsPrefs.putBool("wifi_hotspot", false);
+        settingsPrefs.end();
+        wifiConnectActive = false;
+        wifiNextRetryAt = 0;
+        memset(wifiHotspotPassword, 0, sizeof(wifiHotspotPassword));
+        if (wifiConnectTimer) { lv_timer_del(wifiConnectTimer); wifiConnectTimer = nullptr; }
+        WiFi.setAutoReconnect(false);
+        WiFi.mode(WIFI_OFF);
+        if (wifiStatus) lv_label_set_text(wifiStatus, "ТЕЛЕФОННИЯТ HOTSPOT Е ИЗКЛЮЧЕН.");
+        return;
+    }
+
+    const char *ssid = ssidArea ? lv_textarea_get_text(ssidArea) : nullptr;
+    const char *password = passwordArea ? lv_textarea_get_text(passwordArea) : nullptr;
+    if (!ssid || !ssid[0])
+    {
+        lv_obj_clear_state(wifiHotspotSwitch, LV_STATE_CHECKED);
+        if (wifiStatus) lv_label_set_text(wifiStatus, "ВЪВЕДИ SSID НА ТЕЛЕФОННИЯ HOTSPOT ПЪРВО.");
+        return;
+    }
+
+    settingsPrefs.begin("flytec", false);
+    settingsPrefs.putString("wifi_ssid", ssid);
+    settingsPrefs.putString("wifi_pass", password ? password : "");
+    settingsPrefs.putBool("wifi_hotspot", true);
+    settingsPrefs.end();
+    wifiHotspotEnabled = true;
+    beginPhoneHotspot(ssid, password);
 }
 
 static void connectWiFiEvent(lv_event_t *event)
@@ -400,23 +468,22 @@ static void connectWiFiEvent(lv_event_t *event)
     settingsPrefs.begin("flytec", false);
     settingsPrefs.putString("wifi_ssid", ssid);
     settingsPrefs.putString("wifi_pass", password ? password : "");
+    settingsPrefs.putBool("wifi_hotspot", true);
     settingsPrefs.end();
-    WiFi.mode(WIFI_STA);
-    WiFi.begin(ssid, password ? password : "");
-    wifiConnectStartedAt = millis();
-    wifiConnectActive = true;
-    if (wifiStatus) lv_label_set_text(wifiStatus, "СВЪРЗВАНЕ КЪМ WI-FI...");
-    wifiConnectTimer = lv_timer_create(wifiConnectPoll, 500, nullptr);
+    wifiHotspotEnabled = true;
+    if (wifiHotspotSwitch) lv_obj_add_state(wifiHotspotSwitch, LV_STATE_CHECKED);
+    beginPhoneHotspot(ssid, password);
 }
 
 static void buildWiFiSection(lv_obj_t *parent)
 {
-    makeLabel(parent, "WI-FI МРЕЖА", 18, 12);
+    makeLabel(parent, "ИНТЕРНЕТ ПРЕЗ ТЕЛЕФОНЕН HOTSPOT", 18, 12);
     makeLabel(parent, "ИМЕ НА МРЕЖАТА (SSID)", 18, 52);
     ssidArea = lv_textarea_create(parent);
     lv_obj_set_pos(ssidArea, 18, 78);
     lv_obj_set_size(ssidArea, 330, 44);
     lv_textarea_set_one_line(ssidArea, true);
+    lv_textarea_set_max_length(ssidArea, 32);
     lv_textarea_set_placeholder_text(ssidArea, "ВЪВЕДИ ИМЕ НА WI-FI");
     lv_obj_add_event_cb(ssidArea, textAreaFocusEvent, LV_EVENT_FOCUSED, nullptr);
 
@@ -425,15 +492,23 @@ static void buildWiFiSection(lv_obj_t *parent)
     lv_obj_set_pos(passwordArea, 18, 160);
     lv_obj_set_size(passwordArea, 330, 44);
     lv_textarea_set_one_line(passwordArea, true);
+    lv_textarea_set_max_length(passwordArea, 64);
     lv_textarea_set_password_mode(passwordArea, true);
     lv_textarea_set_placeholder_text(passwordArea, "ВЪВЕДИ WI-FI ПАРОЛА");
     lv_obj_add_event_cb(passwordArea, textAreaFocusEvent, LV_EVENT_FOCUSED, nullptr);
 
     makeButton(parent, "СКАНИРАЙ", 370, 78, 120, scanWiFiEvent);
     makeButton(parent, "СВЪРЖИ", 370, 160, 120, connectWiFiEvent);
-    wifiStatus = makeLabel(parent, wifiConnectActive ? "СВЪРЗВАНЕ КЪМ WI-FI..." :
-                           (WiFi.status() == WL_CONNECTED ? "WI-FI Е СВЪРЗАН." : "WI-FI НЕ Е СВЪРЗАН."), 18, 220);
+    wifiStatus = makeLabel(parent, wifiConnectActive ? "СВЪРЗВАНЕ КЪМ ТЕЛЕФОННИЯ HOTSPOT..." :
+                           (WiFi.status() == WL_CONNECTED ? "HOTSPOT Е СВЪРЗАН; ИНТЕРНЕТЪТ ЗАВИСИ ОТ ТЕЛЕФОНА." :
+                            (wifiHotspotEnabled ? "HOTSPOT Е ЗАПАЗЕН; ИЗЧАКВА СЕ ВРЪЗКА." : "WI-FI Е ИЗКЛЮЧЕН.")), 18, 220);
     scanResults = makeLabel(parent, "ТУК ЩЕ СЕ ПОЯВЯТ ОТКРИТИТЕ МРЕЖИ.", 18, 250);
+    makeLabel(parent, "АВТОСВЪРЗВАНЕ КЪМ ТЕЛЕФОНЕН HOTSPOT", 18, 300);
+    wifiHotspotSwitch = lv_switch_create(parent);
+    lv_obj_set_pos(wifiHotspotSwitch, 430, 290);
+    if (wifiHotspotEnabled) lv_obj_add_state(wifiHotspotSwitch, LV_STATE_CHECKED);
+    lv_obj_add_event_cb(wifiHotspotSwitch, wifiHotspotSwitchEvent, LV_EVENT_VALUE_CHANGED, nullptr);
+    makeLabel(parent, "WI-FI ВРЪЗКАТА НЕ ГАРАНТИРА МОБИЛНИ ДАННИ.", 18, 335);
 
     if (keyboard == nullptr)
     {
@@ -552,8 +627,8 @@ static void refreshMapConnectivityStatus(lv_timer_t *timer)
     (void)timer;
     if (mapWiFiLabel)
         lv_label_set_text(mapWiFiLabel, WiFi.status() == WL_CONNECTED
-            ? "Wi-Fi: СВЪРЗАН | Internet: UNKNOWN"
-            : "Wi-Fi: НЕ Е СВЪРЗАН | Internet: UNKNOWN");
+            ? "HOTSPOT: СВЪРЗАН | ИНТЕРНЕТ: НЕПРОВЕРЕН"
+            : "HOTSPOT: НЕ Е СВЪРЗАН | ИНТЕРНЕТ: НЕПРОВЕРЕН");
 }
 static void mapSourceCycleEvent(lv_event_t *event)
 {
@@ -577,7 +652,7 @@ static void buildMapSection(lv_obj_t *parent)
     makeLabel(parent, "AUTO ИЗПОЛЗВА ONLINE ПРИ НАЛИЧНОСТ; ИНАЧЕ SD.", 18, 165);
     makeLabel(parent, "ONLINE Е ОПЦИЯ, НО НЕ Е ИНТЕГРИРАН.", 18, 198);
     makeLabel(parent, "OFFLINE ИЗПОЛЗВА САМО SD КАРТИ.", 18, 231);
-    makeLabel(parent, "WI-FI ВРЪЗКА НЕ ОЗНАЧАВА ИНТЕРНЕТ.", 18, 275);
+    makeLabel(parent, "ИНТЕРНЕТЪТ ПРЕЗ HOTSPOT ЗАВИСИ ОТ ТЕЛЕФОНА.", 18, 275);
     makeLabel(parent, "GOOGLE API КЛЮЧ, ПЛАЩАНЕ И РЕНДЕРЕР НЕ СА НАСТРОЕНИ.", 18, 310);
 }
 
@@ -592,6 +667,9 @@ static void categoryEvent(lv_event_t *event)
     lv_obj_clean(settingsContent);
     ssidArea = nullptr;
     passwordArea = nullptr;
+    wifiStatus = nullptr;
+    scanResults = nullptr;
+    wifiHotspotSwitch = nullptr;
     sonarRange = sonarGain = sonarSensitivity = sonarNoise = nullptr;
     sonarPingRate = sonarScrollSpeed = sonarPalette = nullptr;
     sonarFishArches = sonarFishAlarm = sonarShallowAlarm = sonarDeepAlarm = nullptr;
@@ -602,9 +680,11 @@ static void categoryEvent(lv_event_t *event)
         settingsPrefs.begin("flytec", true);
         const String savedSsid = settingsPrefs.getString("wifi_ssid", "");
         const String savedPass = settingsPrefs.getString("wifi_pass", "");
+        wifiHotspotEnabled = settingsPrefs.getBool("wifi_hotspot", false);
         settingsPrefs.end();
         lv_textarea_set_text(ssidArea, savedSsid.c_str());
         lv_textarea_set_text(passwordArea, savedPass.c_str());
+        if (wifiHotspotEnabled) lv_obj_add_state(wifiHotspotSwitch, LV_STATE_CHECKED);
     }
     else if (strcmp(category, "ДИСПЛЕЙ") == 0)
     {
@@ -701,6 +781,7 @@ void settingsUI_open(lv_obj_t *returnScreen)
     screenTimeoutMinutes = settingsPrefs.getUShort("timeout", 5);
     const String savedSsid = settingsPrefs.getString("wifi_ssid", "");
     const String savedPass = settingsPrefs.getString("wifi_pass", "");
+    wifiHotspotEnabled = settingsPrefs.getBool("wifi_hotspot", false);
     settingsPrefs.end();
 
     buildWiFiSection(settingsContent);
@@ -713,4 +794,35 @@ void settingsUI_open(lv_obj_t *returnScreen)
 
     // The Wi-Fi category is the initial view; category buttons switch the content panel.
     lv_screen_load(settingsScreen);
+}
+
+// Start only when the user opted into hotspot auto-connect. This keeps Wi-Fi
+// off by default and avoids requiring Settings to remain open after boot.
+void settingsUI_startWiFi()
+{
+    settingsPrefs.begin("flytec", true);
+    const bool enabled = settingsPrefs.getBool("wifi_hotspot", false);
+    const String ssid = settingsPrefs.getString("wifi_ssid", "");
+    const String password = settingsPrefs.getString("wifi_pass", "");
+    settingsPrefs.end();
+    wifiHotspotEnabled = enabled;
+    if (!enabled || ssid.length() == 0U)
+    {
+        WiFi.mode(WIFI_OFF);
+        return;
+    }
+    beginPhoneHotspot(ssid.c_str(), password.c_str());
+}
+
+// Retry if the phone was out of range or its hotspot was enabled after Remote
+// startup. WiFi.begin() is asynchronous; retries are spaced to avoid churn.
+void settingsUI_updateWiFi()
+{
+    if (!wifiHotspotEnabled || WiFi.status() == WL_CONNECTED || wifiScanActive ||
+        wifiHotspotSsid[0] == '\0')
+        return;
+    const uint32_t now = millis();
+    if (wifiNextRetryAt != 0U && (int32_t)(now - wifiNextRetryAt) < 0)
+        return;
+    beginPhoneHotspot(wifiHotspotSsid, wifiHotspotPassword);
 }

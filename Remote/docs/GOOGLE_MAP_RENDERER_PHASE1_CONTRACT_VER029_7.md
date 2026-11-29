@@ -39,4 +39,10 @@ No Google online mode shall be advertised as functional until API key provisioni
 - The UI explicitly marks Google provider unavailable and unconfigured.
 - P1 is only partially complete: preference presentation is wired; provider/service interface and internet-health reporting are still absent.
 
+## Phone hotspot connection update (2026-11-30)
+- Settings → Wi-Fi now has an explicit phone-hotspot auto-connect switch. The user enters the phone hotspot SSID/password, scans or enters the network, and enables the switch or presses Connect.
+- The preference is stored in NVS. When enabled, the Remote starts a station connection during boot and retries asynchronously every 15 seconds if the phone hotspot is not available. Turning the switch off disables station Wi-Fi; saved credentials are retained.
+- Association is shown separately from internet reachability. The UI reports internet as unverified because no external reachability probe or online map provider has been integrated yet. Phone mobile data and hotspot tethering must be enabled on the phone.
+- Wi-Fi association provides a network path only. Google Maps session/key provisioning, compliant provider requests, image decoding and online viewport rendering remain unimplemented; ONLINE map mode must remain unavailable.
+
 \n## P2 groundwork note (2026-11-20)\n- MAP settings now polls Wi-Fi association every 2 seconds using a UI timer and displays Internet reachability as UNKNOWN.\n- Polling is nonblocking and the timer is deleted on category changes to avoid dangling LVGL label callbacks.\n- This is not a true internet probe; P2 still requires a bounded, worker-based reachability check and loss/recovery handling.\n

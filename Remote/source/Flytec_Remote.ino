@@ -7,6 +7,7 @@
 #include "joystick_adc.h"
 #include "boat_state.h"
 #include "boat_ui.h"
+#include "settings_ui.h"
 #include "boat_commands.h"
 #include "boat_radio.h"
 #include "boat_telemetry.h"
@@ -83,6 +84,9 @@ void setup()
     initialiseBoatState();
     telemetryInit();
 
+    // Start the saved phone-hotspot connection only if Settings enabled it.
+    settingsUI_startWiFi();
+
     // Initialise the display port before creating any LVGL objects.
     // The adapter initialises the Waveshare board and registers LVGL 9 display/touch.
     const bool displayReady = displayPort_begin();
@@ -136,6 +140,7 @@ void setup()
 void loop()
 {
     if(!flytec_rtos::remoteI2cAllowed())return;
+    settingsUI_updateWiFi();
     static bool r30h63CoreReported = false;
     if (!r30h63CoreReported) {
         r30h63CoreReported = true;
