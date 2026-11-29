@@ -2,6 +2,16 @@
 
 This is the implementation contract for the approved 1 km² SD offline-map feature. Firmware downloading is not implemented. Desktop tools include `tools/map_area_planner.py` (JSON tile/storage plan) and `tools/mbtiles_area_export.py` (extracts selected tiles from a locally supplied MBTiles archive, converts to RGB565 and writes missing-tile plus attribution/licence metadata). Neither tool downloads imagery.
 
+## No-cost OpenStreetMap data option
+
+OpenStreetMap data can supply offline packs without a Google API key. Geofabrik
+offers free regional `.osm.pbf` extracts derived from OSM and licensed under
+ODbL 1.0; retain readable OpenStreetMap attribution and the ODbL notice in the
+pack and on the map. See the [Geofabrik download and license information](https://www.geofabrik.de/en/data/download.html) and the [OSM attribution guidelines](https://osmfoundation.org/wiki/Attribution_Guidelines).
+
+The public `tile.openstreetmap.org` raster service must not be used to bulk
+fetch tiles or build offline packs. Its [tile policy](https://operations.osmfoundation.org/policies/tiles/) explicitly prohibits prefetch and offline use. The free-data workflow is to render a local OSM extract into a licensed raster MBTiles file, then use the existing MBTiles-to-Flytec exporter and SD importer. The current exporter does not convert raw `.osm.pbf` or vector MBTiles directly, so the local render step still needs a documented toolchain. This OSM option complements the separate online-provider plan and requires no network access on the remote boat.
+
 ## Area selection
 - Default shape: square, 1000 m × 1000 m, centred on current GPS location (or user-selected centre).
 - User may select preset sizes later (0.5, 1, 2, 5 km); v1 UI exposes 1 km only.
