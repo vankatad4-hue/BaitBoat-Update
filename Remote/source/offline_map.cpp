@@ -60,6 +60,13 @@ bool offlineMap_hasMapData()
     return lakeStorage_ready() && g_map_pack_available;                    // Manifest and coverage index must both validate.
 }
 
+// Query the validated coverage index without opening a tile file.
+bool offlineMap_tileCovered(uint8_t zoom,uint32_t x,uint32_t y)
+{
+    return offlineMap_hasMapData() && zoom<=22 && x<(1UL<<zoom) && y<(1UL<<zoom) &&
+           mapCoverage_tilePresent(zoom,x,y);
+}
+
 // Copy the validated attribution string to a caller-owned buffer.
 bool offlineMap_getAttribution(char *buffer, size_t bufferSize)
 {

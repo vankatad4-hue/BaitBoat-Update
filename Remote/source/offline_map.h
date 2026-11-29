@@ -19,6 +19,8 @@ bool offlineMap_begin(bool sdCardReady);
 
 // True only when manifest, completeness flag, zooms and attribution/licence validate.
 bool offlineMap_hasMapData();
+// True when the validated pack index contains this XYZ tile coordinate.
+bool offlineMap_tileCovered(uint8_t zoom,uint32_t x,uint32_t y);
 
 // Copy the validated pack attribution into caller storage. Returns false if absent.
 bool offlineMap_getAttribution(char *buffer, size_t bufferSize);

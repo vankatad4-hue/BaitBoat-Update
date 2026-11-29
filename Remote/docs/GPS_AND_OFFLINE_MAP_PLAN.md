@@ -70,3 +70,12 @@ source inventory passed in [run #46165649845](https://github.com/vankatad4-hue/B
 and packaging passed in [run #46165649836](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46165649836).
 These verify compile/software contracts only; heading calibration, SD tile
 alignment and runtime rendering still need the physical Waveshare remote.
+
+## Offline coverage feedback (2026-11-29)
+
+The map viewport now labels the main no-data states directly: unavailable online
+imagery, a missing offline pack, waiting for a GPS/home center, and a viewport
+outside the installed tile coverage. Coverage feedback uses the validated pack
+index and does not open files or trigger network requests. Tile rendering and
+coverage status still require validation on the Waveshare display with an
+installed pack that includes both covered and uncovered locations.
