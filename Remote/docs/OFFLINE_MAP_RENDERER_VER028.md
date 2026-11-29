@@ -47,6 +47,7 @@ Each is exactly 256×256 little-endian RGB565 pixels (131072 bytes). Tile number
 The later source now includes boat-up rotation from fresh heading telemetry,
 rotated Home/waypoint/route projection, a 4×4 cooperative tile viewport, and
 in-map messages for unavailable online imagery, a missing pack, waiting for a
-GPS/Home center, and viewport gaps in installed tile coverage. Coverage lookup
-uses the validated index without opening tile files. Google online rendering,
-physical Waveshare validation and real map-pack operation remain outstanding.
+GPS/Home center, viewport gaps in installed tile coverage and failed SD tile
+reads. Coverage lookup uses the validated index without opening tile files.
+Google online rendering, physical Waveshare validation and real map-pack
+operation remain outstanding.

@@ -24,7 +24,7 @@ The map loader is deliberately simple and deterministic in this stage. It expect
 
 ## Current UI status
 
-The map panel reports the selected source, GPS fix and map/coverage status separately. When no usable tile is visible it keeps a neutral background and overlays instead of implying that missing areas are water or land. No map imagery is bundled in the firmware ZIP.
+The map panel reports the selected source, GPS fix and map/coverage status separately. It distinguishes locations outside indexed coverage from SD tile-open/read failures. When no usable tile is visible it keeps a neutral background and overlays instead of implying that missing areas are water or land. No map imagery is bundled in the firmware ZIP.
 
 ## Test sequence
 

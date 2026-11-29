@@ -36,7 +36,7 @@ The Remote now has an Arduino-native SD/PSRAM tile loader and LVGL renderer. Ins
 - Saved waypoints and home marker; waypoint coordinates must be stored independently from the map tiles.
 - Map tile cache in PSRAM; SD reads are cooperative and bounded per renderer update.
 - Missing tiles must show a clear no-map-data state and must never be mistaken for land/water geometry.
-- The renderer reports unavailable online imagery, missing offline packs, waiting for GPS/Home, and viewports outside installed tile coverage.
+- The renderer reports unavailable online imagery, missing offline packs, waiting for GPS/Home, viewports outside installed tile coverage, and failed SD tile reads even when the coverage index lists the tile.
 - Next: authorized online Google Map Tiles API requests, secure credential provisioning, connectivity/session handling, transient decoding/rendering and attribution. Physical Waveshare testing of tile alignment, coverage messaging, SD behavior and touch panning is also outstanding.
 
 ## Safety and validation

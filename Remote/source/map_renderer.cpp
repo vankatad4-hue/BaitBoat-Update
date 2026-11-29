@@ -13,7 +13,7 @@
 static constexpr uint8_t TILE_GRID_WIDTH=4,TILE_GRID_HEIGHT=4;
 static constexpr uint8_t TILE_SLOTS=TILE_GRID_WIDTH*TILE_GRID_HEIGHT;
 static constexpr uint8_t MIN_ZOOM=5,MAX_ZOOM=19;
-struct TileSlot { int32_t x,y; uint8_t z; OfflineMapStyle style; uint16_t *pixels; lv_image_dsc_t dsc; lv_obj_t *image; bool valid; uint32_t retryAt; int32_t rotation10; };
+struct TileSlot { int32_t x,y; uint8_t z; OfflineMapStyle style; uint16_t *pixels; lv_image_dsc_t dsc; lv_obj_t *image; bool valid,readError; uint32_t retryAt; int32_t rotation10; };
 static TileSlot tiles[TILE_SLOTS]={};
 static TileSlot *pendingTile=nullptr;
 static lv_obj_t *view=nullptr,*boat=nullptr,*home=nullptr,*wps[16]={},*route=nullptr,*zoomText=nullptr,*attributionLabel=nullptr,*mapStatusLabel=nullptr;
@@ -43,7 +43,7 @@ static bool offlineSourceSelected(){
  return true;
 }
 static void hideTile(TileSlot &t){if(t.image)lv_obj_add_flag(t.image,LV_OBJ_FLAG_HIDDEN);}
-static void releaseTile(TileSlot &t){if(pendingTile==&t){offlineMap_cancelTile();pendingTile=nullptr;}if(t.image&&t.pixels){lv_image_set_src(t.image,nullptr);lv_image_cache_drop(&t.dsc);}if(t.pixels)offlineMap_freeTile(t.pixels);t.pixels=nullptr;t.valid=false;}
+static void releaseTile(TileSlot &t){if(pendingTile==&t){offlineMap_cancelTile();pendingTile=nullptr;}if(t.image&&t.pixels){lv_image_set_src(t.image,nullptr);lv_image_cache_drop(&t.dsc);}if(t.pixels)offlineMap_freeTile(t.pixels);t.pixels=nullptr;t.valid=false;t.readError=false;}
 // Parent deletion owns the image widgets; detach sources before freeing their buffers.
 static void viewportDeleted(lv_event_t *e){
  if(lv_event_get_target_obj(e)!=view)return;
@@ -55,6 +55,7 @@ static void viewportDeleted(lv_event_t *e){
 static void loadTileInto(TileSlot &t,int32_t x,int32_t y,uint8_t z){
  releaseTile(t);t.x=x;t.y=y;t.z=z;t.style=mapStyle;t.valid=true;t.retryAt=millis()+3000U;
  if(offlineMap_startTile(mapStyle,z,(uint32_t)x,(uint32_t)y))pendingTile=&t;
+ else t.readError=true;
 }
 static void stepTile(){
  if(!pendingTile)return;
@@ -63,7 +64,8 @@ static void stepTile(){
  int result=offlineMap_stepTile(buf);
  if(result==0)return;
  pendingTile=nullptr;t.retryAt=millis()+3000U;
- if(result<0)return;
+ if(result<0){t.readError=true;return;}
+ t.readError=false;
  t.pixels=buf;
  memset(&t.dsc,0,sizeof(t.dsc));t.dsc.header.magic=LV_IMAGE_HEADER_MAGIC;t.dsc.header.stride=OFFLINE_MAP_TILE_SIZE*2;t.dsc.header.cf=LV_COLOR_FORMAT_RGB565;t.dsc.header.w=OFFLINE_MAP_TILE_SIZE;t.dsc.header.h=OFFLINE_MAP_TILE_SIZE;t.dsc.data_size=OFFLINE_MAP_TILE_BYTES;t.dsc.data=(const uint8_t*)buf;
  lv_image_set_src(t.image,&t.dsc);
@@ -96,7 +98,7 @@ static void drawTiles()
    if(!offlineMap_tileCovered(zoomLevel,wrappedX,(uint32_t)y))coverageComplete=false;
   }
  }
- uint8_t loadsThisUpdate=0;
+ uint8_t loadsThisUpdate=0;bool tileReadError=false;
  // Cancel requests no longer matching the current viewport before doing I/O.
  if(pendingTile){
   const int idx=(int)(pendingTile-tiles),dx=idx%TILE_GRID_WIDTH,dy=idx/TILE_GRID_WIDTH;
@@ -117,14 +119,14 @@ static void drawTiles()
    if(loadsThisUpdate>=1||pendingTile)continue;
    loadTileInto(t,tileX,ty,zoomLevel);++loadsThisUpdate;
   }
-  if(!t.pixels)continue;
+  if(!t.pixels){if(t.readError)tileReadError=true;continue;}
   const double worldDx=(displayX+0.5)*256.0-c.x,worldDy=(ty+0.5)*256.0-c.y;
   const MapWorldPixel screen=mapProjection_screenOffsetToWorld(worldDx,worldDy,-viewHeadingDeg);
   lv_obj_set_pos(t.image,(int)round(viewW/2.0+screen.x-128.0),(int)round(viewH/2.0+screen.y-128.0));
   if(t.rotation10!=rotation){lv_image_set_rotation(t.image,rotation);t.rotation10=rotation;}
   lv_obj_remove_flag(t.image,LV_OBJ_FLAG_HIDDEN);
  }
- setMapStatus(coverageComplete?"":"OUTSIDE INSTALLED MAP COVERAGE");
+ setMapStatus(tileReadError?"OFFLINE TILE READ ERROR":(coverageComplete?"":"OUTSIDE INSTALLED MAP COVERAGE"));
 }
 static bool projectPoint(float lat,float lon,int &x,int &y){
  if(!haveCenter)return false;MapWorldPixel c=mapProjection_toWorldPixel(centerLat,centerLon,zoomLevel),p=mapProjection_toWorldPixel(lat,lon,zoomLevel);
