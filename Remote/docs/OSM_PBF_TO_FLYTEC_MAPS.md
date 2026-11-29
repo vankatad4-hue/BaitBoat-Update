@@ -10,6 +10,8 @@ Keep the attribution visible and retain the licence link in the imported pack.
 Do not build offline packs by bulk-fetching `tile.openstreetmap.org` raster
 tiles; that service's [usage policy](https://operations.osmfoundation.org/policies/tiles/)
 prohibits prefetching and offline use.
+The project's [map source catalogue](OFFLINE_MAP_SOURCE_CATALOG_VER001.md)
+summarizes the approved offline source and the standard tile-service boundary.
 
 ## Requirements
 

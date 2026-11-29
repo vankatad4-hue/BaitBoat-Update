@@ -8,6 +8,9 @@ OpenStreetMap data can supply offline packs without a Google API key. Geofabrik
 offers free regional `.osm.pbf` extracts derived from OSM and licensed under
 ODbL 1.0; retain readable OpenStreetMap attribution and the ODbL notice in the
 pack and on the map. See the [Geofabrik download and license information](https://www.geofabrik.de/en/data/download.html) and the [OSM attribution guidelines](https://osmfoundation.org/wiki/Attribution_Guidelines).
+The project's [map source catalogue](OFFLINE_MAP_SOURCE_CATALOG_VER001.md)
+records which path is approved for offline packs and the standard tile service
+restrictions.
 
 The public `tile.openstreetmap.org` raster service must not be used to bulk
 fetch tiles or build offline packs. Its [tile policy](https://operations.osmfoundation.org/policies/tiles/) explicitly prohibits prefetch and offline use. The free-data workflow is to render a local OSM extract into raster MBTiles, then use the existing MBTiles-to-Flytec exporter and SD importer. `tools/osm_pbf_to_mbtiles.py` renders a bounded area from a local PBF in QGIS; the step-by-step workflow is in [OSM PBF to Flytec offline maps](OSM_PBF_TO_FLYTEC_MAPS.md). The renderer does not download data, and the boat needs no internet connection. This option complements the separate online-provider plan.
@@ -65,7 +68,8 @@ For each selected zoom z, convert north/west and south/east bounds to XYZ tile i
 - [x] Export removes an existing completion marker before changing tile files, so an interrupted re-export cannot advertise stale mixed tile data.
 - [x] Unit tests added for latitude geometry, unique tiles, dateline wrapping and storage calculation.
 - [x] Desktop-exported offline pack coverage index and on-device validation/import of complete, attributed packs.
-- [ ] Offline source licensing catalogue, firmware-side area download and resumable tile jobs.
+- [x] Offline source licensing catalogue for Geofabrik/OSM data and standard tile service restrictions.
+- [ ] Firmware-side area download and resumable tile jobs.
 - [ ] Google online provider adapter and credentials/attribution integration.
 - [ ] Physical Waveshare tests for SD import, coverage reporting, boat-up tile alignment, UI responsiveness and SD errors.
 
