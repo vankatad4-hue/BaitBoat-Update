@@ -42,7 +42,21 @@ def add_rule(root, layer, label, expression, symbol_properties):
     symbol = layer.renderer().symbol().clone()
     symbol_layer = symbol.symbolLayer(0)
     for key, value in symbol_properties.items():
-        symbol_layer.setProperty(key, value)
+        # QGIS symbol layers expose typed setters, not the generic setProperty
+        # method used by renderer properties. Keep fill and line styling explicit
+        # so this also works with the supported QGIS 3.44 LTR API.
+        if key == "color":
+            symbol_layer.setFillColor(QColor(value))
+        elif key == "outline_color":
+            symbol_layer.setStrokeColor(QColor(value))
+        elif key == "outline_width":
+            symbol_layer.setStrokeWidth(float(value))
+        elif key == "line_color":
+            symbol_layer.setColor(QColor(value))
+        elif key == "line_width":
+            symbol_layer.setWidth(float(value))
+        else:
+            raise ValueError(f"Unsupported QGIS symbol style property: {key}")
     rule = QgsRuleBasedRenderer.Rule(symbol)
     rule.setLabel(label)
     rule.setFilterExpression(expression)
@@ -144,9 +158,12 @@ def run():
     }, context=context)
     if not output.is_file() or output.stat().st_size == 0:
         raise RuntimeError(f"QGIS did not create the MBTiles output: {result}")
-    with sqlite3.connect(f"file:{output.as_posix()}?mode=ro", uri=True) as db:
+    db = sqlite3.connect(f"file:{output.as_posix()}?mode=ro", uri=True)
+    try:
         rendered_count = int(db.execute("SELECT COUNT(*) FROM tiles").fetchone()[0])
         rendered_zooms = {int(row[0]) for row in db.execute("SELECT DISTINCT zoom_level FROM tiles")}
+    finally:
+        db.close()
     if rendered_count == 0:
         raise ValueError("QGIS produced an MBTiles database with no rendered tiles")
     if rendered_count > 6000:
@@ -168,3 +185,4 @@ def run():
 
 
 run()
+

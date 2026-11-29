@@ -103,6 +103,9 @@ OpenStreetMap or ODbL, or if its licence URL omits the OSM copyright page.
   need more memory than the final selected area suggests.
 - The generated map is a basic raster style. It contains the OSM features
   available in the PBF and does not add bathymetry or sonar data.
-- The local Python/QGIS rendering workflow was not executable in the current
-  firmware workspace; validate it with the installed QGIS build before relying
-  on a generated pack in the boat.
+- The desktop path was exercised with QGIS 3.44.15 LTR and a small Geofabrik
+  Monaco PBF extract. It rendered and exported a complete 47-tile pack with no
+  missing tiles. This validates the desktop pipeline only; inspect the map for
+  the actual fishing area and verify the pack on the Remote SD card before
+  relying on it on the water.
+
