@@ -3,7 +3,8 @@
 
 This script does not download map data. Set the FLYTEC_OSM_* environment
 variables in the operating system before launching QGIS, then run this script
-from QGIS' Python Console. The result can be converted with mbtiles_to_flytec.py.
+from QGIS' Python Console. Use mbtiles_area_export.py to verify planned coverage
+and write the firmware pack; missing area tiles remain marked incomplete.
 """
 import os
 import sqlite3
@@ -146,7 +147,7 @@ def run():
     if rendered_zooms != set(plan["zooms"]):
         raise ValueError(f"Rendered zoom levels {sorted(rendered_zooms)} do not match planned {plan['zooms']}")
     print(f"Rendered {rendered_count} tiles ({plan['unique_tile_count']} planned slots) to {output}")
-    print("Next: run mbtiles_to_flytec.py with this file and the OSM attribution arguments.")
+    print("Next: run mbtiles_area_export.py for the same centre, size and zooms.")
     return result
 
 

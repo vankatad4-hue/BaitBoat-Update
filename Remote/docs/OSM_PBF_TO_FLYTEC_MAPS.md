@@ -58,22 +58,31 @@ point for lake navigation, not a replacement for a detailed commercial style.
 
 ## Convert to the firmware SD pack
 
-Run the existing converter from the repository root. It writes the `maps/`
-directory with RGB565 tiles, coverage index and manifest. The firmware-size
-guard is applied again during conversion.
+Run the area exporter from the repository root using the same centre, side and
+zoom settings. It selects exactly the tiles planned for the requested area and
+writes RGB565 tiles, a coverage index and manifest. If QGIS left any planned
+tile out, the manifest is marked incomplete and Map Manager will reject it.
 
 ```powershell
-python Remote/tools/mbtiles_to_flytec.py `
+python Remote/tools/mbtiles_area_export.py `
   'D:\maps\lake.mbtiles' `
   'D:\maps\flytec-pack' `
   --style street `
+  --lat $env:FLYTEC_OSM_LAT `
+  --lon $env:FLYTEC_OSM_LON `
+  --side-m $env:FLYTEC_OSM_SIDE_M `
+  --zooms $env:FLYTEC_OSM_ZOOMS `
+  --provider 'OpenStreetMap (Geofabrik ODbL extract)' `
   --attribution '© OpenStreetMap contributors' `
   --licence-url 'https://www.openstreetmap.org/copyright'
 ```
 
 Copy the contents of `D:\maps\flytec-pack\maps\` into the Remote SD card's
-`/map-import/` directory, then import and verify the staged pack in Map Manager.
-Keep the source PBF and MBTiles file until the SD pack has been checked.
+`/map-import/` directory only when `maps/manifest.txt` says
+`pack_complete=true`. Then import and verify the staged pack in Map Manager.
+For an incomplete pack, check the area export's missing-tile count and review
+the QGIS extent before trying again. Keep the source PBF and MBTiles file until
+the SD pack has been checked.
 
 ## Limits
 
