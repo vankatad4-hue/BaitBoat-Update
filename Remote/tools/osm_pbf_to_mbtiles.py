@@ -16,6 +16,7 @@ from qgis.core import (
     QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
     QgsProject,
+    QgsRasterLayer,
     QgsRectangle,
     QgsRuleBasedRenderer,
     QgsVectorLayer,
@@ -146,6 +147,15 @@ def run():
         raise ValueError(f"Rendered MBTiles has {rendered_count} tiles; firmware pack limit is 6000")
     if rendered_zooms != set(plan["zooms"]):
         raise ValueError(f"Rendered zoom levels {sorted(rendered_zooms)} do not match planned {plan['zooms']}")
+    preview = QgsRasterLayer(str(output), "Rendered OSM MBTiles preview", "gdal")
+    if preview.isValid():
+        project.addMapLayer(preview)
+        canvas_host = globals().get("iface")
+        if canvas_host:
+            canvas_host.mapCanvas().setExtent(extent)
+            canvas_host.mapCanvas().refresh()
+    else:
+        print("MBTiles rendered, but QGIS could not reopen it as a raster preview layer.")
     print(f"Rendered {rendered_count} tiles ({plan['unique_tile_count']} planned slots) to {output}")
     print("Next: run mbtiles_area_export.py for the same centre, size and zooms.")
     return result

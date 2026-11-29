@@ -50,7 +50,8 @@ exec(compile(p.read_text(encoding='utf-8'), str(p), 'exec'))
 
 The script loads the PBF's polygon and line layers, applies a simple water,
 vegetation, road and waterway style, then invokes QGIS' `native:tilesxyzmbtiles`
-algorithm. It writes only the selected area to the output MBTiles. If QGIS/GDAL
+algorithm. It writes only the selected area to the output MBTiles and adds that
+file as a raster preview layer in the current project. If QGIS/GDAL
 cannot open the PBF layers or the native algorithm fails, it stops and reports
 the error instead of producing a pack. Inspect the generated map in QGIS before
 conversion; this basic cartographic style is intended as a functional starting
