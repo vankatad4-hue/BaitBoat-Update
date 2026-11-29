@@ -26,7 +26,7 @@ For each selected zoom z, convert north/west and south/east bounds to XYZ tile i
 - Example rough scaling: each additional zoom level near the same location can quadruple the tile count; the UI must warn before a high-zoom selection.
 
 ## Download/import flow
-1. Source must be explicitly licensed for offline download, storage and display. Persist provider, attribution text, licence URL, source type, pack date and bounds in manifest.
+1. Source must be explicitly licensed for offline download, storage and display. Persist provider, attribution text, licence URL, source type, pack-build UTC timestamp and bounds in the manifest. Do not present the build timestamp as the source dataset's freshness date.
 2. Online provider selection must not offer Google Maps tiles as an offline-download source.
 3. For remote online imagery, implement a provider adapter only after its API terms, quotas, attribution, billing and embedded-client compatibility are reviewed. Credentials must not be stored in public source.
 4. Start, pause/resume, cancel and retry failed tiles. Queue is bounded; download must not block LVGL, GPS telemetry, radio or safety task.
@@ -60,6 +60,7 @@ For each selected zoom z, convert north/west and south/east bounds to XYZ tile i
 - [x] Map UI source-cycle button and explicit message when ONLINE is unavailable; the button shows `AUTO/SD` while AUTO uses the verified SD pack, while ONLINE displays no imagery until a provider is integrated.
 - [x] Python area planner generates a JSON plan for the selected centre, square size and zoom levels, with per-zoom tile counts, unique tile list and storage estimate.
 - [x] Both MBTiles export tools write the firmware import contract: complete manifest, sorted coverage index and RGB565 tiles; plans and archives over the 6,000-tile firmware limit are rejected.
+- [x] Both MBTiles exporters record source type and UTC pack creation time; the QGIS PBF workflow labels its input as `osm-pbf-rendered`.
 - [x] Documented and scripted local OSM PBF → QGIS raster MBTiles → Flytec RGB565 pack workflow; source data stays local and rendering is limited to a user-selected area and contiguous zoom range.
 - [x] Export removes an existing completion marker before changing tile files, so an interrupted re-export cannot advertise stale mixed tile data.
 - [x] Unit tests added for latitude geometry, unique tiles, dateline wrapping and storage calculation.

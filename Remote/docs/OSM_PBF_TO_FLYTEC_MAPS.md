@@ -73,6 +73,7 @@ python Remote/tools/mbtiles_area_export.py `
   --lon $env:FLYTEC_OSM_LON `
   --side-m $env:FLYTEC_OSM_SIDE_M `
   --zooms $env:FLYTEC_OSM_ZOOMS `
+  --source-type osm-pbf-rendered `
   --provider 'OpenStreetMap (Geofabrik ODbL extract)' `
   --attribution '© OpenStreetMap contributors' `
   --licence-url 'https://www.openstreetmap.org/copyright'
@@ -84,6 +85,10 @@ Copy the contents of `D:\maps\flytec-pack\maps\` into the Remote SD card's
 For an incomplete pack, check the area export's missing-tile count and review
 the QGIS extent before trying again. Keep the source PBF and MBTiles file until
 the SD pack has been checked.
+
+The manifest records `source_type=osm-pbf-rendered` and `pack_created_utc` in
+ISO-8601 UTC. The timestamp is when this pack was built, not the update date of
+the OSM source extract.
 
 ## Limits
 

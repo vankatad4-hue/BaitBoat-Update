@@ -12,7 +12,9 @@ from pathlib import Path
 from PIL import Image
 from mbtiles_area_export import (
     MANIFEST_LIMIT,
+    SOURCE_TYPE_CHOICES,
     mbtiles_tms_to_xyz_y,
+    pack_created_utc,
     rgb565_le,
     single_line,
     validate_metadata,
@@ -20,10 +22,13 @@ from mbtiles_area_export import (
 from map_area_planner import MAX_PACK_TILES
 
 
-def export_archive(mbtiles_path, output_dir, style, attribution, licence_url):
+def export_archive(mbtiles_path, output_dir, style, attribution, licence_url, source_type="raster-mbtiles"):
     """Convert every tile in a local MBTiles archive to firmware pack format."""
     attribution = single_line(attribution)
     licence_url = single_line(licence_url)
+    if source_type not in SOURCE_TYPE_CHOICES:
+        raise ValueError(f"source_type must be one of {SOURCE_TYPE_CHOICES}")
+    created = pack_created_utc()
     db = sqlite3.connect(f"file:{Path(mbtiles_path).resolve()}?mode=ro", uri=True)
     try:
         metadata = dict(db.execute("SELECT name,value FROM metadata"))
@@ -97,6 +102,8 @@ def export_archive(mbtiles_path, output_dir, style, attribution, licence_url):
             f"provider={provider}",
             f"attribution={attribution}",
             f"licence_url={licence_url}",
+            f"source_type={source_type}",
+            f"pack_created_utc={created}",
         ]
         manifest_text = "\n".join(manifest) + "\n"
         if len(manifest_text.encode("utf-8")) >= MANIFEST_LIMIT:
@@ -112,10 +119,11 @@ def main():
     parser.add_argument("mbtiles", type=Path, help="Input MBTiles database")
     parser.add_argument("output", type=Path, help="Output folder; contains maps/")
     parser.add_argument("--style", choices=("street", "satellite"), required=True)
+    parser.add_argument("--source-type", choices=SOURCE_TYPE_CHOICES, default="raster-mbtiles")
     parser.add_argument("--attribution", required=True, help="Required provider attribution text")
     parser.add_argument("--licence-url", required=True, help="Source licence or terms URL")
     args = parser.parse_args()
-    count = export_archive(args.mbtiles, args.output, args.style, args.attribution, args.licence_url)
+    count = export_archive(args.mbtiles, args.output, args.style, args.attribution, args.licence_url, args.source_type)
     print(f"Created importable {count}-tile pack under {args.output / 'maps'}")
 
 
