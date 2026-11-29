@@ -10,7 +10,7 @@ ODbL 1.0; retain readable OpenStreetMap attribution and the ODbL notice in the
 pack and on the map. See the [Geofabrik download and license information](https://www.geofabrik.de/en/data/download.html) and the [OSM attribution guidelines](https://osmfoundation.org/wiki/Attribution_Guidelines).
 
 The public `tile.openstreetmap.org` raster service must not be used to bulk
-fetch tiles or build offline packs. Its [tile policy](https://operations.osmfoundation.org/policies/tiles/) explicitly prohibits prefetch and offline use. The free-data workflow is to render a local OSM extract into a licensed raster MBTiles file, then use the existing MBTiles-to-Flytec exporter and SD importer. The current exporter does not convert raw `.osm.pbf` or vector MBTiles directly, so the local render step still needs a documented toolchain. This OSM option complements the separate online-provider plan and requires no network access on the remote boat.
+fetch tiles or build offline packs. Its [tile policy](https://operations.osmfoundation.org/policies/tiles/) explicitly prohibits prefetch and offline use. The free-data workflow is to render a local OSM extract into raster MBTiles, then use the existing MBTiles-to-Flytec exporter and SD importer. `tools/osm_pbf_to_mbtiles.py` renders a bounded area from a local PBF in QGIS; the step-by-step workflow is in [OSM PBF to Flytec offline maps](OSM_PBF_TO_FLYTEC_MAPS.md). The renderer does not download data, and the boat needs no internet connection. This option complements the separate online-provider plan.
 
 ## Area selection
 - Default shape: square, 1000 m × 1000 m, centred on current GPS location (or user-selected centre).
@@ -60,6 +60,7 @@ For each selected zoom z, convert north/west and south/east bounds to XYZ tile i
 - [x] Map UI source-cycle button and explicit message when ONLINE is unavailable; the button shows `AUTO/SD` while AUTO uses the verified SD pack, while ONLINE displays no imagery until a provider is integrated.
 - [x] Python area planner generates a JSON plan for the selected centre, square size and zoom levels, with per-zoom tile counts, unique tile list and storage estimate.
 - [x] Both MBTiles export tools write the firmware import contract: complete manifest, sorted coverage index and RGB565 tiles; plans and archives over the 6,000-tile firmware limit are rejected.
+- [x] Documented and scripted local OSM PBF → QGIS raster MBTiles → Flytec RGB565 pack workflow; source data stays local and rendering is limited to a user-selected area and contiguous zoom range.
 - [x] Export removes an existing completion marker before changing tile files, so an interrupted re-export cannot advertise stale mixed tile data.
 - [x] Unit tests added for latitude geometry, unique tiles, dateline wrapping and storage calculation.
 - [x] Desktop-exported offline pack coverage index and on-device validation/import of complete, attributed packs.

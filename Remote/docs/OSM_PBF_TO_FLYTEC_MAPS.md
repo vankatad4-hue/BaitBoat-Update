@@ -1,0 +1,87 @@
+# Build a Flytec offline map from local OpenStreetMap data
+
+This workflow uses an OpenStreetMap `.osm.pbf` extract, QGIS and the existing
+MBTiles pack converter. It performs no tile downloads. Obtain a suitable extract
+from [Geofabrik](https://download.geofabrik.de/) or another source whose terms
+allow the intended use; a smaller extract reduces QGIS import/render time.
+
+OpenStreetMap data is under the [Open Database License](https://www.openstreetmap.org/copyright).
+Keep the attribution visible and retain the licence link in the imported pack.
+Do not build offline packs by bulk-fetching `tile.openstreetmap.org` raster
+tiles; that service's [usage policy](https://operations.osmfoundation.org/policies/tiles/)
+prohibits prefetching and offline use.
+
+## Requirements
+
+- QGIS Desktop 3.44 or later, with its standard GDAL OSM driver and native
+  processing provider available.
+- Python 3 with Pillow for the final MBTiles-to-Flytec conversion. Install
+  Pillow in that Python environment with `python -m pip install Pillow`.
+- A local `.osm.pbf` file covering the selected lake/area. QGIS/GDAL may take a
+  while to read larger regional extracts.
+
+## Render a local raster MBTiles file
+
+Before starting QGIS, set the input file, output filename, centre and map size
+in PowerShell. Replace the sample coordinates with the desired map centre. Use
+a contiguous zoom sequence: QGIS renders every zoom from the minimum through
+the maximum. The script uses the firmware area planner and rejects plans above
+6,000 tiles.
+
+```powershell
+$env:FLYTEC_OSM_PBF = 'D:\maps\region-latest.osm.pbf'
+$env:FLYTEC_MBTILES_OUT = 'D:\maps\lake.mbtiles'
+$env:FLYTEC_OSM_LAT = '47.000000'
+$env:FLYTEC_OSM_LON = '27.000000'
+$env:FLYTEC_OSM_SIDE_M = '1000'
+$env:FLYTEC_OSM_ZOOMS = '14,15,16,17'
+```
+
+Launch QGIS from that same PowerShell session so it inherits the settings. In
+QGIS, open the Python Console (`Ctrl+Alt+P`) and run the following, changing
+the repository path if needed:
+
+```python
+from pathlib import Path
+p = Path(r'C:\Users\vanka\Documents\Codex\BaitBoat-Update\Remote\tools\osm_pbf_to_mbtiles.py')
+__file__ = str(p)  # lets the script import the adjacent map_area_planner.py
+exec(compile(p.read_text(encoding='utf-8'), str(p), 'exec'))
+```
+
+The script loads the PBF's polygon and line layers, applies a simple water,
+vegetation, road and waterway style, then invokes QGIS' `native:tilesxyzmbtiles`
+algorithm. It writes only the selected area to the output MBTiles. If QGIS/GDAL
+cannot open the PBF layers or the native algorithm fails, it stops and reports
+the error instead of producing a pack. Inspect the generated map in QGIS before
+conversion; this basic cartographic style is intended as a functional starting
+point for lake navigation, not a replacement for a detailed commercial style.
+
+## Convert to the firmware SD pack
+
+Run the existing converter from the repository root. It writes the `maps/`
+directory with RGB565 tiles, coverage index and manifest. The firmware-size
+guard is applied again during conversion.
+
+```powershell
+python Remote/tools/mbtiles_to_flytec.py `
+  'D:\maps\lake.mbtiles' `
+  'D:\maps\flytec-pack' `
+  --style street `
+  --attribution '© OpenStreetMap contributors' `
+  --licence-url 'https://www.openstreetmap.org/copyright'
+```
+
+Copy the contents of `D:\maps\flytec-pack\maps\` into the Remote SD card's
+`/map-import/` directory, then import and verify the staged pack in Map Manager.
+Keep the source PBF and MBTiles file until the SD pack has been checked.
+
+## Limits
+
+- The PBF-to-MBTiles step runs in desktop QGIS, not on the Remote ESP32.
+- QGIS/GDAL reads the local PBF; a large regional extract may be slow and may
+  need more memory than the final selected area suggests.
+- The generated map is a basic raster style. It contains the OSM features
+  available in the PBF and does not add bathymetry or sonar data.
+- The local Python/QGIS rendering workflow was not executable in the current
+  firmware workspace; validate it with the installed QGIS build before relying
+  on a generated pack in the boat.
