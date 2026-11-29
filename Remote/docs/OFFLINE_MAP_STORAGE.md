@@ -20,19 +20,19 @@ The map loader is deliberately simple and deterministic in this stage. It expect
 
 `manifest.txt` must begin with the exact 11-byte signature `FLYTEC_MAP1` and contain `pack_complete=true`, non-empty `attribution=`, `licence_url=`, and `zoom_levels=` fields. Firmware rejects incomplete or metadata-free packs. Each tile is an uncompressed 256 × 256 RGB565 image, exactly 131,072 bytes, with no header. Tiles use standard Web-Mercator XYZ. Missing or malformed tiles are rejected; the renderer shows a neutral missing-tile background rather than inventing land or water.
 
-`offline_map.cpp` can validate the map pack and load an individual tile into PSRAM. The caller owns each returned buffer and must call `offlineMap_freeTile()` after LVGL no longer references it. The map renderer, tile cache, geospatial placement/rotation, waypoint overlay and map-pack creation tool are not implemented yet.
+`offline_map.cpp` validates the map pack and loads individual tiles into PSRAM. The caller owns each returned buffer and must call `offlineMap_freeTile()` after LVGL no longer references it. The Remote renderer draws a 4×4 geographic viewport with boat-up rotation, waypoints, Home, route and attribution overlays. It checks the validated coverage index before opening tile files and reports a clear state when imagery is unavailable or coverage is missing.
 
 ## Current UI status
 
-The map panel reports GPS fix and SD/map-pack status separately. The visible grid remains a diagnostic placeholder, not a geographic map. No map imagery is bundled in this firmware ZIP.
+The map panel reports the selected source, GPS fix and map/coverage status separately. When no usable tile is visible it keeps a neutral background and overlays instead of implying that missing areas are water or land. No map imagery is bundled in the firmware ZIP.
 
 ## Test sequence
 
 1. Build and run the firmware with the display board and a formatted microSD card inserted.
 2. Check Serial Monitor for `SD: TF card ready`.
 3. If no map pack exists, the UI should show `MAP: NO TILES ON SD`.
-4. Later, copy a generated map pack with the directory structure above and verify `MAP: TILES READY`.
-5. Test missing, truncated and valid tile reads before enabling continuous map rendering.
+4. Copy a generated licensed map pack with the directory structure above and verify its manifest, index, attribution and coverage on the Remote.
+5. On the Waveshare hardware, inspect missing, truncated and valid tile behavior, boat-up alignment, panning, zoom changes and update latency.
 
 Do not use the public OpenStreetMap tile server as a bulk download source. Use a lawful offline data source and retain required attribution/licensing in the map pack.
 

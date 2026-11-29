@@ -4,6 +4,14 @@
 **Decision date:** 2026-11-20  
 **Baseline:** Remote ver028 / Boat ver014.
 
+**Current implementation status (2026-11-29):** Licensed offline pack validation,
+coverage indexing, SD import, RGB565 rendering, AUTO/ONLINE/OFFLINE selection,
+boat-up orientation, waypoint/Home/route overlays, attribution and missing-data
+messages are present in Remote source. AUTO currently uses SD because the
+authorized online provider adapter is not available. Online requests and
+firmware-side area downloads remain unimplemented; physical display and SD
+acceptance is outstanding.
+
 ## User-approved behavior
 - When the remote has Internet access, offer Google Maps online viewing through an authorized Google Maps Platform service.
 - When Internet is unavailable, automatically show the locally stored offline map on SD.
