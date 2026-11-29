@@ -75,7 +75,7 @@ python Remote/tools/mbtiles_area_export.py `
   --zooms $env:FLYTEC_OSM_ZOOMS `
   --source-type osm-pbf-rendered `
   --provider 'OpenStreetMap (Geofabrik ODbL extract)' `
-  --attribution '© OpenStreetMap contributors' `
+  --attribution '© OpenStreetMap contributors | ODbL 1.0 | openstreetmap.org/copyright' `
   --licence-url 'https://www.openstreetmap.org/copyright'
 ```
 
@@ -86,9 +86,11 @@ For an incomplete pack, check the area export's missing-tile count and review
 the QGIS extent before trying again. Keep the source PBF and MBTiles file until
 the SD pack has been checked.
 
-The manifest records `source_type=osm-pbf-rendered` and `pack_created_utc` in
-ISO-8601 UTC. The timestamp is when this pack was built, not the update date of
-the OSM source extract.
+The map displays `© OpenStreetMap contributors | ODbL 1.0 |
+openstreetmap.org/copyright`; the manifest also retains the full copyright URL.
+It records `source_type=osm-pbf-rendered` and `pack_created_utc` in ISO-8601
+UTC. The timestamp is when this pack was built, not the update date of the OSM
+source extract.
 
 ## Limits
 
