@@ -49,3 +49,32 @@ Official documentation:
 
 ## Scope boundary
 Online Google Maps imagery is not downloadable for offline use. The 1 km SD map area must use an independent provider/data source with explicit offline rights.
+
+## Current API integration notes (2026-11-29)
+
+The current official API contract confirms that 2D tiles require an HTTPS
+`createSession` request and the returned session token on every tile request.
+Use the response `expiry`, `tileWidth`, `tileHeight` and `imageFormat` fields;
+do not hard-code the documented approximate two-week session lifetime. The API
+can return PNG or JPEG. Its viewport-information response supplies copyright
+attribution and max-zoom rectangles, so the renderer must request this metadata
+and must not assume imagery availability from XYZ bounds alone.
+
+Google's current attribution policy asks new implementations to use the Google
+Maps logo or the text “Google Maps” where space is limited, alongside any
+variable third-party data attribution. Tile responses may include
+`Cache-Control` and `ETag`; any transient in-memory image must obey the returned
+HTTP cache directives and be discarded when it expires. No online imagery is
+written to SD, export files, logs or firmware assets.
+
+The Remote's current Wi-Fi settings persist the Wi-Fi password in Preferences,
+which is not an acceptable precedent for storing a billing-enabled API key.
+API-key provisioning remains unresolved, and the online provider must remain
+disabled until a RAM-only or protected-storage policy is selected. EEA-specific
+service terms and content availability also require review for the account's
+billing region.
+
+Official references checked on 2026-11-29:
+- Session token requirements and response fields: https://developers.google.com/maps/documentation/tile/session_tokens
+- Supported image formats and 2D API contract: https://developers.google.com/maps/documentation/tile/quick-reference
+- Cache directives, attribution and viewport copyright data: https://developers.google.com/maps/documentation/tile/policies
