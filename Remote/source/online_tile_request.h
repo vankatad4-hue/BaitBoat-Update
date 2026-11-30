@@ -1,0 +1,54 @@
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+
+// Request construction for the future OSM raster client. Calling this helper
+// does not send a request; the caller must only pass tiles from the active map
+// viewport and must honor online_tile_cache_policy before reuse.
+namespace online_tile_request {
+
+static constexpr uint8_t MAX_ZOOM = 19U; // Matches the Remote map renderer.
+static constexpr char TILE_URL_PREFIX[] = "https://tile.openstreetmap.org/";
+static constexpr char USER_AGENT[] =
+    "BaitBoat-Update-Remote/0.1 (+https://github.com/vankatad4-hue/BaitBoat-Update)";
+
+struct TileKey {
+    uint8_t zoom = 0U;
+    uint32_t x = 0U;
+    uint32_t y = 0U;
+};
+
+inline bool valid(const TileKey &key)
+{
+    if (key.zoom > MAX_ZOOM)
+        return false;
+    const uint32_t tilesPerAxis = 1UL << key.zoom;
+    return key.x < tilesPerAxis && key.y < tilesPerAxis;
+}
+
+// Build the exact public raster-tile URL. An undersized output buffer is
+// cleared on failure so callers cannot accidentally use a truncated URL.
+inline bool buildUrl(const TileKey &key, char *output, size_t outputSize)
+{
+    if (!output || outputSize == 0U)
+        return false;
+    output[0] = '\0';
+    if (!valid(key))
+        return false;
+
+    const int written = snprintf(output, outputSize,
+        "%s%u/%lu/%lu.png",
+        TILE_URL_PREFIX,
+        static_cast<unsigned>(key.zoom),
+        static_cast<unsigned long>(key.x),
+        static_cast<unsigned long>(key.y));
+    if (written < 0 || static_cast<size_t>(written) >= outputSize) {
+        output[0] = '\0';
+        return false;
+    }
+    return true;
+}
+
+} // namespace online_tile_request

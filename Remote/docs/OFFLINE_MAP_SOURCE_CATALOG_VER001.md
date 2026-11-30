@@ -48,9 +48,12 @@ The following sequence keeps the current map renderer and offline SD path safe
 while online support is built. It is an implementation plan; none of these
 steps enables ONLINE rendering by itself.
 
-1. Add a bounded request interface that accepts only tiles calculated for the
-   current viewport. Use HTTPS, a stable application User-Agent, finite
-   connect/read timeouts, and no default `no-cache` request header.
+1. Extend `Remote/source/online_tile_request.h` into a bounded request interface
+   that accepts only tiles calculated for the current viewport. The first
+   increment now validates XYZ coordinates against the renderer's zoom limit
+   and builds the exact standard HTTPS URL with a stable application
+   User-Agent; it does not perform network I/O. Add finite connect/read
+   timeouts and no default `no-cache` request header in the transport adapter.
 2. Keep DNS/TLS/HTTP work outside the LVGL/control loop. Return one compressed
    tile plus its response headers at a time in bounded PSRAM storage; discard
    replies whose viewport generation is no longer current.
