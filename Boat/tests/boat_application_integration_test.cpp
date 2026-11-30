@@ -6,6 +6,19 @@ static BoatActuatorOutput output={0,0,-1};
 static bool available=true,idle=true,holdStamp=false,physical=true,applyOK=true;
 static uint32_t stamp=0;
 static unsigned disables=0;
+static bool sonarRequestAccepted=true,sonarResultReady=false,sonarResultSuccess=true;
+static uint16_t sonarRequestedId=0,sonarResultId=0;
+static bool sonarRequestedEnabled=false;
+static uint32_t sonarRequestedAt=0;
+static unsigned sonarRequestCount=0;
+static bool requestSonarPower(uint16_t id,bool enabled,uint32_t now){
+ ++sonarRequestCount;sonarRequestedId=id;sonarRequestedEnabled=enabled;sonarRequestedAt=now;
+ return sonarRequestAccepted;
+}
+static bool takeSonarPowerResult(uint16_t &id,bool &success){
+ if(!sonarResultReady)return false;
+ id=sonarResultId;success=sonarResultSuccess;sonarResultReady=false;return true;
+}
 static bool readSample(BoatHardwareSample &s){
  if(!available)return false;
  if(!holdStamp)stamp=fakeNow;
@@ -29,9 +42,13 @@ static void disable(){++disables;output={0,0,-1};}
 static void request(BoatDualRadioPort &r,BoatCommandType type,unsigned id,ManagedLink link=LINK_NRF_PRIMARY,int16_t l=0,int16_t rr=0){
  BoatCommand c{};c.type=type;c.mode=type==CMD_SET_MODE?MODE_RETURN_HOME:MODE_MANUAL;c.commandId=id;c.createdAtMs=fakeNow;c.activate=type>=CMD_RELEASE_HOPPER_LEFT;c.leftMotor=l;c.rightMotor=rr;r.queue.push_back({c,link});
 }
+static void requestSonarPower(BoatDualRadioPort &r,unsigned id,bool enabled,ManagedLink link=LINK_NRF_PRIMARY){
+ BoatCommand c{};c.type=CMD_SONAR_POWER;c.mode=MODE_MANUAL;c.commandId=id;c.createdAtMs=fakeNow;c.activate=enabled;r.queue.push_back({c,link});
+}
 static void at(BoatApplicationPort &a,uint32_t t){fakeNow=t;a.tick();}
 int main(){
  BoatDualRadioPort r;BoatApplicationPort a(r);
+ a.setSonarPowerLink(requestSonarPower,takeSonarPowerResult);
  request(r,CMD_RELEASE_HOPPER_LEFT,1);at(a,1);assert(output.releaseChannel==-1&&r.acks.empty());
  assert(a.attach({readSample,apply,disable},{{40,45,50,55},400,3}));
  at(a,2);assert(r.input&&r.gate&&r.gate());
@@ -77,6 +94,25 @@ int main(){
  at(a,fakeNow+1);request(r,CMD_RELEASE_HOOK_RIGHT,id++);at(a,fakeNow+1);assert(output.releaseChannel==3);
  r.primary=false;at(a,fakeNow+1);assert(output.releaseChannel==-1&&!r.acks.back().success);
  r.primary=true;request(r,CMD_CLEAR_STOP,id++);at(a,fakeNow+1);assert(r.acks.back().success);
+ // Sonar power changes are primary-only and stay pending until the matching
+ // coprocessor result arrives; a mismatched UART ACK cannot complete them.
+ const unsigned priorSonarRequests=sonarRequestCount;
+ requestSonarPower(r,500,true);at(a,fakeNow+1);
+ assert(sonarRequestCount==priorSonarRequests+1&&sonarRequestedId==500&&sonarRequestedEnabled);
+ assert(!sonarResultReady&&r.acks.back().id!=500);
+ sonarResultReady=true;sonarResultId=501;sonarResultSuccess=true;at(a,fakeNow+1);
+ assert(!sonarResultReady&&r.acks.back().id!=500);
+ sonarResultReady=true;sonarResultId=500;sonarResultSuccess=true;at(a,fakeNow+1);
+ assert(r.acks.back().id==500&&r.acks.back().success);
+ // Backup radio cannot initiate either sonar wake or sleep.
+ const unsigned afterPrimarySonarRequests=sonarRequestCount;
+ requestSonarPower(r,502,false,LINK_LORA_BACKUP);at(a,fakeNow+1);
+ assert(sonarRequestCount==afterPrimarySonarRequests&&r.acks.back().id==502&&!r.acks.back().success);
+ // Missing coprocessor confirmation times out closed at the application layer.
+ requestSonarPower(r,503,true);at(a,fakeNow+1);
+ assert(sonarRequestedId==503&&!sonarResultReady);
+ at(a,sonarRequestedAt+2001U);
+ assert(r.acks.back().id==503&&!r.acks.back().success);
  request(r,CMD_RELEASE_HOPPER_LEFT,id++);at(a,fakeNow+1);assert(output.releaseChannel==0);
  ++r.gen;at(a,fakeNow+1);assert(output.releaseChannel==-1);
  at(a,1000);bool coords=false;for(auto &p:r.telemetry)if(p.kind==RADIO_PAYLOAD_GNSS_LATITUDE)coords=true;assert(coords);
