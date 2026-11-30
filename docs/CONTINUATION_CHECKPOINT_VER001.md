@@ -1102,3 +1102,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Physical actuator driver, commissioning and upload remain locked; no hardware acceptance is claimed. Boat VER014 remains unchanged.
 
 **Next:** complete pin/voltage review and sonar acquisition calibration with the hardware, identify the temperature interface, verify Sonar sleep/wake cuts or suspends all required sonar hardware, and perform RF/dual-core latency acceptance. Only then move accepted interfaces behind existing explicit commissioning gates. Map integration remains postponed.
+
+### Boat Sonar Off/On application regression — 2026-11-30
+
+- Added host coverage to `Boat/tests/boat_application_integration_test.cpp` for primary-link Sonar On admission, asynchronous ACK correlation, rejection of a mismatched coprocessor command ID, backup-link rejection, and closed timeout when no coprocessor result arrives. This exercises the production `BoatApplicationPort` with simulated radio and hardware; it does not enable UART pins or sonar hardware.
+- Exact revision `2ec01e44188743eb9c1d053e3b9bb441229e5867`: Boat portable host suite [46374779981](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46374779981) PASS; Boat + Remote primary PlatformIO no-flash targets [46374780115](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46374780115) PASS; project ZIP packaging [46374779978](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46374779978) PASS.
+- No physical hardware, UART wiring, Sonar power rail, actuator driver or upload was exercised. Hardware commissioning and production dual-core migration remain open.

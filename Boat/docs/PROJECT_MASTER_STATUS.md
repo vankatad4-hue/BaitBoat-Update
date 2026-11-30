@@ -984,3 +984,7 @@ Boat software-only status on `platformio-unified-r30h20`:
 - Boat hardware driver, motor/solenoid actions, upload, and physical commissioning remain locked. Official Boat VER014 is unchanged. Treat Boat software as **build-verified, hardware-incomplete**, not a finished deployable boat system.
 
 **Next work:** once the boards and selected sonar hardware are available, verify connector routes, voltage levels, ADC/TUSS timing and calibration, establish true sonar power/standby behavior, identify the Lucky D+T temperature interface, and run the documented dual-core RF/latency bench. Then bind each accepted driver behind its existing explicit commissioning gates and rerun the exact target and host suites. Do not enable actuator or production worker paths based on compile success alone.
+
+### Sonar power command host acceptance — 2026-11-30
+
+Boat application host coverage now verifies the primary-only Sonar On/Off request path, asynchronous matching-ID completion, mismatched-ID non-completion, backup-link rejection, and closed timeout. Exact revision `2ec01e44188743eb9c1d053e3b9bb441229e5867` passed Boat host [46374779981](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46374779981), Boat + Remote PlatformIO no-flash targets [46374780115](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46374780115), and ZIP packaging [46374779978](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46374779978). This is simulated software coverage only; sonar UART and hardware sleep/standby remain unsigned and unverified.
