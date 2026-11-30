@@ -1135,3 +1135,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Replaced the misleading fish-arch toggle label with “echo pings (no azimuth).” The UI does not claim fish classification or target bearing. Alerts are visual only because the buzzer output remains gated off.
 - Remote range/gain/sensitivity/noise/ping-rate choices remain local preferences and are not sent through Boat to Sonar. Sonar hardware controls, profile production, and temperature ADC remain unavailable until a matching driver/interface is confirmed.
 - Source changes are in `Remote/source/sonar_display_preferences.{h,cpp}`, `Remote/source/settings_ui.cpp`, and `Remote/source/boat_ui.cpp`. No build or tests were run in this edit; Boat/Remote release versions remain unchanged.
+
+### Remote-only sonar demo — 2026-11-30
+
+- Added a Remote `DEMO` control that generates deterministic synthetic 128-bin echo profiles and feeds them into the existing echogram and top-view renderers. Two strong peaks produce range rings without invented bearing or fish classification. The circle uses a 7.5 m synthetic depth and the 15 m range scale.
+- Demo data never enters `BoatState`, radio telemetry, or sensor samples. The demo path does not call sonar audio alerts and suppresses shallow/deep depth alarms. Status text identifies the simulation; Sonar Off/On remains a separate hardware request.
+- Updated locally in `Remote/source/boat_ui.cpp`. No local build or tests, hardware check, upload, or release change is claimed. This source change and the documentation update are not on the GitHub branch.

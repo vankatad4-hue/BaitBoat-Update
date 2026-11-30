@@ -386,8 +386,13 @@ static lv_obj_t *sonarTopViewCanvas = nullptr;
 static lv_obj_t *sonarNorthLabel = nullptr;
 static lv_obj_t *sonarPowerButton = nullptr;
 static lv_obj_t *sonarPowerButtonLabel = nullptr;
+static lv_obj_t *sonarReplayButton = nullptr;
+static lv_obj_t *sonarReplayButtonLabel = nullptr;
 static lv_obj_t *sonarViewHint = nullptr;
 static bool sonarSoftwareStandby = false;
+static bool sonarReplayActive = false;
+static uint32_t sonarReplayLastTickMs = 0U;
+static uint8_t sonarReplayProfileId = 0U;
 static bool sonarPowerRequestPending = false;
 static bool sonarPowerRequestedEnabled = true;
 static uint16_t sonarPowerCommandId = 0U;
@@ -595,7 +600,9 @@ static void drawSonarPlot(uint16_t width, uint16_t height)
         if (label) lv_obj_remove_flag(label, LV_OBJ_FLAG_HIDDEN);
     if (sonarViewHint) {
         char coverage[90];
-        if (sonarTopViewDepthValid)
+        if (sonarReplayActive)
+            snprintf(coverage, sizeof(coverage), "СИМУЛАЦИЯ • ПИНГОВЕ БЕЗ АЗИМУТ • ЗВУК ИЗКЛ.");
+        else if (sonarTopViewDepthValid)
             snprintf(coverage, sizeof(coverage), "КРЪГ: D≈%.1fm • ПИНГОВЕТЕ СА БЕЗ АЗИМУТ",
                      sonarTopViewFootprintDiameterCm / 100.0f);
         else
@@ -745,6 +752,82 @@ static void updateSonarHistory(const BoatState &state)
         drawSonarPlot(sonarExpanded ? 720 : 330, sonarExpanded ? 220 : 210);
 }
 
+// Build a deterministic, display-only profile so the echogram and radar overlay
+// can be reviewed before the physical sonar acquisition path is commissioned.
+// Synthetic data never enters BoatState, telemetry, alarms, or the audio driver.
+static void updateSonarReplay(uint32_t nowMs)
+{
+    if (!sonarReplayActive || static_cast<uint32_t>(nowMs - sonarReplayLastTickMs) < 220U)
+        return;
+    sonarReplayLastTickMs = nowMs;
+
+    uint8_t *profile = sonarEchoHistory[sonarEchoNext];
+    memset(profile, 0, SONAR_ECHO_BINS);
+
+    // A dim textured water column and a soft bottom return make the scrolling
+    // profile readable while the two stronger peaks exercise range pings.
+    const uint8_t phase = static_cast<uint8_t>(sonarReplayProfileId % 7U);
+    for (uint8_t bin = 0U; bin < SONAR_ECHO_BINS; ++bin) {
+        const uint8_t ripple = static_cast<uint8_t>((bin * 13U + phase * 17U) % 11U);
+        profile[bin] = bin >= 59U && bin <= 88U
+            ? static_cast<uint8_t>(38U + (bin - 59U) * 2U + ripple)
+            : static_cast<uint8_t>(3U + ripple);
+    }
+
+    const int16_t drift = static_cast<int16_t>(phase % 5U) - 2;
+    const int16_t peakCenters[2] = {
+        static_cast<int16_t>(18 + drift),
+        static_cast<int16_t>(37 - drift)
+    };
+    const uint8_t peakShape[5] = {202U, 226U, 244U, 224U, 200U};
+    for (uint8_t peak = 0U; peak < 2U; ++peak) {
+        for (int8_t offset = -2; offset <= 2; ++offset) {
+            const int16_t bin = peakCenters[peak] + offset;
+            if (bin >= 0 && bin < static_cast<int16_t>(SONAR_ECHO_BINS))
+                profile[bin] = peakShape[offset + 2];
+        }
+    }
+
+    sonarEchoNext = static_cast<uint8_t>((sonarEchoNext + 1U) % SONAR_ECHO_COLUMNS);
+    if (sonarEchoCount < SONAR_ECHO_COLUMNS) ++sonarEchoCount;
+    sonarEchoHasProfile = true;
+    sonarLastEchoProfileId = ++sonarReplayProfileId;
+    sonarTopViewDepthValid = true;
+    sonarTopViewDepthCm = 750U;
+    sonarTopViewRangeCm = 1500U;
+    sonarPlotScaleCm = sonarTopViewRangeCm;
+
+    // Reuse the production renderer. Its ring markers intentionally carry no
+    // bearing; the simulator never sounds the real piezo alert output.
+    if (sonarPlot)
+        drawSonarPlot(sonarExpanded ? 720U : 330U, sonarExpanded ? 220U : 210U);
+}
+
+static void setSonarReplayEnabled(bool enabled)
+{
+    sonarReplayActive = enabled;
+    sonarReplayLastTickMs = 0U;
+    sonarReplayProfileId = 0U;
+    sonarEchoCount = sonarEchoNext = sonarDepthCount = sonarDepthNext = 0U;
+    sonarScrollCounter = 0U;
+    sonarLastEchoProfileId = sonarLastSample = 0U;
+    sonarEchoHasProfile = sonarHistoryHasSample = false;
+    sonarTopViewDepthValid = false;
+    sonarTopViewDepthCm = sonarTopViewRangeCm = 0U;
+    sonarPlotScaleCm = 1500U;
+    memset(sonarEchoHistory, 0, sizeof(sonarEchoHistory));
+
+    if (sonarReplayButtonLabel)
+        lv_label_set_text(sonarReplayButtonLabel, enabled ? "DEMO ON" : "DEMO");
+    if (sonarReplayButton)
+        lv_obj_set_style_bg_color(sonarReplayButton,
+            lv_color_hex(enabled ? 0x246B38 : 0x174F92), LV_PART_MAIN);
+
+    if (enabled) updateSonarReplay(millis());
+    if (sonarPlot)
+        drawSonarPlot(sonarExpanded ? 720U : 330U, sonarExpanded ? 220U : 210U);
+}
+
 static void createSonarPanel()
 {
     sonarPanel = createPanel(contentPanel, 400, 5, 385, 315);
@@ -780,6 +863,17 @@ static void createSonarPanel()
     sonarScaleLabels[3]=createLabel(sonarPanel,"0",8,207);
     sonarViewHint=createLabel(sonarPanel,"ЕХОГРАМА: САМО ОТ ПОЛУЧЕНА ИЗМЕРЕНА АМПЛИТУДА",12,270);
     sonarStatus=createLabel(sonarPanel,"СОНАР: НЯМА СВЕЖИ ДАННИ",12,289);
+    sonarReplayButton=lv_button_create(sonarPanel);
+    lv_obj_set_size(sonarReplayButton,96,26);lv_obj_set_pos(sonarReplayButton,160,5);
+    lv_obj_set_style_bg_color(sonarReplayButton,lv_color_hex(0x174F92),LV_PART_MAIN);
+    lv_obj_set_style_radius(sonarReplayButton,6,LV_PART_MAIN);
+    sonarReplayButtonLabel=lv_label_create(sonarReplayButton);
+    lv_label_set_text(sonarReplayButtonLabel,"DEMO");lv_obj_center(sonarReplayButtonLabel);
+    lv_obj_add_event_cb(sonarReplayButton,[](lv_event_t *event){
+        if(lv_event_get_code(event)!=LV_EVENT_CLICKED)return;
+        lv_event_stop_bubbling(event);
+        setSonarReplayEnabled(!sonarReplayActive);
+    },LV_EVENT_CLICKED,nullptr);
     sonarPowerButton=lv_button_create(sonarPanel);
     lv_obj_set_size(sonarPowerButton,108,26);lv_obj_set_pos(sonarPowerButton,266,5);
     lv_obj_set_style_bg_color(sonarPowerButton,lv_color_hex(0x7A342B),LV_PART_MAIN);
@@ -1067,6 +1161,7 @@ void toggleSonarPanel()
         lv_obj_set_size(sonarPanel, 780, 315);
         lv_obj_set_size(sonarPlot, 720, 220);
         lv_obj_set_pos(sonarPowerButton,658,5);
+        lv_obj_set_pos(sonarReplayButton,548,5);
         drawSonarPlot(720,220);
     }
     else
@@ -1077,6 +1172,7 @@ void toggleSonarPanel()
         lv_obj_set_size(sonarPanel, 385, 315);
         lv_obj_set_size(sonarPlot, 330, 210);
         lv_obj_set_pos(sonarPowerButton,266,5);
+        lv_obj_set_pos(sonarReplayButton,160,5);
         drawSonarPlot(330,210);
 
         // Show map again.
@@ -1130,15 +1226,21 @@ void updateBoatScreen(const BoatState &state)
         (state.headingValid && fabsf(sonarBoatHeadingDeg - state.heading) >= 0.5f);
     sonarBoatHeadingValid = state.headingValid;
     if (sonarBoatHeadingValid) sonarBoatHeadingDeg = state.heading;
-    sonarTopViewDepthValid = !sonarSoftwareStandby && state.sonarReadingValid && state.sonarDepthCm > 0U;
-    sonarTopViewDepthCm = sonarTopViewDepthValid ? state.sonarDepthCm : 0U;
-    sonarTopViewRangeCm = state.sonarRangeCm;
+    sonarTopViewDepthValid = sonarReplayActive ||
+        (!sonarSoftwareStandby && state.sonarReadingValid && state.sonarDepthCm > 0U);
+    sonarTopViewDepthCm = sonarReplayActive ? 750U :
+        (sonarTopViewDepthValid ? state.sonarDepthCm : 0U);
+    sonarTopViewRangeCm = sonarReplayActive ? 1500U : state.sonarRangeCm;
     // Append each new depth summary and completed measured echo profile once.
-    if (!sonarSoftwareStandby) updateSonarHistory(state);
+    if (sonarReplayActive) updateSonarReplay(millis());
+    else if (!sonarSoftwareStandby) updateSonarHistory(state);
     if (!sonarSoftwareStandby && headingChanged && sonarPlot)
         drawSonarPlot(sonarExpanded ? 720U : 330U, sonarExpanded ? 220U : 210U);
     if (sonarPowerRequestPending) {
         if (sonarStatus) lv_label_set_text(sonarStatus, "СОНАР: ЧАКА ПОТВЪРЖДЕНИЕ ОТ КОПРОЦЕСОРА");
+    } else if (sonarReplayActive) {
+        if (sonarStatus) lv_label_set_text(sonarStatus, "СИМУЛАЦИЯ • ЕХО-ПИНГОВЕ • ЗВУК ИЗКЛ.");
+        if (sonarViewHint) lv_label_set_text(sonarViewHint, "DEMO: СИНТЕТИЧНИ ДАННИ • ХАРДУЕРЪТ НЕ СЕ ЧЕТЕ");
     } else if (sonarSoftwareStandby) {
         if (sonarStatus) lv_label_set_text(sonarStatus, "SONAR ESP32 LIGHT SLEEP • SHIELD POWER NOT CUT");
         if (sonarViewHint) lv_label_set_text(sonarViewHint, "STANDBY: НЯМА ОБРАБОТКА НА ПРОФИЛИ ОТ ДИСТАНЦИОННОТО");
@@ -1150,7 +1252,8 @@ void updateBoatScreen(const BoatState &state)
       lv_label_set_text(weatherLabel,w);
     }
     if(sonarDepthLabel){char d[48];
-      if(sonarSoftwareStandby)snprintf(d,sizeof(d),"ДЪЛБОЧИНА  STANDBY");
+      if(sonarReplayActive)snprintf(d,sizeof(d),"ДЪЛБОЧИНА  DEMO %.1f m",sonarTopViewDepthCm/100.0f);
+      else if(sonarSoftwareStandby)snprintf(d,sizeof(d),"ДЪЛБОЧИНА  STANDBY");
       else if(state.sonarReadingValid)snprintf(d,sizeof(d),"ДЪЛБОЧИНА  %.2f m",state.sonarDepthCm/100.0f);
       else snprintf(d,sizeof(d),"ДЪЛБОЧИНА  --.- m");
       lv_label_set_text(sonarDepthLabel,d);
@@ -1164,6 +1267,8 @@ void updateBoatScreen(const BoatState &state)
     {
         if (sonarPowerRequestPending) {
             lv_label_set_text(sonarStatus, "СОНАР: ЧАКА ПОТВЪРЖДЕНИЕ ОТ КОПРОЦЕСОРА");
+        } else if (sonarReplayActive) {
+            lv_label_set_text(sonarStatus, "СИМУЛАЦИЯ • ЕХО-ПИНГОВЕ • ЗВУК ИЗКЛ.");
         } else if (sonarSoftwareStandby) {
             lv_label_set_text(sonarStatus, "SONAR ESP32 LIGHT SLEEP • SHIELD POWER NOT CUT");
         } else if (sonarTopViewDepthValid) {
@@ -1183,10 +1288,10 @@ void updateBoatScreen(const BoatState &state)
             lv_label_set_text(sonarStatus, statusText);
         }
         const SonarDisplayPreferences preferences = sonarDisplayPreferences_get();
-        if (!sonarSoftwareStandby && sonarTopViewDepthValid && preferences.shallowAlarm &&
+        if (!sonarSoftwareStandby && !sonarReplayActive && sonarTopViewDepthValid && preferences.shallowAlarm &&
             sonarTopViewDepthCm <= static_cast<uint32_t>(preferences.shallowDepthMeters) * 100U) {
             lv_label_set_text(sonarStatus, "АЛАРМА: ПЛИТКА ВОДА");
-        } else if (!sonarSoftwareStandby && sonarTopViewDepthValid && preferences.deepAlarm &&
+        } else if (!sonarSoftwareStandby && !sonarReplayActive && sonarTopViewDepthValid && preferences.deepAlarm &&
                    sonarTopViewDepthCm >= static_cast<uint32_t>(preferences.deepDepthMeters) * 100U) {
             lv_label_set_text(sonarStatus, "АЛАРМА: ГОЛЯМА ДЪЛБОЧИНА");
         }

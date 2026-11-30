@@ -1070,6 +1070,12 @@ Remaining: bind this seam to the authenticated mock app with matching primary re
 - **Sonar and dual core:** acquisition/display scaffolding and test/bench profiles do not constitute live sonar data or accepted production dual-core runtime. Hardware interfaces, electrical levels, actual echo/temperature source and end-to-end acceptance remain open; keep runtime gates disabled until verified.
 - **Next:** validate the hotspot and imported offline map pack on the Remote when hardware is available. Thunderforest Outdoors is documented as a free-tier live-map candidate, not yet approved or enabled: its user-owned key, request limits, touchscreen attribution links, JPEG decoder, cache policy and bounded network-worker design must be addressed before requests are implemented. Keep offline packs on the separate licensed OSM PBF path. The detailed map handoff is [MAP_CONTINUATION_CHECKPOINT_VER001.md](../../docs/MAP_CONTINUATION_CHECKPOINT_VER001.md).
 
+### Remote-only sonar demo — 2026-11-30
+
+- Added an explicit `DEMO` / `DEMO ON` control to render deterministic synthetic echo profiles through the existing echogram and top-view renderer. Strong synthetic peaks appear as bearing-unknown range rings; they are not fish classifications.
+- Demo data remains inside Remote display state. It does not change Boat telemetry, trigger piezo audio, or raise shallow/deep depth alarms. The demo label identifies synthetic data, and the Sonar Off/On hardware command remains separate.
+- Source: `Remote/source/boat_ui.cpp`. Local development change only; no build, host test, hardware check, upload, or release-version change is claimed.
+
 ### Remote-local sonar display controls — 2026-11-30
 
 - Added persistent Remote display preferences for echogram palette, scroll cadence, strong-echo range-ring visibility, and shallow/deep depth thresholds. The echogram applies four palettes and slow/normal/fast profile retention; the top view can hide bearing-unknown peak rings; shallow/deep conditions appear as on-screen alerts when fresh valid depth is available.
