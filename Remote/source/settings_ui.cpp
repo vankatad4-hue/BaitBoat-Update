@@ -1,5 +1,6 @@
 #include "settings_ui.h"
 #include "sonar_alert_audio.h"
+#include "sonar_display_preferences.h"
 #include "bulgarian_keyboard.h"
 #include <Arduino.h>
 #include <WiFi.h>
@@ -206,8 +207,8 @@ static void timeoutEvent(lv_event_t *event)
 }
 
 
-// Save the full sonar profile to remote NVS. Applying it to the sonar hardware
-// requires a compatible sonar module and a boat-radio settings command, not yet implemented.
+// Save the selected profile to Remote NVS. Display preferences apply locally;
+// hardware tuning remains stored-only until a Boat-to-sonar settings command exists.
 static void saveSonarPreferences()
 {
     if (sonarRange == nullptr) return;
@@ -227,7 +228,16 @@ static void saveSonarPreferences()
     settingsPrefs.putUShort("snr_sdepth", (uint16_t)lv_slider_get_value(sonarShallowDepth));
     settingsPrefs.putUShort("snr_ddepth", (uint16_t)lv_slider_get_value(sonarDeepDepth));
     settingsPrefs.end();
-    if (sonarStatus) lv_label_set_text(sonarStatus, "ПРОФИЛЪТ Е ЗАПАЗЕН. СИНХРОНИЗАЦИЯТА СЪС СОНАРА НЕ Е ИНТЕГРИРАНА.");
+    SonarDisplayPreferences display{};
+    display.scrollSpeed = (uint8_t)lv_dropdown_get_selected(sonarScrollSpeed);
+    display.palette = (uint8_t)lv_dropdown_get_selected(sonarPalette);
+    display.echoPings = lv_obj_has_state(sonarFishArches, LV_STATE_CHECKED);
+    display.shallowAlarm = lv_obj_has_state(sonarShallowAlarm, LV_STATE_CHECKED);
+    display.shallowDepthMeters = (uint16_t)lv_slider_get_value(sonarShallowDepth);
+    display.deepAlarm = lv_obj_has_state(sonarDeepAlarm, LV_STATE_CHECKED);
+    display.deepDepthMeters = (uint16_t)lv_slider_get_value(sonarDeepDepth);
+    sonarDisplayPreferences_set(display);
+    if (sonarStatus) lv_label_set_text(sonarStatus, "ЛОКАЛНИЯТ ИЗГЛЕД Е ПРИЛОЖЕН; НАСТРОЙКИТЕ НА ХАРДУЕРА НЕ СЕ ИЗПРАЩАТ.");
 }
 
 static void sonarPreferenceChanged(lv_event_t *event)
@@ -298,6 +308,15 @@ static void buildSonarSection(lv_obj_t *parent)
     const uint16_t shallowDepth = settingsPrefs.getUShort("snr_sdepth", 1);
     const uint16_t deepDepth = settingsPrefs.getUShort("snr_ddepth", 20);
     settingsPrefs.end();
+    SonarDisplayPreferences display{};
+    display.scrollSpeed = scroll;
+    display.palette = palette;
+    display.echoPings = arches;
+    display.shallowAlarm = shallowAlarm;
+    display.shallowDepthMeters = shallowDepth;
+    display.deepAlarm = deepAlarm;
+    display.deepDepthMeters = deepDepth;
+    sonarDisplayPreferences_set(display);
     sonarAudio_setFishAlarmEnabled(fishAlarm);
 
     makeLabel(parent, "НАСТРОЙКИ НА СОНАРА", 12, 8);
@@ -316,13 +335,13 @@ static void buildSonarSection(lv_obj_t *parent)
         "Класическа\nВисок контраст\nСива\nНощ", palette, &sonarPalette);
 
     makeLabel(parent, "ИЗОБРАЖЕНИЕ / АЛАРМИ", 12, 365);
-    makeSonarSwitch(parent, "ПОКАЗВАЙ РИБНИ ДЪГИ / СИМВОЛИ", 397, arches, &sonarFishArches);
+    makeSonarSwitch(parent, "ПОКАЗВАЙ ЕХО-ПИНГОВЕ (БЕЗ АЗИМУТ)", 397, arches, &sonarFishArches);
     makeSonarSwitch(parent, "АЛАРМА ЗА РИБА", 438, fishAlarm, &sonarFishAlarm);
     makeSonarSwitch(parent, "АЛАРМА ЗА ПЛИТКО", 479, shallowAlarm, &sonarShallowAlarm);
     makeSonarSlider(parent, "ПРАГ ЗА ПЛИТКО (m)", 520, 1, 20, shallowDepth, &sonarShallowDepth);
     makeSonarSwitch(parent, "АЛАРМА ЗА ДЪЛБОКО", 561, deepAlarm, &sonarDeepAlarm);
     makeSonarSlider(parent, "ПРАГ ЗА ДЪЛБОКО (m)", 602, 1, 100, deepDepth, &sonarDeepDepth);
-    sonarStatus = makeLabel(parent, "НАСТРОЙКИТЕ СЕ ЗАПАЗВАТ В ДИСТАНЦИОННОТО.", 12, 650);
+    sonarStatus = makeLabel(parent, "ЦВЯТ/СКОРОСТ/ПИНГОВЕ СЕ ПРИЛАГАТ ЛОКАЛНО; ХАРДУЕРНИТЕ НАСТРОЙКИ СА САМО ЗАПИСАНИ.", 12, 650);
 }
 
 // Poll an asynchronous Wi-Fi scan without blocking LVGL touch and display updates.

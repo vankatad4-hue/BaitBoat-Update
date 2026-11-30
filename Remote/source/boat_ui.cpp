@@ -1,6 +1,7 @@
 
 #include "boat_ui.h"
 #include "sonar_alert_audio.h"
+#include "sonar_display_preferences.h"
 #include <Arduino.h>
 #include "boat_state.h"
 #include "joystick_calibration_ui.h"
@@ -418,10 +419,26 @@ static uint16_t sonarEchoPixels[SONAR_ECHO_COLUMNS * SONAR_ECHO_BINS] = {};
 static uint16_t sonarTopViewPixels[SONAR_TOP_VIEW_SIZE * SONAR_TOP_VIEW_SIZE] = {};
 static uint8_t sonarEchoCount = 0, sonarEchoNext = 0, sonarLastEchoProfileId = 0;
 static bool sonarEchoHasProfile = false;
+static uint8_t sonarScrollCounter = 0U;
 
-static uint16_t sonarIntensityColor(uint8_t amplitude)
+static uint16_t sonarIntensityColor(uint8_t amplitude, uint8_t palette)
 {
-    // A restrained blue/cyan/yellow palette emphasizes measured return energy.
+    if (palette == 1U) { // High contrast: black, cyan, yellow, then white.
+        if (amplitude < 40U) return 0x0000U;
+        if (amplitude < 120U) return 0x07FFU;
+        if (amplitude < 200U) return 0xFFE0U;
+        return 0xFFFFU;
+    }
+    if (palette == 2U) { // Grayscale maps the measured return amplitude directly.
+        return static_cast<uint16_t>(((amplitude >> 3U) << 11U) |
+                                     ((amplitude >> 2U) << 5U) | (amplitude >> 3U));
+    }
+    if (palette == 3U) { // Night palette uses subdued red/orange levels.
+        const uint8_t red = static_cast<uint8_t>((static_cast<uint16_t>(amplitude) * 20U) / 255U);
+        const uint8_t green = amplitude > 96U ? static_cast<uint8_t>((amplitude - 96U) / 16U) : 0U;
+        return static_cast<uint16_t>((red << 11U) | (green << 5U));
+    }
+    // Classic blue/cyan/yellow palette emphasizes measured return energy.
     if (amplitude < 8U) return 0x0842U;
     if (amplitude < 96U) {
         const uint8_t g = static_cast<uint8_t>((amplitude - 8U) * 2U);
@@ -438,6 +455,7 @@ static uint16_t sonarIntensityColor(uint8_t amplitude)
 static void renderSonarEchoImage(uint16_t width, uint16_t height)
 {
     if (!sonarEchoCanvas) return;
+    const SonarDisplayPreferences preferences = sonarDisplayPreferences_get();
     const uint16_t scaleX = static_cast<uint16_t>((static_cast<uint32_t>(width) * 256U) / SONAR_ECHO_COLUMNS);
     const uint16_t scaleY = static_cast<uint16_t>((static_cast<uint32_t>(height) * 256U) / SONAR_ECHO_BINS);
     lv_image_set_scale_x(sonarEchoCanvas, scaleX);
@@ -452,7 +470,7 @@ static void renderSonarEchoImage(uint16_t width, uint16_t height)
         const uint8_t x = static_cast<uint8_t>(SONAR_ECHO_COLUMNS - sonarEchoCount + column);
         for (uint8_t depthBin = 0; depthBin < SONAR_ECHO_BINS; ++depthBin) {
             sonarEchoPixels[static_cast<uint16_t>(depthBin) * SONAR_ECHO_COLUMNS + x] =
-                sonarIntensityColor(sonarEchoHistory[historyIndex][depthBin]);
+                sonarIntensityColor(sonarEchoHistory[historyIndex][depthBin], preferences.palette);
         }
     }
     lv_obj_invalidate(sonarEchoCanvas);
@@ -484,7 +502,8 @@ static void renderSonarTopViewImage()
         sonarEchoHistory[(sonarEchoNext + SONAR_ECHO_COLUMNS - 1U) % SONAR_ECHO_COLUMNS] : nullptr;
     uint8_t pingRadii[4] = {};
     uint8_t pingCount = 0U;
-    if (profile && visibleBins && footprintRadius) {
+    const SonarDisplayPreferences preferences = sonarDisplayPreferences_get();
+    if (preferences.echoPings && profile && visibleBins && footprintRadius) {
         for (uint8_t bin = 2U; bin + 2U < visibleBins && pingCount < 4U; ++bin) {
             const uint8_t amplitude = profile[bin];
             if (amplitude < 190U || amplitude < profile[bin - 1U] ||
@@ -644,35 +663,42 @@ static void drawSonarPlot(uint16_t width, uint16_t height)
 
 static void updateSonarHistory(const BoatState &state)
 {
+    const SonarDisplayPreferences preferences = sonarDisplayPreferences_get();
     bool profileAdded = false;
     bool profileCleared = false;
     if (!state.sonarEchoProfileValid && sonarEchoHasProfile) {
         sonarEchoHasProfile = false;
         sonarEchoCount = sonarEchoNext = 0U;
         sonarLastEchoProfileId = 0U;
+        sonarScrollCounter = 0U;
         profileCleared = true;
     }
     if (state.sonarEchoProfileValid &&
         (!sonarEchoHasProfile || state.sonarEchoProfileId != sonarLastEchoProfileId)) {
-        memcpy(sonarEchoHistory[sonarEchoNext], state.sonarEchoProfile, SONAR_ECHO_BINS);
-        sonarEchoNext = static_cast<uint8_t>((sonarEchoNext + 1U) % SONAR_ECHO_COLUMNS);
-        if (sonarEchoCount < SONAR_ECHO_COLUMNS) ++sonarEchoCount;
-        sonarEchoHasProfile = true;
+        const uint8_t interval = preferences.scrollSpeed == 0U ? 4U :
+                                 preferences.scrollSpeed == 1U ? 2U : 1U;
+        const bool retainColumn = (sonarScrollCounter++ % interval) == 0U;
         sonarLastEchoProfileId = state.sonarEchoProfileId;
-        profileAdded = true;
-        // The sound is an echo-candidate alert, not a fish species classifier.
-        // With the current unsigned piezo pin, this remains a safe no-op.
-        if (state.sonarReadingValid && state.sonarRangeCm > 0U) {
-            uint32_t visibleBins =
-                (static_cast<uint32_t>(state.sonarDepthCm) * SONAR_ECHO_BINS +
-                 state.sonarRangeCm - 1U) / state.sonarRangeCm;
-            if (visibleBins > SONAR_ECHO_BINS) visibleBins = SONAR_ECHO_BINS;
-            for (uint8_t bin = 2U; bin + 2U < visibleBins; ++bin) {
-                const uint8_t amplitude = state.sonarEchoProfile[bin];
-                if (amplitude >= 190U && amplitude >= state.sonarEchoProfile[bin - 1U] &&
-                    amplitude >= state.sonarEchoProfile[bin + 1U]) {
-                    sonarAudio_notifyEchoCandidate();
-                    break;
+        if (retainColumn) {
+            memcpy(sonarEchoHistory[sonarEchoNext], state.sonarEchoProfile, SONAR_ECHO_BINS);
+            sonarEchoNext = static_cast<uint8_t>((sonarEchoNext + 1U) % SONAR_ECHO_COLUMNS);
+            if (sonarEchoCount < SONAR_ECHO_COLUMNS) ++sonarEchoCount;
+            sonarEchoHasProfile = true;
+            profileAdded = true;
+            // The sound is an echo-candidate alert, not a fish species classifier.
+            // With the current unsigned piezo pin, this remains a safe no-op.
+            if (preferences.echoPings && state.sonarReadingValid && state.sonarRangeCm > 0U) {
+                uint32_t visibleBins =
+                    (static_cast<uint32_t>(state.sonarDepthCm) * SONAR_ECHO_BINS +
+                     state.sonarRangeCm - 1U) / state.sonarRangeCm;
+                if (visibleBins > SONAR_ECHO_BINS) visibleBins = SONAR_ECHO_BINS;
+                for (uint8_t bin = 2U; bin + 2U < visibleBins; ++bin) {
+                    const uint8_t amplitude = state.sonarEchoProfile[bin];
+                    if (amplitude >= 190U && amplitude >= state.sonarEchoProfile[bin - 1U] &&
+                        amplitude >= state.sonarEchoProfile[bin + 1U]) {
+                        sonarAudio_notifyEchoCandidate();
+                        break;
+                    }
                 }
             }
         }
@@ -1156,6 +1182,14 @@ void updateBoatScreen(const BoatState &state)
                  "СОНАР: СВЕЖО РЕЗЮМЕ; НЯМА ПРОФИЛ");
             lv_label_set_text(sonarStatus, statusText);
         }
+        const SonarDisplayPreferences preferences = sonarDisplayPreferences_get();
+        if (!sonarSoftwareStandby && sonarTopViewDepthValid && preferences.shallowAlarm &&
+            sonarTopViewDepthCm <= static_cast<uint32_t>(preferences.shallowDepthMeters) * 100U) {
+            lv_label_set_text(sonarStatus, "АЛАРМА: ПЛИТКА ВОДА");
+        } else if (!sonarSoftwareStandby && sonarTopViewDepthValid && preferences.deepAlarm &&
+                   sonarTopViewDepthCm >= static_cast<uint32_t>(preferences.deepDepthMeters) * 100U) {
+            lv_label_set_text(sonarStatus, "АЛАРМА: ГОЛЯМА ДЪЛБОЧИНА");
+        }
     }
     // Update the GPS coordinate display only when telemetry reports a valid fix.
     if (state.gpsValid)
@@ -1201,7 +1235,7 @@ void updateBoatScreen(const BoatState &state)
     }
 
     missionUI_initStorage();
-    
+
     // Map Manager copies into the active SD folder; pause hidden-map reads during import.
     if (!mapManagerActive) updateMapMissionMarkers(state);
 

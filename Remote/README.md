@@ -41,4 +41,4 @@ The Remote's Boat-battery indicator is independent of the Remote's own battery. 
 
 Mission preparation is blocked if Boat battery telemetry is stale or estimated charge is 20% or lower. The Boat independently enforces its own low-battery gate and RTH; the Remote is not the safety authority.
 
-Offline maps remain SD-backed; Google online tiles remain optional. Sonar selection remains deferred.
+Offline maps remain SD-backed; Google online tiles remain optional. Sonar software includes Boat telemetry reception, measured-profile display and local presentation controls; acquisition, transducer pinout and water-temperature sensing remain uncommissioned.
