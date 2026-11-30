@@ -1,6 +1,8 @@
 > **ACTIVE DESIGN DECISION — 2026-11-23 (supersedes earlier hardware-safety requirements):** The owner explicitly excludes dedicated independent hardware failsafe electronics and hardware-safety acceptance/signoff tests from the Flytec V080 project scope. Do not propose, require, purchase, or block software development/release planning on external safety cutoff relays/contactors, external watchdog/power-cut modules, independent current-zero sensors, hardwired STOP safety monitor, or independent coil limiter. Implement STOP, output-off, radio-loss RTH/STOP, low-battery response, watchdog recovery, one-coil-at-a-time and pulse limits in software with the existing ESP32, MCP23017, MDD20A and EKM014. Retain functional firmware unit/integration tests, PlatformIO builds, RF interoperability and ordinary electrical bring-up checks; these are not dedicated hardware failsafe tests. Do not describe software STOP/ACK, GPIO readback or watchdog reset as proof that physical current is zero. Previous R30H-10/R30H-12 hardware-safety gates and R30H-27 independent-feedback signoff are **RETIRED / NOT APPLICABLE BY OWNER DECISION**, not passed. Historical files remain archived as historical context and do not override this decision. No physical hardware tests have been run. Official Boat VER014 / Remote VER028 unchanged.
 
-# Flytec V080 — priced modular procurement BOM (VER001)
+# Flytec V080 — priced modular procurement BOM (VER001, superseded)
+
+**Superseded for current sonar pricing by [VER002 (2026-11-30)](PROJECT_PRICED_BOM_VER002.md).** This file and its 2026-11-23 prices are retained as the previous snapshot.
 
 **Snapshot:** 2026-11-23 | **Development:** `platformio-unified-r30h20` | **Currency:** EUR, provisional gross buyer-facing values | **Release version unchanged:** Boat VER014 / Remote VER028.
 

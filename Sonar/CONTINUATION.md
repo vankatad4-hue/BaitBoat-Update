@@ -1,6 +1,6 @@
 # Sonar coprocessor continuation
 
-**Updated:** 2026-11-28
+**Updated:** 2026-11-30
 **Target:** owner's classic ESP32-DevKitC V4, 4 MB flash; Open Echo TUSS4470
 Shield 002 remains an uncommissioned candidate.
 
@@ -107,6 +107,27 @@ matching capacitor-jumper selection. A real profile must satisfy both.
 Map integration remains postponed. Firmware builds and host tests are verified,
 but no sensor voltage, timing, transducer, UART wiring, depth, temperature,
 echogram, or physical dual-core runtime acceptance is claimed.
+
+## Temperature analog and BOM review — 2026-11-30
+
+- The owner requests an analog temperature reading from a transistor on the
+  sonar probe. The exact 718LIC D+T temperature element is not identified in
+  the manufacturer's public material reviewed for this update. Do not assume
+  it is a transistor or thermistor and do not connect an unknown lead to an ADC.
+- The existing centi-degree sonar temperature frame and Boat/Remote telemetry
+  path are ready to receive a normalized reading. No ADC pin, bias circuit,
+  calibration curve, or active reader has been selected. See
+  [`docs/SONAR_TEMP_ANALOG_INTERFACE_R1.md`](../docs/SONAR_TEMP_ANALOG_INTERFACE_R1.md)
+  for the exact hardware evidence and calibration needed before implementing
+  the conversion.
+- BOM revision VER002 is recorded in
+  [`docs/PROJECT_PRICED_BOM_VER002.md`](../docs/PROJECT_PRICED_BOM_VER002.md)
+  with fresh optional sonar prices. Both candidate items were unavailable when
+  checked; the €104.04 combination is a converted listing estimate, excluding
+  shipping and import/VAT adjustments. The user's existing 4 MB Sonar ESP32 is
+  treated as owned and adds no new-purchase cost.
+- Acquisition, temperature ADC, UART, TUSS runtime, and ESP32 sleep remain
+  gated. Map integration remains postponed.
 
 ## R30H-124W sonar data-link implementation — 2026-11-28
 

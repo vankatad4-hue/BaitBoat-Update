@@ -1,0 +1,36 @@
+# Flytec V080 — priced procurement BOM (VER002)
+
+**Snapshot:** 2026-11-30 | **Development branch:** `platformio-unified-r30h20` | **Currency:** EUR gross planning values unless noted. Official firmware versions remain Boat VER014 / Remote VER028.
+
+## Summary
+
+| Scope | Rows | Price status | Provisional subtotal |
+|---|---:|---|---:|
+| Boat + Remote base register | 52 | Existing priced/candidate/budget rows | **€736.18** |
+| Optional sonar hardware O05 + O06 | 2 | Both unavailable at time checked | **€104.04** |
+| Optional analog water-temperature interface O07 | 1 | Unpriced; interface unidentified | **TBD** |
+| Full register | 59 | Includes optional, owned, TBD and out-of-scope rows | Base remains **€736.18** |
+
+The sonar option estimate combines the Open Echo TUSS4470 shield (€71.19 estimated from US$78) and wired Lucky 718LIC D+T transducer (€32.85 estimated from US$35.99). Elecrow listed the shield as out of stock; the Lucky official store listed the transducer as backordered. The USD conversions use the latest available ECB reference rate checked for this snapshot, 1 EUR = 1.0957 USD on 2026-11-27. Shipping, import charges and final Bulgarian VAT treatment are not included. Do not treat €104.04 as an available checkout price.
+
+The sonar ESP32 DevKitC V4 with 4 MB flash is already owned by the user, so it adds **€0 new purchase cost**. A current replacement listing is not needed for this build. The existing €736.18 base subtotal and its previous assumptions were not re-quoted in this focused sonar price refresh; use the older register’s dated vendor entries as historical planning figures, not fresh quotes.
+
+## Register
+
+[**Full 59-row register, including the dated sonar quote and the unpriced analog temperature interface**](procurement/Flytec_V080_Full_BOM_Prices_2026-11-30.csv).
+
+The previous snapshot is retained at [VER001 summary](PROJECT_PRICED_BOM_VER001.md) and [2026-11-23 register](procurement/Flytec_V080_Full_BOM_Prices_2026-11-23.csv).
+
+## Temperature sensor status
+
+The manufacturer describes the wired 718LIC D+T as a 200 kHz, 45-degree transducer and advertises water temperature, but the public listing does not specify whether the temperature element is a thermistor, transistor junction, or another sensor. No conductor map, transistor part number, bias circuit, ADC voltage range, transfer function, or calibration curve is available. The requested analog temperature path is therefore recorded as O07/TBD and remains disabled. Do not connect an unknown probe conductor directly to the ESP32 ADC.
+
+The software already transports normalized water-temperature values in centi-degrees C from Sonar through Boat to Remote. Once the sensor and its electrical interface are identified, implement only the corresponding calibrated ADC conversion and publish through that existing path. Keep raw sensor volts and calibration metadata available in the diagnostics during commissioning.
+
+## Scope and pricing rules
+
+- This refresh prices only the two currently identified sonar candidates. It does not claim that the complete 56-row historical base has been re-quoted.
+- The ESP32 sonar board is user-owned. No replacement unit was added to the subtotal.
+- `OPTION`, `BACKORDERED`, `OUT OF STOCK` and `TBD` are not procurement approvals.
+- The earlier owner decision excluding dedicated independent hardware-failsafe equipment and its dedicated acceptance program remains in effect.
+- Boat VER014 and Remote VER028 remain frozen. No release version was changed by this BOM update.

@@ -1,12 +1,12 @@
-> **2026-11-23 active procurement scope:** The seven dedicated hardware failsafe rows S01–S07 were removed by explicit owner decision. Current active purchase register contains 56 items; hardware-safety components and their tests are not purchase requirements. Software STOP/RTH/watchdog remains in scope. Historical records are superseded.
+> **2026-11-30 procurement scope:** The active dated register contains 59 rows, including optional and TBD items. The Boat/Remote base estimate remains €736.18. Dedicated hardware failsafe equipment and dedicated safety acceptance tests remain excluded by the owner's decision; software STOP/RTH/watchdog remains in scope.
 
 # Flytec V080 procurement
 
-The canonical *priced* 2026-11-23, 63-line bill of materials is
-[Flytec_V080_Full_BOM_Prices_2026-11-23.csv](Flytec_V080_Full_BOM_Prices_2026-11-23.csv).
+The current 59-row register is
+[Flytec_V080_Full_BOM_Prices_2026-11-30.csv](Flytec_V080_Full_BOM_Prices_2026-11-30.csv). It preserves the existing base estimate and adds sourced sonar option prices and the unpriced analog temperature interface.
 
-[Budget, prices and purchasing gates](../PROJECT_PRICED_BOM_VER001.md).
+[Current budget, prices and purchasing gates](../PROJECT_PRICED_BOM_VER002.md). The 2026-11-23 snapshot is retained in [VER001](../PROJECT_PRICED_BOM_VER001.md).
 
-The Excel workbook for this same snapshot was generated alongside the conversation artifact; the CSV is the source-controlled, editable purchase sheet. Do not assume a vendor link is in-stock or that a BUDGET/TBD item has been procured. Any changes in quotes must be checked before order. Both official firmware release numbers remain unchanged.
+The CSV is the source-controlled, editable purchase sheet. Do not assume a vendor link is in stock or that a BUDGET/TBD item has been procured. Check availability and delivered price before ordering. Both official firmware release numbers remain unchanged.
 
 Mandatory hardware independent STOP/current-zero and the sonar are excluded from the €736.18 base, which is not a safety-complete build quote.
