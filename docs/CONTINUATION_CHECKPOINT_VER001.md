@@ -1088,3 +1088,17 @@ Direct shield-to-Boat wiring is feasible in principle with an adapter harness; t
 - Exact commit `e13d0eef9d5eb32b3fac82f153e4e4df419e1e8e` is synced locally and on `platformio-unified-r30h20`. It fixes the circle tick radius scope error found by the Remote compile.
 - All affected software workflows passed for this exact commit: Boat + Remote PlatformIO no-flash [46157215663](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46157215663), Sonar host plus disarmed/API compile profiles including power UART [46157215652](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46157215652), Remote host [46157215730](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46157215730), source inventory [46157215660](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46157215660), and ZIP packaging [46157215688](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46157215688).
 - These validate compilation and software-only contracts, not live sonar acquisition, electrical pin routing, current reduction, target detection, piezo audibility, RF, or hardware operation. UART and piezo runtime gates stay off; light sleep leaves shield/transducer supply powered. User hardware is still needed for physical acceptance. Map integration remains postponed.
+
+## Boat firmware software completion audit — 2026-11-30
+
+The Boat is **build-verified but hardware-incomplete**. Current branch: `platformio-unified-r30h20`.
+
+- Latest full Boat + Remote PlatformIO no-flash build: [run 46364987455](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46364987455), exact source commit `738d969b4ab1c0379b9679ef10ccb6c66ec6aac4` — PASS.
+- Boat portable host tests: [run 46161411520](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46161411520) — PASS at sonar transport revision `26e07285`.
+- Sonar acquisition/UART host tests and disarmed PlatformIO compile profiles: [run 46161411575](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46161411575) — PASS at `26e07285`. Standalone dual-core bench compile: [run 46161411539](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46161411539) — PASS.
+- Boat sonar UART ingress and full-profile radio forwarding are coded and target-compiled. UART runtime remains disabled because the pin/voltage audit is unsigned. Sonar echo acquisition is not active: TUSS4470/ADC pins, timing, calibration and transducer interface need physical validation.
+- BMP280 pressure and sensor temperature pass through acquisition and telemetry. Water temperature has a validated normalized telemetry boundary, but Lucky D+T's sensor output interface remains unidentified.
+- Dual-core firmware remains a bench/experimental capability. Production radio ownership has not migrated. RF isolation duration, airtime/STOP latency, runtime scheduling and hardware acceptance still need measured evidence.
+- Physical actuator driver, commissioning and upload remain locked; no hardware acceptance is claimed. Boat VER014 remains unchanged.
+
+**Next:** complete pin/voltage review and sonar acquisition calibration with the hardware, identify the temperature interface, verify Sonar sleep/wake cuts or suspends all required sonar hardware, and perform RF/dual-core latency acceptance. Only then move accepted interfaces behind existing explicit commissioning gates. Map integration remains postponed.
