@@ -9,6 +9,7 @@
 #include "joystick.h"
 #include "joystick_calibration_ui.h"
 #include "map_source.h"
+#include "internet_probe.h"
 #include "boat_state.h"
 #include "boat_radio.h"
 #include "lake_storage.h"
@@ -39,6 +40,7 @@ static lv_timer_t *mapStatusTimer = nullptr;
 static bool wifiScanActive = false;
 static bool wifiConnectActive = false;
 static bool wifiHotspotEnabled = false;
+static bool wifiWasConnected = false;
 static char wifiHotspotSsid[33] = {};
 static char wifiHotspotPassword[65] = {};
 static uint32_t wifiNextRetryAt = 0;
@@ -95,7 +97,7 @@ static lv_obj_t *makeButton(lv_obj_t *parent, const char *value, int x, int y,
 }
 
 // Stop asynchronous Wi-Fi UI polling before its labels are deleted.
-static void stopWiFiUiTimers()
+static void stopWiFiUiTimers(bool clearDeletedWidgets)
 {
     if (wifiScanTimer != nullptr)
     {
@@ -112,7 +114,7 @@ static void stopWiFiUiTimers()
         lv_timer_del(mapStatusTimer);
         mapStatusTimer = nullptr;
     }
-    mapWiFiLabel = nullptr;
+    if (clearDeletedWidgets) mapWiFiLabel = nullptr;
 }
 
 // Hide the virtual keyboard without deleting the entered text.
@@ -156,7 +158,7 @@ bool settingsUI_close()
     if(!settingsScreen||lv_screen_active()!=settingsScreen)return false;
     if(keyboard&&!lv_obj_has_flag(keyboard,LV_OBJ_FLAG_HIDDEN)){hideKeyboard();return true;}
     hideKeyboard();
-    stopWiFiUiTimers();
+    stopWiFiUiTimers(false);
     if (returnToScreen != nullptr)
         lv_screen_load(returnToScreen);
     return true;
@@ -400,6 +402,8 @@ static void wifiConnectPoll(lv_timer_t *timer)
 // for association; an LVGL timer reports the result without blocking touch/UI.
 static void beginPhoneHotspot(const char *ssid, const char *password)
 {
+    (void)internetProbe_begin();
+    internetProbe_reset();
     snprintf(wifiHotspotSsid, sizeof(wifiHotspotSsid), "%s", ssid ? ssid : "");
     snprintf(wifiHotspotPassword, sizeof(wifiHotspotPassword), "%s", password ? password : "");
     WiFi.mode(WIFI_STA);
@@ -429,6 +433,7 @@ static void wifiHotspotSwitchEvent(lv_event_t *event)
         wifiConnectActive = false;
         wifiNextRetryAt = 0;
         memset(wifiHotspotPassword, 0, sizeof(wifiHotspotPassword));
+        internetProbe_reset();
         if (wifiConnectTimer) { lv_timer_del(wifiConnectTimer); wifiConnectTimer = nullptr; }
         WiFi.setAutoReconnect(false);
         WiFi.mode(WIFI_OFF);
@@ -625,10 +630,18 @@ static void buildControlsSection(lv_obj_t *parent)
 static void refreshMapConnectivityStatus(lv_timer_t *timer)
 {
     (void)timer;
-    if (mapWiFiLabel)
-        lv_label_set_text(mapWiFiLabel, WiFi.status() == WL_CONNECTED
-            ? "HOTSPOT: СВЪРЗАН | ИНТЕРНЕТ: НЕПРОВЕРЕН"
-            : "HOTSPOT: НЕ Е СВЪРЗАН | ИНТЕРНЕТ: НЕПРОВЕРЕН");
+    if (!mapWiFiLabel) return;
+    if (WiFi.status() != WL_CONNECTED) {
+        lv_label_set_text(mapWiFiLabel, "HOTSPOT: НЕ Е СВЪРЗАН | ИНТЕРНЕТ: НЯМА ВРЪЗКА");
+        return;
+    }
+    const InternetProbeState probe = internetProbe_getState();
+    const char *status = probe == INTERNET_PROBE_REACHABLE ? "ИНТЕРНЕТ: ДА" :
+                         probe == INTERNET_PROBE_UNREACHABLE ? "ИНТЕРНЕТ: НЕ" :
+                         "ИНТЕРНЕТ: ПРОВЕРКА";
+    char label[80];
+    snprintf(label, sizeof(label), "HOTSPOT: СВЪРЗАН | %s", status);
+    lv_label_set_text(mapWiFiLabel, label);
 }
 static void mapSourceCycleEvent(lv_event_t *event)
 {
@@ -644,7 +657,7 @@ static void buildMapSection(lv_obj_t *parent)
     makeLabel(parent, "ИЗТОЧНИК НА КАРТАТА", 18, 12);
     makeLabel(parent, "РЕЖИМ:", 18, 62);
     mapSourceLabel = makeLabel(parent, mapSource_modeLabel(mapSource_getMode()), 250, 62);
-    mapWiFiLabel = makeLabel(parent, "WI-FI: ПРОВЕРКА | ИНТЕРНЕТ: НЕИЗВЕСТЕН", 18, 350);
+    mapWiFiLabel = makeLabel(parent, "HOTSPOT: ПРОВЕРКА | ИНТЕРНЕТ: ПРОВЕРКА", 18, 350);
     refreshMapConnectivityStatus(nullptr);
     if (mapStatusTimer) lv_timer_del(mapStatusTimer);
     mapStatusTimer = lv_timer_create(refreshMapConnectivityStatus, 2000, nullptr);
@@ -663,7 +676,7 @@ static void categoryEvent(lv_event_t *event)
         return;
     const char *category = static_cast<const char *>(lv_event_get_user_data(event));
     hideKeyboard();
-    stopWiFiUiTimers();
+    stopWiFiUiTimers(true);
     lv_obj_clean(settingsContent);
     ssidArea = nullptr;
     passwordArea = nullptr;
@@ -730,6 +743,15 @@ void settingsUI_open(lv_obj_t *returnScreen)
     // and prevents allocating another full screen every time Settings is opened.
     if (settingsScreen != nullptr)
     {
+        // Closing Settings pauses widget timers; recreate them only after the
+        // retained screen and its current category widgets become visible again.
+        if (wifiScanActive && scanResults != nullptr && wifiScanTimer == nullptr)
+            wifiScanTimer = lv_timer_create(wifiScanPoll, 250, nullptr);
+        if (wifiConnectActive && wifiStatus != nullptr && wifiConnectTimer == nullptr)
+            wifiConnectTimer = lv_timer_create(wifiConnectPoll, 500, nullptr);
+        if (mapWiFiLabel != nullptr && mapStatusTimer == nullptr)
+            mapStatusTimer = lv_timer_create(refreshMapConnectivityStatus, 2000, nullptr);
+        refreshMapConnectivityStatus(nullptr);
         lv_screen_load(settingsScreen);
         return;
     }
@@ -818,7 +840,23 @@ void settingsUI_startWiFi()
 // startup. WiFi.begin() is asynchronous; retries are spaced to avoid churn.
 void settingsUI_updateWiFi()
 {
-    if (!wifiHotspotEnabled || WiFi.status() == WL_CONNECTED || wifiScanActive ||
+    const bool connected = WiFi.status() == WL_CONNECTED;
+    if (connected != wifiWasConnected) {
+        wifiWasConnected = connected;
+        internetProbe_reset();
+        wifiConnectActive = !connected && wifiHotspotEnabled;
+        wifiConnectStartedAt = millis();
+        if (connected) {
+            wifiNextRetryAt = 0;
+            if (wifiStatus)
+                lv_label_set_text(wifiStatus, "HOTSPOT Е СВЪРЗАН; ПРОВЕРЯВАМ ИНТЕРНЕТА.");
+        } else if (wifiConnectActive && wifiStatus) {
+            lv_label_set_text(wifiStatus, "HOTSPOT ВРЪЗКАТА СЕ ВЪЗСТАНОВЯВА...");
+            if (wifiConnectTimer == nullptr)
+                wifiConnectTimer = lv_timer_create(wifiConnectPoll, 500, nullptr);
+        }
+    }
+    if (!wifiHotspotEnabled || connected || wifiScanActive ||
         wifiHotspotSsid[0] == '\0')
         return;
     const uint32_t now = millis();

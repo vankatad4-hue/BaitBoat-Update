@@ -5,8 +5,8 @@
 **Policy:** Google Maps imagery may only be displayed online under applicable Maps Tile API terms. No persistent tile cache, SD storage, bulk requests, tile stitching/export, or image analysis.
 
 ## Current code audit
-- Wi-Fi settings already allow SSID/password entry, NVS storage and a user-started Wi-Fi connection.
-- There is no online map provider, Google Maps Tile API session handling, internet reachability test, credential provisioning, image decoder integration, online/offline source selector, or online renderer.
+- Wi-Fi settings allow phone-hotspot SSID/password entry, NVS storage, auto-connect and a separate HTTPS reachability probe.
+- There is no online map provider, Google Maps Tile API session handling, map credential provisioning, image decoder integration, or online renderer.
 - The current renderer is SD-only, using 9 RGB565 tile slots and 256px tiles. Its renderer attribution is sourced from offline pack manifest.
 - Wi-Fi association alone must not be considered internet/API availability.
 
@@ -42,7 +42,11 @@ No Google online mode shall be advertised as functional until API key provisioni
 ## Phone hotspot connection update (2026-11-30)
 - Settings → Wi-Fi now has an explicit phone-hotspot auto-connect switch. The user enters the phone hotspot SSID/password, scans or enters the network, and enables the switch or presses Connect.
 - The preference is stored in NVS. When enabled, the Remote starts a station connection during boot and retries asynchronously every 15 seconds if the phone hotspot is not available. Turning the switch off disables station Wi-Fi; saved credentials are retained.
-- Association is shown separately from internet reachability. The UI reports internet as unverified because no external reachability probe or online map provider has been integrated yet. Phone mobile data and hotspot tethering must be enabled on the phone.
+- Association is shown separately from internet reachability. The UI checks a small external HTTPS endpoint; phone mobile data and hotspot tethering must be enabled on the phone.
 - Wi-Fi association provides a network path only. Google Maps session/key provisioning, compliant provider requests, image decoding and online viewport rendering remain unimplemented; ONLINE map mode must remain unavailable.
 
-\n## P2 groundwork note (2026-11-20)\n- MAP settings now polls Wi-Fi association every 2 seconds using a UI timer and displays Internet reachability as UNKNOWN.\n- Polling is nonblocking and the timer is deleted on category changes to avoid dangling LVGL label callbacks.\n- This is not a true internet probe; P2 still requires a bounded, worker-based reachability check and loss/recovery handling.\n
+## P2 reachability probe update (2026-11-30)
+- `Remote/source/internet_probe.cpp` adds a low-priority FreeRTOS worker, separate from LVGL, I2C and radio handling. It checks `connectivitycheck.gstatic.com/generate_204` over HTTPS every 30 seconds and reports success only for HTTP 204.
+- DNS, TCP/TLS and response timeouts are bounded. TLS uses the Arduino ESP32 built-in CA bundle; this adds roughly 70 KB of flash. Probe failures and captive-portal responses display as no internet reachability; loss of hotspot association returns the status to unknown/unavailable.
+- This is a check of one external HTTPS endpoint, not proof that all internet services work. It sends no hotspot credentials or map requests. It is not the TLS/session implementation for any online map provider.
+- P2 software status reporting is implemented; physical AP-with-internet, AP-without-internet, captive portal, loss and recovery acceptance still requires the Remote and phone hotspot.
