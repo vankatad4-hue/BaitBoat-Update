@@ -41,3 +41,28 @@ time, not the source extract's update date.
 - OpenFreeMap's public service is free and requires no registration or API key, but it serves vector tiles and styles, not raster tiles. It is not a drop-in source for the current Remote renderer, which accepts 256×256 RGB565 tiles. A native vector renderer would need to consume MapLibre style JSON, protobuf vector tiles, glyphs and sprites. See the [official OpenFreeMap service page](https://openfreemap.org/) and [official repository limitations](https://github.com/hyperknot/openfreemap/blob/main/README.md).
 - Thunderforest currently advertises a free Hobby plan with 150,000 tile requests/month, but needs an account/API key. It remains an alternative if the owner chooses provider-key handling; the key must not be embedded in the source tree. See [Thunderforest pricing](https://www.thunderforest.com/pricing/) and its [terms](https://www.thunderforest.com/terms/).
 - **Decision for current software:** do not enable online mode yet. The current renderer has no online raster fetcher, application User-Agent, persistent online cache, conditional request handling, or PNG decoder. A safe next implementation is an asynchronous currently-visible-tile client for OSM raster with persistent cache and attribution; it must never prefetch offline areas. Hotspot association and the generic HTTPS reachability probe alone do not satisfy these map-provider requirements.
+
+## Online OSM implementation order
+
+The following sequence keeps the current map renderer and offline SD path safe
+while online support is built. It is an implementation plan; none of these
+steps enables ONLINE rendering by itself.
+
+1. Add a bounded request interface that accepts only tiles calculated for the
+   current viewport. Use HTTPS, a stable application User-Agent, finite
+   connect/read timeouts, and no default `no-cache` request header.
+2. Keep DNS/TLS/HTTP work outside the LVGL/control loop. Return one compressed
+   tile plus its response headers at a time in bounded PSRAM storage; discard
+   replies whose viewport generation is no longer current.
+3. Parse the cache headers with `online_tile_cache_policy.h`, persist only
+   user-viewed tiles, and issue conditional requests after expiry. Preserve
+   `no-store`, `no-cache`, `must-revalidate`, and server `Age` semantics.
+4. Serialize SD access with the existing offline reader. The current
+   `offlineMap_stepTile()` reads from SD in the renderer loop, so an online
+   cache writer must write bounded chunks there (or use a shared SD lock added
+   to every SD user) rather than writing concurrently from the HTTP task.
+5. Add and target-compile a PNG decoder, convert one tile at a time into the
+   renderer's RGB565 format, show visible OSM attribution, and handle decode,
+   TLS, HTTP, quota, and hotspot failures without blocking controls.
+6. Enable `mapSource_onlineAvailable()` only after host regressions, Remote
+   firmware build, OSM-policy review, and on-device hotspot/map acceptance.

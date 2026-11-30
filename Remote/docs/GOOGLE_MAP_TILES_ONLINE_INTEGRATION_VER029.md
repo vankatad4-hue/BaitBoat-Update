@@ -1,5 +1,11 @@
 # Google online Map Tiles API integration design — ver029
 
+> **Status:** This is retained as historical provider research, not the active
+> implementation target. The current no-API-key online candidate is standard
+> OpenStreetMap raster tiles, documented in
+> `OFFLINE_MAP_SOURCE_CATALOG_VER001.md`. Google Maps and Thunderforest are
+> alternatives only; no online provider is enabled in firmware.
+
 **Research basis:** official Google Maps Platform documentation checked 2026-11-20. This is a design/specification, not an implementation.
 
 ## Suitable API
