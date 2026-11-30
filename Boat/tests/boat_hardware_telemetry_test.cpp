@@ -35,6 +35,8 @@ int main(){
  // Stale optional sensor samples disappear independently; the fixed battery
  // and navigation records remain available with invalid freshness markers.
  b=boatHardware_telemetry(s,6011,0,255,MC_IDLE);assert(b.count==2&&b.payload[0].batteryMillivolts==65535&&b.payload[1].headingCentidegrees==65535);
+ // Keep the next coordinate-range case independent from valid sensor samples.
+ s.sonarValid=s.waterTemperatureValid=s.weatherValid=false;
  s.fix.latE7=900000001;b=boatHardware_telemetry(s,11,0,255,MC_IDLE);assert(b.count==2);
  std::cout<<"Coherent GNSS, heading and battery telemetry passed\n";
 }
