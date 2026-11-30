@@ -78,3 +78,19 @@ Official references checked on 2026-11-29:
 - Session token requirements and response fields: https://developers.google.com/maps/documentation/tile/session_tokens
 - Supported image formats and 2D API contract: https://developers.google.com/maps/documentation/tile/quick-reference
 - Cache directives, attribution and viewport copyright data: https://developers.google.com/maps/documentation/tile/policies
+
+## Alternative free-provider assessment (2026-11-30)
+
+Thunderforest is a candidate for a personal live-map prototype if the Google Maps Tile API cost and session model are not desired. Its official pricing page currently lists a free Hobby Project tier with 150,000 tile requests per month and describes it as a way to test the service. Its Outdoors raster tiles use `https://api.thunderforest.com/outdoors/{z}/{x}/{y}.jpg90?apikey=...`; each tile request counts against quota. The free plan is discretionary and may be changed or withdrawn, so the firmware must treat quota/service failure as normal and must never auto-upgrade or make map availability a control prerequisite.
+
+Thunderforest requires a user-owned API key and visible attribution to both Thunderforest and OpenStreetMap contributors. The current terms also require working links to both services in an app; how the Remote touchscreen should satisfy that requirement (for example, dedicated tappable attribution/QR destinations) must be settled before enabling the provider. The terms permit on-device tile caching but restrict bulk downloading to Small Business or higher; therefore use only tiles for the live viewport and keep the existing offline-map-pack pipeline on its independent OSM PBF source.
+
+Implementation gates: the user must create/provision their own key; do not commit it or package it in firmware. Document that a key stored in Remote NVS is extractable from physical hardware unless flash encryption and secure provisioning are added. Select and target-compile an ESP32-S3 JPEG decoder, add a bounded shared network worker and memory/cache policy, preserve attribution, and validate quota/auth/network-loss handling before making `ONLINE` available. No provider requests are implemented by this assessment.
+
+Official provider references checked 2026-11-30:
+- [Thunderforest pricing and quotas](https://www.thunderforest.com/pricing/)
+- [Thunderforest Map Tiles API URL format and styles](https://www.thunderforest.com/docs/map-tiles-api/)
+- [Thunderforest API-key handling](https://www.thunderforest.com/docs/apikeys/)
+- [Thunderforest terms, attribution, caching and bulk-download limits](https://www.thunderforest.com/terms/)
+- [Thunderforest quota guidance](https://www.thunderforest.com/articles/using-your-quota/)
+- [OpenStreetMap Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/)
