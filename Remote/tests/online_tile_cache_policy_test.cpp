@@ -58,5 +58,37 @@ int main()
     validators.hasLastModified = false;
     assert(conditionalValidator(validators) == ConditionalValidator::IF_NONE_MATCH);
 
+    ResponseDirectives parsed{};
+    assert(parseResponseDirectives("public, Max-Age=60", nullptr, nullptr, parsed));
+    assert(parsed.hasServerFreshness && parsed.serverFreshnessSeconds == 60U);
+    assert(freshnessMs(parsed) == 60000U);
+
+    ResponseDirectives quotedAge{};
+    assert(parseResponseDirectives("max-age=\"120\"", nullptr, nullptr, quotedAge));
+    assert(quotedAge.serverFreshnessSeconds == 120U);
+
+    ResponseDirectives expiry{};
+    assert(parseResponseDirectives(nullptr,
+        "Sun, 06 Nov 1994 09:49:37 GMT",
+        "Sun, 06 Nov 1994 08:49:37 GMT", expiry));
+    assert(expiry.hasServerFreshness && expiry.serverFreshnessSeconds == 3600U);
+
+    ResponseDirectives expired{};
+    assert(parseResponseDirectives(nullptr,
+        "Sun, 06 Nov 1994 08:49:37 GMT",
+        "Sun, 06 Nov 1994 09:49:37 GMT", expired));
+    assert(expired.hasServerFreshness && expired.serverFreshnessSeconds == 0U);
+
+    ResponseDirectives cacheRestrictions{};
+    assert(parseResponseDirectives("public, NO-STORE, max-age=3600", nullptr, nullptr,
+                                   cacheRestrictions));
+    assert(cacheRestrictions.noStore && !mayPersist(cacheRestrictions));
+    assert(freshnessMs(cacheRestrictions) == 0U);
+
+    ResponseDirectives badHeaders{};
+    assert(!parseResponseDirectives("max-age=invalid", "not an HTTP date", nullptr,
+                                    badHeaders));
+    assert(freshnessMs(badHeaders) == 604800000U);
+
     return 0;
 }

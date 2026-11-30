@@ -1075,7 +1075,7 @@ Remaining: bind this seam to the authenticated mock app with matching primary re
 - Added an explicit `DEMO` / `DEMO ON` control to render deterministic synthetic echo profiles through the existing echogram and top-view renderer. Strong synthetic peaks appear as bearing-unknown range rings; they are not fish classifications.
 - Demo data remains inside Remote display state. It does not change Boat telemetry, trigger piezo audio, or raise shallow/deep depth alarms. The demo label identifies synthetic data, and the Sonar Off/On hardware command remains separate.
 - Source: `Remote/source/boat_ui.cpp`. Local development change only; no build, host test, hardware check, upload, or release-version change is claimed.
-- Added a pure online-tile cache policy contract covering normalized server freshness, the seven-day fallback, no-cache/no-store handling, wrap-safe expiry, and conditional-validator choice. Its host regression is in the Remote test workflow; it does not perform HTTP or enable ONLINE maps. Cache-Control/Expires parsing, persistent cache storage, image decoding, and the asynchronous OSM client remain future work.
+- Added a pure online-tile cache policy helper that parses `Cache-Control` max-age/no-cache/no-store and RFC 1123 `Expires` relative to the server `Date`, then applies the seven-day fallback, wrap-safe expiry, and ETag/Last-Modified validator choice. Its no-network host regression is in the Remote test workflow; the HTTP adapter, persistent cache storage, image decoding, and asynchronous OSM client remain future work. ONLINE maps stay disabled.
 
 ### Remote-local sonar display controls — 2026-11-30
 

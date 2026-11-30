@@ -1144,6 +1144,6 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 ### Online map cache policy foundation — 2026-11-30
 
-- Added `Remote/source/online_tile_cache_policy.h`, a pure decision helper for normalized server freshness, the OSM seven-day fallback, `no-cache`/`no-store`, `must-revalidate`, millis rollover, and ETag/Last-Modified validator selection. Added `Remote/tests/online_tile_cache_policy_test.cpp` and a no-network Remote host-workflow step.
-- No HTTP response parsing, persistent cache, tile request, or PNG decoding is implemented. `mapSource_onlineAvailable()` remains false; OSM requests and ONLINE rendering are still disabled.
+- Added `Remote/source/online_tile_cache_policy.h`, a pure helper for parsing `Cache-Control` max-age/no-cache/no-store and RFC 1123 `Expires`/`Date`, plus the OSM seven-day fallback, `must-revalidate`, millis rollover, and ETag/Last-Modified validator selection. Added `Remote/tests/online_tile_cache_policy_test.cpp` and a no-network Remote host-workflow step.
+- No HTTP transport/response adapter, persistent cache, tile request, or PNG decoding is implemented. `mapSource_onlineAvailable()` remains false; OSM requests and ONLINE rendering are still disabled.
 - The local environment has no C++ compiler or PlatformIO, so the host test and target build were not run here. Remote host CI will cover the helper only after an authorized branch sync.
