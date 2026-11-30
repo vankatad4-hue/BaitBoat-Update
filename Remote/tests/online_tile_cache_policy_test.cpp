@@ -45,6 +45,13 @@ int main()
     revalidateEveryTime.freshUntilMs = 5000U;
     assert(lookupAction(revalidateEveryTime, 1000U) == LookupAction::REVALIDATE);
 
+    CachedTile freshMustRevalidate{};
+    freshMustRevalidate.present = true;
+    freshMustRevalidate.mustRevalidate = true;
+    freshMustRevalidate.freshUntilMs = 5000U;
+    assert(lookupAction(freshMustRevalidate, 1000U) == LookupAction::USE_CACHED);
+    assert(lookupAction(freshMustRevalidate, 5000U) == LookupAction::REVALIDATE);
+
     CachedTile forbiddenReuse{};
     forbiddenReuse.present = true;
     forbiddenReuse.noStore = true;
@@ -59,36 +66,60 @@ int main()
     assert(conditionalValidator(validators) == ConditionalValidator::IF_NONE_MATCH);
 
     ResponseDirectives parsed{};
-    assert(parseResponseDirectives("public, Max-Age=60", nullptr, nullptr, parsed));
+    assert(parseResponseDirectives("public, Max-Age=60", nullptr, nullptr, nullptr, parsed));
     assert(parsed.hasServerFreshness && parsed.serverFreshnessSeconds == 60U);
     assert(freshnessMs(parsed) == 60000U);
 
     ResponseDirectives quotedAge{};
-    assert(parseResponseDirectives("max-age=\"120\"", nullptr, nullptr, quotedAge));
+    assert(parseResponseDirectives("max-age=\"120\"", nullptr, nullptr, nullptr, quotedAge));
     assert(quotedAge.serverFreshnessSeconds == 120U);
 
     ResponseDirectives expiry{};
     assert(parseResponseDirectives(nullptr,
         "Sun, 06 Nov 1994 09:49:37 GMT",
-        "Sun, 06 Nov 1994 08:49:37 GMT", expiry));
+        "Sun, 06 Nov 1994 08:49:37 GMT", nullptr, expiry));
     assert(expiry.hasServerFreshness && expiry.serverFreshnessSeconds == 3600U);
 
     ResponseDirectives expired{};
     assert(parseResponseDirectives(nullptr,
         "Sun, 06 Nov 1994 08:49:37 GMT",
-        "Sun, 06 Nov 1994 09:49:37 GMT", expired));
+        "Sun, 06 Nov 1994 09:49:37 GMT", nullptr, expired));
     assert(expired.hasServerFreshness && expired.serverFreshnessSeconds == 0U);
 
     ResponseDirectives cacheRestrictions{};
-    assert(parseResponseDirectives("public, NO-STORE, max-age=3600", nullptr, nullptr,
+    assert(parseResponseDirectives("public, NO-STORE, max-age=3600", nullptr, nullptr, nullptr,
                                    cacheRestrictions));
     assert(cacheRestrictions.noStore && !mayPersist(cacheRestrictions));
     assert(freshnessMs(cacheRestrictions) == 0U);
 
+    ResponseDirectives mustRevalidate{};
+    assert(parseResponseDirectives("max-age=60, must-revalidate", nullptr, nullptr,
+                                   nullptr, mustRevalidate));
+    assert(mustRevalidate.mustRevalidate);
+
     ResponseDirectives badHeaders{};
-    assert(!parseResponseDirectives("max-age=invalid", "not an HTTP date", nullptr,
+    assert(!parseResponseDirectives("max-age=invalid", "not an HTTP date", nullptr, nullptr,
                                     badHeaders));
     assert(freshnessMs(badHeaders) == 604800000U);
+
+    ResponseDirectives agedMaxAge{};
+    assert(parseResponseDirectives("max-age=60", nullptr, nullptr, "45", agedMaxAge));
+    assert(agedMaxAge.serverFreshnessSeconds == 15U);
+    assert(freshnessMs(agedMaxAge) == 15000U);
+
+    ResponseDirectives alreadyExpired{};
+    assert(parseResponseDirectives("max-age=60", nullptr, nullptr, "90", alreadyExpired));
+    assert(alreadyExpired.serverFreshnessSeconds == 0U);
+
+    ResponseDirectives malformedAge{};
+    assert(parseResponseDirectives("max-age=60", nullptr, nullptr, "old", malformedAge));
+    assert(malformedAge.serverFreshnessSeconds == 0U);
+
+    ResponseDirectives agedExpires{};
+    assert(parseResponseDirectives(nullptr,
+        "Sun, 06 Nov 1994 09:49:37 GMT",
+        "Sun, 06 Nov 1994 08:49:37 GMT", "600", agedExpires));
+    assert(agedExpires.serverFreshnessSeconds == 3000U);
 
     return 0;
 }

@@ -15,6 +15,7 @@ static constexpr uint32_t MAX_WRAP_SAFE_FRESHNESS_MS = 0x7FFFFFFFU;
 struct ResponseDirectives {
     bool noStore = false;
     bool noCache = false;
+    bool mustRevalidate = false;
     bool hasServerFreshness = false; // Cache-Control max-age or parsed Expires.
     uint32_t serverFreshnessSeconds = 0U;
 };
@@ -85,6 +86,15 @@ inline bool parseDeltaSeconds(const char *begin, const char *end, uint32_t &seco
     }
     seconds = value;
     return true;
+}
+
+inline bool parseAgeSeconds(const char *text, uint32_t &seconds)
+{
+    if (!text) return false;
+    const char *begin = text;
+    const char *end = text;
+    while (*end) ++end;
+    return parseDeltaSeconds(begin, end, seconds);
 }
 
 inline bool parseTwoDigits(const char *&cursor, unsigned &value)
@@ -214,6 +224,8 @@ inline void parseCacheControl(const char *text, ResponseDirectives &directives)
             directives.noStore = true;
         } else if (equalsAscii(nameBegin, nameEnd, "no-cache")) {
             directives.noCache = true;
+        } else if (equalsAscii(nameBegin, nameEnd, "must-revalidate")) {
+            directives.mustRevalidate = true;
         } else if (equalsAscii(nameBegin, nameEnd, "max-age")) {
             uint32_t seconds = 0U;
             if (valueBegin != valueEnd && parseDeltaSeconds(valueBegin, valueEnd, seconds)) {
@@ -229,12 +241,14 @@ inline void parseCacheControl(const char *text, ResponseDirectives &directives)
 } // namespace detail
 
 // Parse the cache directives most relevant to a private tile cache. Expires is
-// converted relative to the response Date header so the device clock is not a
-// source of cache-age errors. Unsupported/malformed dates leave the seven-day
-// fallback available to freshnessMs().
+// converted relative to the response Date header, then the server-reported Age
+// is subtracted so the client does not restart the freshness clock at receipt.
+// Unsupported/malformed dates leave the seven-day fallback available to
+// freshnessMs().
 inline bool parseResponseDirectives(const char *cacheControl,
                                     const char *expires,
                                     const char *serverDate,
+                                    const char *age,
                                     ResponseDirectives &out)
 {
     ResponseDirectives parsed{};
@@ -253,8 +267,21 @@ inline bool parseResponseDirectives(const char *cacheControl,
         }
     }
 
+    if (parsed.hasServerFreshness && age && *age) {
+        uint32_t ageSeconds = 0U;
+        if (!detail::parseAgeSeconds(age, ageSeconds)) {
+            // A supplied but unreadable Age value must not restart the cache
+            // lifetime from max-age or Expires alone.
+            parsed.serverFreshnessSeconds = 0U;
+        } else {
+            parsed.serverFreshnessSeconds = ageSeconds >= parsed.serverFreshnessSeconds
+                ? 0U
+                : parsed.serverFreshnessSeconds - ageSeconds;
+        }
+    }
+
     out = parsed;
-    return parsed.noStore || parsed.noCache || parsed.hasServerFreshness;
+    return parsed.noStore || parsed.noCache || parsed.mustRevalidate || parsed.hasServerFreshness;
 }
 
 // `no-cache` may be stored for revalidation; `no-store` may not be persisted.
@@ -279,8 +306,10 @@ inline uint32_t freshnessMs(const ResponseDirectives &directives)
         : static_cast<uint32_t>(milliseconds);
 }
 
-// Cache-Control no-store forbids reuse and persistence. no-cache and
-// must-revalidate require a validation request before any cached display.
+// Cache-Control no-store forbids reuse and persistence. no-cache requires a
+// validation request before every cached display. must-revalidate metadata is
+// retained so the adapter can forbid stale fallback if validation fails; a
+// fresh tile may still be used without a request.
 inline LookupAction lookupAction(const CachedTile &tile, uint32_t nowMs)
 {
     if (!tile.present)
@@ -290,7 +319,7 @@ inline LookupAction lookupAction(const CachedTile &tile, uint32_t nowMs)
     // Intervals are capped below half the uint32_t clock range, so this
     // subtraction distinguishes a reached deadline across millis() rollover.
     const bool expired = static_cast<uint32_t>(nowMs - tile.freshUntilMs) < 0x80000000U;
-    if (tile.noCache || tile.mustRevalidate || expired)
+    if (tile.noCache || expired)
         return LookupAction::REVALIDATE;
     return LookupAction::USE_CACHED;
 }
