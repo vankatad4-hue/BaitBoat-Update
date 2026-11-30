@@ -1141,3 +1141,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Added a Remote `DEMO` control that generates deterministic synthetic 128-bin echo profiles and feeds them into the existing echogram and top-view renderers. Two strong peaks produce range rings without invented bearing or fish classification. The circle uses a 7.5 m synthetic depth and the 15 m range scale.
 - Demo data never enters `BoatState`, radio telemetry, or sensor samples. The demo path does not call sonar audio alerts and suppresses shallow/deep depth alarms. Status text identifies the simulation; Sonar Off/On remains a separate hardware request.
 - Updated locally in `Remote/source/boat_ui.cpp`. No local build or tests, hardware check, upload, or release change is claimed. This source change and the documentation update are not on the GitHub branch.
+
+### Online map cache policy foundation — 2026-11-30
+
+- Added `Remote/source/online_tile_cache_policy.h`, a pure decision helper for normalized server freshness, the OSM seven-day fallback, `no-cache`/`no-store`, `must-revalidate`, millis rollover, and ETag/Last-Modified validator selection. Added `Remote/tests/online_tile_cache_policy_test.cpp` and a no-network Remote host-workflow step.
+- No HTTP response parsing, persistent cache, tile request, or PNG decoding is implemented. `mapSource_onlineAvailable()` remains false; OSM requests and ONLINE rendering are still disabled.
+- The local environment has no C++ compiler or PlatformIO, so the host test and target build were not run here. Remote host CI will cover the helper only after an authorized branch sync.

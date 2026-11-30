@@ -201,6 +201,11 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -IRemote/tests/lake_stubs -IRemote/source \
             Remote/source/map_projection.cpp Remote/tests/map_projection_test.cpp -o /tmp/remote_map_projection
           /tmp/remote_map_projection
+      - name: Online tile cache policy contract (no network)
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -IRemote/source \
+            Remote/tests/online_tile_cache_policy_test.cpp -o /tmp/remote_online_tile_cache_policy
+          /tmp/remote_online_tile_cache_policy
       - name: Physical input debounce and release arbitration
         run: |
           g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -IRemote/tests/button_stubs -IRemote/source -IRemote/tests/stubs \
