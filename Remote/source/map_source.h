@@ -17,5 +17,8 @@ MapSourceMode mapSource_nextMode();
 const char *mapSource_modeLabel(MapSourceMode mode);
 // Returns whether the requested online provider can actually render at this build.
 bool mapSource_onlineAvailable();
+// Explain why ONLINE cannot render yet, including the current phone-hotspot
+// link/probe state. This is display-only and never enables online requests.
+const char *mapSource_onlineUnavailableReason();
 
 #endif

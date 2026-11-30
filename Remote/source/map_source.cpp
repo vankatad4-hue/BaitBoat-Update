@@ -1,5 +1,7 @@
 #include "map_source.h"
+#include "internet_probe.h"
 #include <Preferences.h>
+#include <WiFi.h>
 
 static MapSourceMode selectedMode = MAP_SOURCE_AUTO;
 static bool initialized = false;
@@ -55,4 +57,20 @@ const char *mapSource_modeLabel(MapSourceMode mode)
 bool mapSource_onlineAvailable()
 {
     return false;
+}
+
+const char *mapSource_onlineUnavailableReason()
+{
+    if (WiFi.status() != WL_CONNECTED)
+        return "НЯМА ВРЪЗКА С ТЕЛЕФОННИЯ ХОТСПОТ";
+
+    switch (internetProbe_getState()) {
+        case INTERNET_PROBE_UNKNOWN:
+            return "ПРОВЕРКА НА ИНТЕРНЕТ ВРЪЗКАТА";
+        case INTERNET_PROBE_UNREACHABLE:
+            return "ИНТЕРНЕТ ПРОВЕРКАТА НЕ УСПЯ";
+        case INTERNET_PROBE_REACHABLE:
+        default:
+            return "ОНЛАЙН КАРТИТЕ НЕ СА ИНТЕГРИРАНИ";
+    }
 }

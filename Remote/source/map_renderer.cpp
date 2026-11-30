@@ -73,7 +73,7 @@ static void stepTile(){
 static void drawTiles()
 {
  if(!view)return;
- if(!offlineSourceSelected()){for(auto&t:tiles){hideTile(t);releaseTile(t);}setMapStatus("ONLINE MAP NOT AVAILABLE");return;}
+ if(!offlineSourceSelected()){for(auto&t:tiles){hideTile(t);releaseTile(t);}setMapStatus(mapSource_onlineUnavailableReason());return;}
  if(!offlineMap_hasMapData()){for(auto&t:tiles){hideTile(t);releaseTile(t);}setMapStatus("NO OFFLINE MAP INSTALLED");return;}
  if(!haveCenter){if(pendingTile)releaseTile(*pendingTile);for(auto&t:tiles)hideTile(t);setMapStatus("WAITING FOR GPS / HOME");return;}
  const MapWorldPixel c=mapProjection_toWorldPixel(centerLat,centerLon,zoomLevel);
