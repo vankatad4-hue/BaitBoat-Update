@@ -5,6 +5,13 @@
 #include "map_projection.h"
 #include "map_source.h"
 #include "lake_storage.h"
+#include "online_tile_cache_store.h"
+#include "online_tile_client.h"
+#include "online_tile_decode.h"
+#include "online_tile_cache_policy.h"
+#include "network_clock.h"
+#include "internet_probe.h"
+#include <WiFi.h>
 #include <Arduino.h>
 #include <math.h>
 #include <string.h>
@@ -16,6 +23,14 @@ static constexpr uint8_t MIN_ZOOM=5,MAX_ZOOM=19;
 struct TileSlot { int32_t x,y; uint8_t z; OfflineMapStyle style; uint16_t *pixels; lv_image_dsc_t dsc; lv_obj_t *image; bool valid,readError; uint32_t retryAt; int32_t rotation10; };
 static TileSlot tiles[TILE_SLOTS]={};
 static TileSlot *pendingTile=nullptr;
+enum OnlineWorkStage : uint8_t { ONLINE_WORK_NONE,ONLINE_WORK_CACHE_READ,ONLINE_WORK_WAIT_HTTP,ONLINE_WORK_WAIT_DECODE_CACHE,ONLINE_WORK_WAIT_DECODE_HTTP,ONLINE_WORK_WAIT_CACHE_WRITE };
+static OnlineWorkStage onlineWorkStage=ONLINE_WORK_NONE;
+static online_tile_request::TileKey onlineWorkKey={};
+static OnlineTileCacheRead onlineHeldRead={};
+static OnlineTileClientResult onlineHeldResponse={};
+static OnlineTileDecodeResult onlineHeldDecode={};
+static bool onlineWritePending=false;
+static bool onlineDecodeFailed=false;
 static lv_obj_t *view=nullptr,*boat=nullptr,*home=nullptr,*wps[16]={},*route=nullptr,*zoomText=nullptr,*attributionLabel=nullptr,*mapStatusLabel=nullptr;
 static lv_point_precise_t routePoints[2];
 static uint8_t zoomLevel=15; static OfflineMapStyle mapStyle=OFFLINE_MAP_STREET;
@@ -70,10 +85,122 @@ static void stepTile(){
  memset(&t.dsc,0,sizeof(t.dsc));t.dsc.header.magic=LV_IMAGE_HEADER_MAGIC;t.dsc.header.stride=OFFLINE_MAP_TILE_SIZE*2;t.dsc.header.cf=LV_COLOR_FORMAT_RGB565;t.dsc.header.w=OFFLINE_MAP_TILE_SIZE;t.dsc.header.h=OFFLINE_MAP_TILE_SIZE;t.dsc.data_size=OFFLINE_MAP_TILE_BYTES;t.dsc.data=(const uint8_t*)buf;
  lv_image_set_src(t.image,&t.dsc);
 }
+static bool onlineNetworkReady(){return WiFi.status()==WL_CONNECTED&&internetProbe_getState()==INTERNET_PROBE_REACHABLE&&network_clock::valid();}
+static void releaseOnlineRead(){if(onlineHeldRead.ownsCacheSlot)onlineTileCache_releaseRead(onlineHeldRead);}
+static void releaseOnlineResponse(){if(onlineHeldResponse.ownsClientSlot)onlineTileClient_releaseResult(onlineHeldResponse);}
+static void onlineWorkFailed(){releaseOnlineRead();releaseOnlineResponse();onlineWritePending=false;onlineWorkStage=ONLINE_WORK_NONE;for(auto &t:tiles)if(t.valid&&t.z==onlineWorkKey.zoom&&static_cast<uint32_t>(t.x)==onlineWorkKey.x&&static_cast<uint32_t>(t.y)==onlineWorkKey.y){t.readError=true;t.retryAt=millis()+5000U;}}
+static void markOnlineTileError(){for(auto &t:tiles)if(t.valid&&t.z==onlineWorkKey.zoom&&static_cast<uint32_t>(t.x)==onlineWorkKey.x&&static_cast<uint32_t>(t.y)==onlineWorkKey.y){t.readError=true;t.retryAt=millis()+5000U;}}
+static void startOnlineHttp(bool conditional){
+ OnlineTileClientRequest request={};request.key=onlineWorkKey;
+ if(conditional&&onlineHeldRead.ownsCacheSlot){snprintf(request.etag,sizeof(request.etag),"%s",onlineHeldRead.etag);snprintf(request.lastModified,sizeof(request.lastModified),"%s",onlineHeldRead.lastModified);}
+ if(!onlineNetworkReady()||!onlineTileClient_submit(request)){onlineWorkFailed();return;}
+ onlineWorkStage=ONLINE_WORK_WAIT_HTTP;
+}
+static bool startOnlineDecode(const uint8_t *png,size_t length,OnlineWorkStage stage){
+ if(!onlineTileDecode_submit(onlineWorkKey,png,length))return false;
+ onlineWorkStage=stage;return true;
+}
+static void attachOnlinePixels(){
+ if(!onlineHeldDecode.pixels||offlineSourceSelected())return;
+ for(auto &t:tiles){
+  if(!t.valid||t.z!=onlineWorkKey.zoom||static_cast<uint32_t>(t.x)!=onlineWorkKey.x||static_cast<uint32_t>(t.y)!=onlineWorkKey.y)continue;
+  if(t.image&&t.pixels){lv_image_set_src(t.image,nullptr);lv_image_cache_drop(&t.dsc);}
+  if(t.pixels)offlineMap_freeTile(t.pixels);
+  t.pixels=onlineHeldDecode.pixels;onlineHeldDecode.pixels=nullptr;t.readError=false;t.retryAt=millis()+30000U;
+  memset(&t.dsc,0,sizeof(t.dsc));t.dsc.header.magic=LV_IMAGE_HEADER_MAGIC;t.dsc.header.stride=256U*2U;t.dsc.header.cf=LV_COLOR_FORMAT_RGB565;t.dsc.header.w=256;t.dsc.header.h=256;t.dsc.data_size=256U*256U*2U;t.dsc.data=(const uint8_t*)t.pixels;
+  lv_image_set_src(t.image,&t.dsc);break;
+ }
+}
+static void serviceOnlineWork(){
+ if(onlineWorkStage==ONLINE_WORK_CACHE_READ){
+  const OnlineTileCacheState state=onlineTileCache_state();
+  if(state==ONLINE_TILE_CACHE_FAILED){onlineTileCache_clearFailure();startOnlineHttp(false);return;}
+  if(state!=ONLINE_TILE_CACHE_READ_READY)return;
+  if(!onlineTileCache_takeRead(onlineHeldRead)){startOnlineHttp(false);return;}
+  if(onlineHeldRead.action==online_tile_cache::LookupAction::USE_CACHED){
+   if(startOnlineDecode(onlineHeldRead.pngData,onlineHeldRead.pngSize,ONLINE_WORK_WAIT_DECODE_CACHE))return;
+   onlineWorkFailed();return;
+  }
+  startOnlineHttp(onlineHeldRead.action==online_tile_cache::LookupAction::REVALIDATE);return;
+ }
+ if(onlineWorkStage==ONLINE_WORK_WAIT_HTTP){
+  if(!onlineTileClient_takeResult(onlineHeldResponse))return;
+  if(onlineHeldResponse.error!=ONLINE_TILE_ERROR_NONE){onlineWorkFailed();return;}
+  if(onlineHeldResponse.httpStatus==304){
+   releaseOnlineRead();
+   if(!onlineTileCache_revalidate304(onlineHeldResponse)){onlineWorkFailed();return;}
+   releaseOnlineResponse();
+   onlineWorkStage=ONLINE_WORK_CACHE_READ;
+   if(!onlineTileCache_startRead(onlineWorkKey)){onlineWorkFailed();}
+   return;
+  }
+  if(onlineHeldResponse.httpStatus!=200){onlineWorkFailed();return;}
+  // A stale cache read owns the store until released; the network body is now
+  // authoritative for this request, so close the read before starting a write.
+  releaseOnlineRead();
+  onlineDecodeFailed=false;
+  onlineWritePending=onlineTileCache_startWrite(onlineHeldResponse);
+  if(!startOnlineDecode(onlineHeldResponse.pngData,onlineHeldResponse.pngSize,ONLINE_WORK_WAIT_DECODE_HTTP)){
+   onlineDecodeFailed=true;markOnlineTileError();
+   if(onlineWritePending)onlineWorkStage=ONLINE_WORK_WAIT_CACHE_WRITE;else onlineWorkFailed();
+  }
+  return;
+ }
+ if(onlineWorkStage==ONLINE_WORK_WAIT_DECODE_CACHE||onlineWorkStage==ONLINE_WORK_WAIT_DECODE_HTTP){
+  if(!onlineTileDecode_takeResult(onlineHeldDecode))return;
+  if(onlineHeldDecode.pixels)attachOnlinePixels();else{onlineDecodeFailed=true;markOnlineTileError();}
+  onlineTileDecode_releaseResult(onlineHeldDecode);
+  if(onlineWorkStage==ONLINE_WORK_WAIT_DECODE_CACHE){releaseOnlineRead();onlineWorkStage=ONLINE_WORK_NONE;return;}
+  if(onlineWritePending)onlineWorkStage=ONLINE_WORK_WAIT_CACHE_WRITE;
+  else{releaseOnlineResponse();onlineWorkStage=ONLINE_WORK_NONE;if(onlineDecodeFailed)markOnlineTileError();}
+  return;
+ }
+ if(onlineWorkStage==ONLINE_WORK_WAIT_CACHE_WRITE){
+  bool stored=false;
+  if(onlineTileCache_writeReady(stored)){(void)stored;onlineWritePending=false;releaseOnlineResponse();onlineWorkStage=ONLINE_WORK_NONE;if(onlineDecodeFailed)markOnlineTileError();}
+ }
+}
+static bool beginOnlineWork(const online_tile_request::TileKey &key){
+ if(onlineWorkStage!=ONLINE_WORK_NONE)return false;
+ onlineWorkKey=key;
+ if(onlineTileCache_state()==ONLINE_TILE_CACHE_IDLE&&onlineTileCache_startRead(key))onlineWorkStage=ONLINE_WORK_CACHE_READ;
+ else if(onlineTileCache_state()==ONLINE_TILE_CACHE_IDLE||onlineTileCache_state()==ONLINE_TILE_CACHE_UNAVAILABLE)startOnlineHttp(false);
+ else return false;
+ return onlineWorkStage!=ONLINE_WORK_NONE;
+}
+static void drawOnlineTiles(){
+ if(!view)return;
+ if(!haveCenter){for(auto &t:tiles)hideTile(t);setMapStatus("WAITING FOR GPS / HOME");return;}
+ const MapWorldPixel c=mapProjection_toWorldPixel(centerLat,centerLon,zoomLevel);
+ double minX=0,maxX=0,minY=0,maxY=0;
+ for(uint8_t corner=0;corner<4;corner++){
+  const double sx=(corner&1U)?viewW/2.0:-viewW/2.0,sy=(corner&2U)?viewH/2.0:-viewH/2.0;
+  const MapWorldPixel offset=mapProjection_screenOffsetToWorld(sx,sy,viewHeadingDeg);
+  if(!corner){minX=maxX=offset.x;minY=maxY=offset.y;}else{minX=fmin(minX,offset.x);maxX=fmax(maxX,offset.x);minY=fmin(minY,offset.y);maxY=fmax(maxY,offset.y);}
+ }
+ const int32_t firstX=(int32_t)floor((c.x+minX)/256.0),firstY=(int32_t)floor((c.y+minY)/256.0),lastX=(int32_t)floor((c.x+maxX)/256.0),lastY=(int32_t)floor((c.y+maxY)/256.0),n=(1L<<zoomLevel);
+ const int32_t rotation=headingRotation10();bool visibleMissing=false,visibleTile=false;
+ for(int dy=0;dy<TILE_GRID_HEIGHT;dy++)for(int dx=0;dx<TILE_GRID_WIDTH;dx++){
+  const uint8_t idx=(uint8_t)(dy*TILE_GRID_WIDTH+dx);TileSlot &t=tiles[idx];
+  const int32_t displayX=firstX+dx,ty=firstY+dy;
+  if(displayX>lastX||ty>lastY||ty<0||ty>=n){hideTile(t);if(onlineWorkStage==ONLINE_WORK_NONE)releaseTile(t);continue;}
+  const uint32_t tx=(uint32_t)((displayX%n+n)%n);
+  if(!t.valid||t.x!=(int32_t)tx||t.y!=ty||t.z!=zoomLevel||t.style!=mapStyle){releaseTile(t);t.x=(int32_t)tx;t.y=ty;t.z=zoomLevel;t.style=mapStyle;t.valid=true;t.retryAt=0U;}
+  if(t.pixels){const double dxWorld=(displayX+0.5)*256.0-c.x,dyWorld=(ty+0.5)*256.0-c.y;const MapWorldPixel screen=mapProjection_screenOffsetToWorld(dxWorld,dyWorld,-viewHeadingDeg);lv_obj_set_pos(t.image,(int)round(viewW/2.0+screen.x-128.0),(int)round(viewH/2.0+screen.y-128.0));if(t.rotation10!=rotation){lv_image_set_rotation(t.image,rotation);t.rotation10=rotation;}lv_obj_remove_flag(t.image,LV_OBJ_FLAG_HIDDEN);visibleTile=true;}
+  else{hideTile(t);visibleMissing=true;if((int32_t)(millis()-t.retryAt)>=0&&onlineWorkStage==ONLINE_WORK_NONE){online_tile_request::TileKey key={zoomLevel,tx,(uint32_t)ty};beginOnlineWork(key);}}
+ }
+ if(attributionLabel&&visibleTile){lv_label_set_text(attributionLabel,"© OpenStreetMap contributors · openstreetmap.org/copyright");lv_obj_set_size(attributionLabel,viewW,20);lv_obj_set_pos(attributionLabel,0,viewH-20);lv_obj_remove_flag(attributionLabel,LV_OBJ_FLAG_HIDDEN);}else if(attributionLabel)lv_obj_add_flag(attributionLabel,LV_OBJ_FLAG_HIDDEN);
+ if(onlineWorkStage==ONLINE_WORK_NONE&&visibleMissing&&!onlineNetworkReady())setMapStatus(mapSource_onlineUnavailableReason());
+ else if(onlineWorkStage==ONLINE_WORK_NONE&&visibleMissing)setMapStatus("LOADING ONLINE MAP TILES");
+ else setMapStatus(nullptr);
+}
 static void drawTiles()
 {
  if(!view)return;
- if(!offlineSourceSelected()){for(auto&t:tiles){hideTile(t);releaseTile(t);}setMapStatus(mapSource_onlineUnavailableReason());return;}
+ // Finish any held network/cache/decode result even after the operator switches
+ // source or connectivity drops, so no worker slot or cache buffer stays owned.
+ serviceOnlineWork();
+ if(!offlineSourceSelected()){drawOnlineTiles();return;}
  if(!offlineMap_hasMapData()){for(auto&t:tiles){hideTile(t);releaseTile(t);}setMapStatus("NO OFFLINE MAP INSTALLED");return;}
  if(!haveCenter){if(pendingTile)releaseTile(*pendingTile);for(auto&t:tiles)hideTile(t);setMapStatus("WAITING FOR GPS / HOME");return;}
  const MapWorldPixel c=mapProjection_toWorldPixel(centerLat,centerLon,zoomLevel);
@@ -166,7 +293,7 @@ void mapRenderer_update(bool gpsValid,float boatLat,float boatLon,bool headingVa
  if(followBoat)haveCenter=false;viewW=lv_obj_get_width(view);viewH=lv_obj_get_height(view);bool validCenter=gpsValid;if(!followBoat&&haveCenter){}else if(validCenter){centerLat=boatLat;centerLon=boatLon;haveCenter=true;}else if(homeValid){centerLat=homeLat;centerLon=homeLon;haveCenter=true;}else{for(uint8_t i=0;i<16;i++)if(waypoints&&waypoints[i].valid){centerLat=waypoints[i].lat;centerLon=waypoints[i].lon;haveCenter=true;break;}}
  if(headingChanged){const int32_t rotation=headingRotation10();for(auto &t:tiles)if(t.image&&t.pixels){lv_image_set_rotation(t.image,rotation);t.rotation10=rotation;}}
  drawTiles();
- if(attributionLabel){
+ if(attributionLabel&&offlineSourceSelected()){
   char attribution[128]={0};
   if(offlineMap_getAttribution(attribution,sizeof(attribution))){
    lv_label_set_text(attributionLabel,attribution);lv_obj_set_size(attributionLabel,viewW,20);lv_obj_set_pos(attributionLabel,0,viewH-20);lv_obj_remove_flag(attributionLabel,LV_OBJ_FLAG_HIDDEN);
@@ -189,3 +316,4 @@ void mapRenderer_invalidateTiles(){for(auto&t:tiles)releaseTile(t);drawTiles();}
 void mapRenderer_resetProfile(){haveCenter=false;followBoat=true;dragging=false;viewHeadingDeg=0.0;zoomLevel=lakeStorage_getZoom();for(auto&t:tiles){releaseTile(t);hideTile(t);t.rotation10=-1;}if(route)lv_obj_add_flag(route,LV_OBJ_FLAG_HIDDEN);if(home)lv_obj_add_flag(home,LV_OBJ_FLAG_HIDDEN);for(auto *w:wps)if(w)lv_obj_add_flag(w,LV_OBJ_FLAG_HIDDEN);}
 
 void mapRenderer_recenter(){followBoat=true;dragging=false;}
+

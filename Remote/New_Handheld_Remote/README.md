@@ -1,76 +1,31 @@
-# New Handheld Remote Hardware Development
+# Flytec Handheld Remote Design
 
-This folder contains the hardware design workspace for the new handheld bait-boat remote.
+This folder contains the current Remote enclosure, control-layout, electrical and module-carrier design work. The concept remains a prototype specification; it is not a fabrication or battery-charge release.
 
 ## Current concept
-- 4.3-inch central touchscreen.
-- Separate power button above screen; USB-C service connector.
-- Two joysticks above two button banks; 16 buttons total, 2×4 per side.
-- Ergonomic grips; no shoulder/rear buttons.
-- **Primary:** nRF24L01+ PA/LNA 2.4GHz radio; LEFT external antenna.
-- **Backup:** EBYTE E22-900T22S UART/SX1262 module candidate in EU868; RIGHT external antenna. Boat will use an identical E22 UART module for first prototype. Tracker's integrated SX1262 remains unused unless compatibility is proven.
-- Waveshare ESP32-S3 Wi-Fi/Bluetooth uses its onboard antenna; no external Wi-Fi antenna path.
-- 1S4P Li-ion pack, four matched 18650 cells; cell model, BMS and protection validation pending.
 
-## Workspace
-- CAD R6.1: reference-inspired parametric enclosure draft; button banks are **2 columns × 4 rows per side**; the four release keys occupy the upper 2×2 positions of the right bank; separate OK key, preliminary release collars, rear grip pads, internal carrier mounts and 1S4P battery cradle placeholders are included; OpenSCAD sources plus a separately generated and locally validated prototype STL/preview package. GitHub CAD-export commit is still pending workflow verification. Exact component fit is pending.
-- Right-bank upper four physical keys now dedicated to independent hopper-left, hopper-right, hook-left, hook-right. Release requires two-step hold-confirm; backup LoRa prohibited.
-- Release command IDs/codecs and native host test added; button scanning and boat actuator integration remain pending.
-- PCB: power design, connector plan, schematic drafts; R3 BOM and R5 button/expander map added.
-- MECHANICAL: dimensions, component envelopes, placement.
-- WIRING: cable and connector interface documents.
-- docs: design decisions, RF, bring-up.
+- Waveshare ESP32-S3-Touch-LCD-4.3 Standard, 800×480 touchscreen, two joysticks, center Power key, lower USB-C access and separate nRF24/E22 antennas.
+- Left 1×4 keys: Menu, Calibration, Home and dedicated STOP.
+- Right 2×4 keys: left/right hopper, left/right hook, Lights, Slow/Fast, OK and Back.
+- Touch remains available. Left-joystick menu navigation is required but not yet implemented; when implemented it must suspend drive-axis interpretation while the menu owns focus and require neutral stick before handback.
+- Battery: one removable one-piece 1S4P pack in one central/lower bay. Do not distribute cells among the grips.
+- Motor and solenoid driver/power stages are outside the Remote carrier board and outside this enclosure electronics scope.
 
-## Power baseline (updated)
-- Controller/display 5V: Waveshare board onboard CS8501 boost through single-cell battery interface; external boost is fallback only. Never parallel boost outputs.
-- nRF24 rail: dedicated TPS63070 RADIO_3V3 buck-boost.
-- LoRa E22 VCC: dedicated BAT_PROT→TPS61023→5V converter; CS8501 is reserved for controller/display. Module UART/M0/M1/AUX remain3.3V logic. Never parallel converter outputs.
-- 1S4P pack, protection fuse and reverse-polarity MOS candidates pending validation.
-- Charging circuit remains outside custom design scope; board USB/charging behavior still requires bench verification.
+## Current review and preview
 
-## Dual-radio redundancy
-Primary nRF24 remains the high-rate responsive link. LoRa is backup for heartbeat, low-rate telemetry, capped low-rate steering, STOP and RETURN. Mission-start and bait/hook release are disabled on backup by default. Dual-link failover, handover hysteresis, duplicate suppression, authenticated/replay-safe packets, independent boat failsafe, and link-state UI are software requirements. See `../docs/REMOTE_BOAT_DUAL_RADIO_REDUNDANCY_R3.md`.
+- [R6.4 front concept preview](CONCEPT/RENDER_R6_4/Remote_Front_Concept_R6_4.svg)
+- [R6.4 isometric enclosure preview](CONCEPT/RENDER_R6_4/Remote_Isometric_Concept_R6_4.svg)
+- [R6.4 concept and fit review](MECHANICAL/REMOTE_CONCEPT_AND_FIT_REVIEW_R6_4.md)
+- [R6.4 physical button map](MECHANICAL/REMOTE_BUTTON_MAP_R6.md)
+- [Button/expander crosswalk](ELECTRICAL/REMOTE_BUTTON_IO_CROSSWALK_R6_6.md)
+- [Preliminary Remote module-carrier requirements](../../docs/BOAT_REMOTE_MODULE_CARRIER_PCB_REQUIREMENTS_R1.md)
+- [Remote carrier connector/power plan](../docs/CARRIER_PCB_CONNECTION_PLAN_VER004.md)
 
-## Status / limitations
-Documents are engineering planning/net-level design records, not fabrication-ready schematics or BOM. Native KiCad capture, pin/footprint audit, ERC, PCB layout, actual radio drivers, key provisioning, packet ACK/failover, firmware compile and bench/field tests remain incomplete.
+## Current status
 
+The R6.4 SCAD source updates the button layout and proposes shoulder antenna exits that clear the joystick envelopes. Exact radio placement/coax routing, screen retention, battery restraint, switch/connector dimensions, printer-bed size and full-shell segmentation remain open. OpenSCAD is unavailable in this workspace; no fresh CAD render, collision check or print acceptance is claimed.
 
-## R2 test-build design
-- Pin plan and bridge architecture: `PCB/REMOTE_HARDWARE_PIN_ASSIGNMENTS_R2.md`.
-- Detailed circuit capture spec: `PCB/SCHEMATIC_CAPTURE_SHEETS_R2.md`.
-- Pin wiring CSV: `PCB/REMOTE_ELECTRICAL_PIN_CONNECTIONS_R2.csv`.
-- Test build and validation sequence: `PCB/REMOTE_HARDWARE_TEST_BUILD_R2.md`.
-- BOM: `PCB/REMOTE_BOM_R2.md`.
-- Mechanical envelope: `MECHANICAL/REMOTE_ENVELOPE_R2.md`.
+Lights and Slow/Fast are physical inputs only. They remain inactive until the Boat firmware has safe, acknowledged output interfaces. The custom Remote carrier must preserve Waveshare-owned display/touch/TF/USB resources and provide connectors for the button expanders, joystick ADC and radio bridges.
 
+Older R1–R6 design and BOM files remain as historical engineering records. Where they conflict with the current layout, battery format or pin mapping above, the R6.4 concept and current electrical crosswalk take precedence.
 
-## Radio pairing revision R3
-Use the identical E22-900T22S UART module on both ends. This reduces protocol interoperability risk compared with mixing E22 transparent UART with a raw SX1262 driver. See `../docs/REMOTE_BOAT_DUAL_RADIO_REDUNDANCY_R3.md`.
-
-## R5 preview and joystick input
-
-- [R6 concept front preview SVG](CAD/REMOTE_CONCEPT_R6.svg)
-- [R6 mechanical concept document](MECHANICAL/REMOTE_CONCEPT_R6.md)
-- [R6 mechanical CAD layout/validation document](MECHANICAL/REMOTE_MECHANICAL_R6.md)
-- [R6.1 grip/battery cradle layout](MECHANICAL/REMOTE_MECHANICAL_R6_1.md)
-- [R6.1 grip/battery cradle layout and validation](MECHANICAL/REMOTE_MECHANICAL_R6_1.md)
-- [R6 OpenSCAD source](CAD/Flytec_Remote_Enclosure_R6.scad)
-- [R6 front-layout preview](CAD/Remote_Front_Layout_R6.png) (generated by CAD workflow)
-- [R6.1 internal-layout preview](CAD/Remote_Internal_Layout_R6_1.png)
-- [R6.1 top/internal preview](CAD/Remote_Internal_Top_R6_1.png)
-- [R6.1 fit-coupon OpenSCAD source](CAD/Remote_Fit_Test_Coupons_R6_1.scad)
-- [Fit coupon guide](MECHANICAL/FIT_COUPON_GUIDE_R6_1.md)
-- [R6.1 internal-layout preview](CAD/Remote_Internal_Layout_R6_1.png)
-- [R6.1 top/internal preview](CAD/Remote_Internal_Top_R6_1.png)
-- [R6 button map (4×2 per side)](MECHANICAL/REMOTE_BUTTON_MAP_R6.md)
-- [Historical R5 layout preview](CAD/REMOTE_PREVIEW_R5.svg)
-- [Joystick ADC integration draft](../../docs/JOYSTICK_ADC_INTEGRATION_R1.md)
-- ADS1115 driver added to source; actual wiring/address remains provisional and hardware validation is pending.
-
-
-## R6.4 archive reconciliation
-- Archive review: [ARCHIVE_RECONCILIATION_AND_NEXT_GATE_R6_4.md](ELECTRICAL/ARCHIVE_RECONCILIATION_AND_NEXT_GATE_R6_4.md)
-- Consolidated schematic/netlist review draft: [REMOTE_SCHEMATIC_NETLIST_R6_4.md](ELECTRICAL/REMOTE_SCHEMATIC_NETLIST_R6_4.md)
-- R6.4 pin/wiring/IO brainstorming files are marked superseded where they conflict with the established ver009/R5 design.
-- Correct baseline: 16 individual MCP23017 buttons @0x20; second MCP23017 @0x21 for OK/radio IO; ADS1115 @0x4A and @0x4B; SC16IS750 @0x48 for E22 UART; nRF SPI shared with TF, direct CE GPIO6 and CSN GPIO15 provisional subject to isolation.
-- Next: schematic/netlist consistency review → native schematic capture → ERC → verified footprints → PCB. No hardware/firmware test validation.

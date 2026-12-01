@@ -1,5 +1,8 @@
 #include "map_source.h"
 #include "internet_probe.h"
+#include "network_clock.h"
+#include "online_tile_client.h"
+#include "online_tile_decode.h"
 #include <Preferences.h>
 #include <WiFi.h>
 
@@ -53,16 +56,22 @@ const char *mapSource_modeLabel(MapSourceMode mode)
     }
 }
 
-// Deliberately false until an authorized online provider adapter is implemented.
+// Online mode is enabled only when the HTTPS/PNG workers exist and the
+// phone-hotspot path has a valid clock and a successful reachability probe.
 bool mapSource_onlineAvailable()
 {
-    return false;
+    return onlineTileClient_state() != ONLINE_TILE_STOPPED &&
+        onlineTileDecode_state() != ONLINE_TILE_DECODE_STOPPED &&
+        WiFi.status() == WL_CONNECTED && network_clock::valid() &&
+        internetProbe_getState() == INTERNET_PROBE_REACHABLE;
 }
 
 const char *mapSource_onlineUnavailableReason()
 {
     if (WiFi.status() != WL_CONNECTED)
         return "НЯМА ВРЪЗКА С ТЕЛЕФОННИЯ ХОТСПОТ";
+    if (!network_clock::valid())
+        return "ЧАКА СЕ ВАЛИДНО GPS UTC ВРЕМЕ";
 
     switch (internetProbe_getState()) {
         case INTERNET_PROBE_UNKNOWN:
@@ -71,6 +80,7 @@ const char *mapSource_onlineUnavailableReason()
             return "ИНТЕРНЕТ ПРОВЕРКАТА НЕ УСПЯ";
         case INTERNET_PROBE_REACHABLE:
         default:
-            return "ОНЛАЙН КАРТИТЕ НЕ СА ИНТЕГРИРАНИ";
+            return "ОНЛАЙН КАРТИТЕ СА НЕДОСТЪПНИ";
     }
 }
+

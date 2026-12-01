@@ -1,5 +1,7 @@
 # Remote Mechanical Revision R6.3 — Front Power + integrated OK
 
+> **Superseded:** This document captures the old two-bank 2×4 layout. Current R6.4 direction is left 1×4 plus right 2×4 with OK at bottom-left of the right bank, Back bottom-right, and a one-piece 1S4P pack in one bay. See [R6.4 concept/fit review](REMOTE_CONCEPT_AND_FIT_REVIEW_R6_4.md).
+
 ## Locked user-facing layout
 - **Two button banks, each 2 columns × 4 rows** (8 per side, 16 total).
 - Left bank: navigation/menu/utility functions.
@@ -21,3 +23,4 @@
 
 ## Still provisional
 Display cutout, joystick, button switch and release hardware dimensions, battery restraint and pack safety, antenna connector clearances, USB position, internal board dimensions, wiring, heat management and mounting holes need verification against purchased components. Do not use the current CAD as final manufacturing release.
+

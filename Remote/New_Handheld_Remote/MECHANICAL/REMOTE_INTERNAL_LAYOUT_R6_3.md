@@ -70,3 +70,12 @@ The display and E22 module dimensions are from manufacturer documentation; other
 5. Build an internal CAD layout with collision/clearance checks only after dimensions are confirmed.
 
 **No internal components are considered fixed or manufacturing-ready in this revision.**
+
+## R6.4 user layout update
+
+- The selected battery is one removable, one-piece 1S4P pack located in one central/lower bay. The earlier component sketch remains a single 84×36 mm placeholder; verify the real pack/BMS and connector dimensions before sizing the bay. Do not distribute cells among the grips.
+- The current face layout is a left 1×4 utility column (Menu, Calibration, Home, STOP), a right 2×4 action bank (four separate releases, Lights, Slow/Fast, OK, Back), central screen, upper-corner joysticks, top Power key and USB-C access.
+- R6.4 CAD candidate antenna exits are moved to X=±70 mm, Y=+78 mm to clear the joystick envelopes. The approximate radio blocks shown here have not yet been rerouted to those exits; coax, antenna clearances and Waveshare onboard Wi-Fi antenna keep-out remain open.
+- Menu focus should work through touch and left-joystick navigation. Left-stick values must be diverted from boat motion while a menu owns focus; leaving the menu requires neutral. This is a software requirement and has not been implemented.
+- See [R6.4 concept and fit review](./REMOTE_CONCEPT_AND_FIT_REVIEW_R6_4.md) and [R6.4 concept preview](../CONCEPT/RENDER_R6_4/Remote_Front_Concept_R6_4.svg).
+

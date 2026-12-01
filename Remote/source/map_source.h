@@ -15,10 +15,12 @@ MapSourceMode mapSource_getMode();
 void mapSource_setMode(MapSourceMode mode);
 MapSourceMode mapSource_nextMode();
 const char *mapSource_modeLabel(MapSourceMode mode);
-// Returns whether the requested online provider can actually render at this build.
+// True only when the HTTPS/PNG path and validated hotspot clock/reachability
+// are ready for a live online tile request.
 bool mapSource_onlineAvailable();
-// Explain why ONLINE cannot render yet, including the current phone-hotspot
-// link/probe state. This is display-only and never enables online requests.
+// Explain why online map requests cannot currently start, including hotspot,
+// GPS UTC and reachability state. This is display-only.
 const char *mapSource_onlineUnavailableReason();
 
 #endif
+

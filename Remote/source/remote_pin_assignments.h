@@ -23,10 +23,14 @@ constexpr uint8_t ADS1115_AXES=0x4A, SC16IS750_E22=0x48, SC18IS606_NRF=0x28;
 constexpr uint8_t CH422G_TF_CS_EXIO=4, CH422G_TOUCH_RESET_EXIO=1;
 constexpr uint8_t CH422G_BACKLIGHT_EXIO=2, CH422G_USB_CAN_SELECT_EXIO=5;
 constexpr uint8_t E22_M0_GPIO=0, E22_M1_GPIO=1, E22_AUX_GPIO=2, E22_NRST_GPIO=3;
-constexpr uint8_t BUTTON_BANK_COUNT=15, PHYSICAL_BUTTON_COUNT=16;
+// Current front proposal wires 11 inputs on 0x20 and OK on 0x21: 12 keys total.
+// Scanner IDs 4-7 and MCP bits GPA4-7/GPB7 remain unpopulated/reserved.
+constexpr uint8_t BUTTON_BANK_COUNT=15, PHYSICAL_BUTTON_COUNT=12;
+constexpr uint8_t BUTTON_MENU_ID=0, BUTTON_STOP_ID=3;
 constexpr int GPS_PPS=-1; // UTC telemetry, not physical PPS
 static_assert(NRF_DIRECT_CE<0 && NRF_DIRECT_CSN<0,"Remote nRF must use isolated bridge");
 static_assert(BUTTONS_MCP!=RADIO_IO_MCP && NRF_CE_GPA!=OK_GPA,"Remote MCP conflict");
 static_assert(TF_MOSI==11 && TF_SCK==12 && TF_MISO==13 && TOUCH_IRQ==4,
               "Remote onboard peripheral ownership changed");
 }
+

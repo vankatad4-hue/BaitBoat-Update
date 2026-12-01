@@ -1,5 +1,7 @@
 # Flytec Remote/Boat Archive Review — Reconciliation R6.4
 
+> **Current baseline supersedes this archive review:** use 12 front keys (left 1×4 utility + right 2×4 actions), separate power key, one-piece 1S4P pack in one bay, and the 0x20/0x21 assignments in `REMOTE_BUTTON_IO_CROSSWALK_R6_6.md`. Joystick menu navigation is a required UI feature alongside touch; safe motion neutralization/handback remains a firmware acceptance item. This document's earlier 16-key statements are historical.
+
 **Reviewed:** 2026-11-20  
 **Inputs inspected:** Boat and Remote versioned archives ver001–ver005, Remote ver009, GitHub Import ver004, and current branch engineering files. Archive contents were inventoried and the project-status, hardware, pin assignment, netlist, power, capture-sheet, safety, mechanical, firmware, radio test and release documents were reviewed.
 
@@ -61,3 +63,4 @@ The next step is **schematic consistency and design review**, not another concep
 
 ## Release/testing status remains unchanged
 Neither boat nor remote firmware is compiled/hardware tested. Native KiCad schematics, ERC/DRC, PCB layout, key provisioning, replay-safe session management, application ACK, boat-side actuator integration and failsafe tests are incomplete. No actuator or field operation is authorized.
+

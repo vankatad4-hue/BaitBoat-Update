@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#394653"/><stop offset="1" stop-color="#111922"/></linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#123d5c"/><stop offset="1" stop-color="#07131e"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="15" flood-color="#233446" flood-opacity=".25"/></filter>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif}.title{font-size:38px;font-weight:700;fill:#17334d}.sub{font-size:18px;fill:#526b80}.small{font-size:16px;fill:#dce7ef}.key{fill:#151f29;stroke:#8796a2;stroke-width:3}.release{fill:#39252a;stroke:#f17b72;stroke-width:3}.keytxt{font-size:15px;font-weight:700;fill:#f4f7f9;text-anchor:middle}.call{font-size:18px;font-weight:700;fill:#17334d}.note{font-size:16px;fill:#435b70}
+    </style>
+  </defs>
+  <rect width="1600" height="1000" fill="#f2f6fa"/>
+  <text x="70" y="72" class="title">FLYTEC REMOTE — CONCEPT R6.4</text>
+  <text x="70" y="108" class="sub">Updated 1×4 utility column • 2×4 action bank • touch + joystick menu navigation</text>
+
+  <!-- Front concept; dimensions are proportional to the 310 × 209 mm source envelope. -->
+  <g filter="url(#shadow)">
+    <path d="M210 310 Q218 210 340 190 L510 190 Q590 156 675 172 L925 172 Q1010 156 1090 190 L1260 190 Q1382 210 1390 310 L1390 690 Q1380 790 1270 810 L1090 796 Q1010 850 930 850 L670 850 Q590 850 510 796 L330 810 Q220 790 210 690Z" fill="url(#shell)" stroke="#101820" stroke-width="10"/>
+  </g>
+  <!-- Palm grips are visual only; no grip surface or split line is dimensioned. -->
+  <path d="M252 420 Q270 350 330 345 L354 725 Q298 744 254 690Z M1348 420 Q1330 350 1270 345 L1246 725 Q1302 744 1346 690Z" fill="#202c36" stroke="#536170" stroke-width="4"/>
+
+  <!-- Antenna exits moved to shoulders clear of the joystick board envelopes. -->
+  <g stroke="#bf8a31" stroke-width="12" stroke-linecap="round">
+    <path d="M590 258 L565 155"/><path d="M1010 258 L1035 155"/>
+  </g>
+  <g fill="#18212a" stroke="#d7b76b" stroke-width="5"><circle cx="590" cy="258" r="17"/><circle cx="1010" cy="258" r="17"/></g>
+  <text x="800" y="145" class="small" text-anchor="middle">ANTENNA EXITS: PROPOSED SHOULDERS; RADIO COAX ROUTING STILL TO VERIFY</text>
+
+  <!-- Joysticks sit at upper corners, outside the proposed antenna hole envelopes. -->
+  <g>
+    <circle cx="425" cy="300" r="70" fill="#111a23" stroke="#5d7180" stroke-width="8"/><circle cx="425" cy="300" r="48" fill="#263541" stroke="#93a9b8" stroke-width="4"/>
+    <path d="M425 300 L425 265" stroke="#aebdca" stroke-width="18" stroke-linecap="round"/><circle cx="425" cy="255" r="23" fill="#111820" stroke="#90a4b2" stroke-width="4"/>
+    <circle cx="1175" cy="300" r="70" fill="#111a23" stroke="#5d7180" stroke-width="8"/><circle cx="1175" cy="300" r="48" fill="#263541" stroke="#93a9b8" stroke-width="4"/>
+    <path d="M1175 300 L1175 265" stroke="#aebdca" stroke-width="18" stroke-linecap="round"/><circle cx="1175" cy="255" r="23" fill="#111820" stroke="#90a4b2" stroke-width="4"/>
+  </g>
+  <text x="425" y="390" class="small" text-anchor="middle">LEFT JOYSTICK</text>
+  <text x="1175" y="390" class="small" text-anchor="middle">BOAT CONTROL</text>
+
+  <!-- Central power key and touchscreen. -->
+  <circle cx="800" cy="250" r="30" fill="#1a252f" stroke="#e15b59" stroke-width="5"/>
+  <path d="M800 232 V250 M787 242 A17 17 0 1 0 813 242" fill="none" stroke="#f4f7f9" stroke-width="5" stroke-linecap="round"/>
+  <rect x="570" y="315" width="460" height="325" rx="25" fill="#080e14" stroke="#778997" stroke-width="8"/>
+  <rect x="591" y="336" width="418" height="283" rx="9" fill="url(#screen)"/>
+  <rect x="591" y="336" width="418" height="42" fill="#132e43"/>
+  <text x="610" y="364" class="small">GPS FIX • BATTERY • LINK • WATER TEMP</text>
+  <rect x="604" y="393" width="190" height="175" rx="4" fill="#0a4b73"/>
+  <path d="M612 438 Q640 418 670 440 T728 437 T785 439 M612 479 Q650 460 682 482 T742 477 T790 481 M613 527 Q660 505 694 529 T755 526" fill="none" stroke="#5fc5dc" stroke-width="3"/>
+  <path d="M632 542 L723 442 L762 490" fill="none" stroke="#ffbd4d" stroke-width="5"/>
+  <circle cx="723" cy="442" r="8" fill="#ffe36e"/>
+  <rect x="807" y="393" width="189" height="175" rx="4" fill="#061a2b"/>
+  <path d="M812 540 Q835 526 858 540 T904 538 T950 540 T993 536 M812 550 Q837 538 860 550 T905 548 T951 555 T993 549" fill="none" stroke="#ed9138" stroke-width="5"/>
+  <path d="M842 483 q16 -16 32 0 q-16 12 -32 0 M904 461 q14 -14 28 0 q-14 11 -28 0 M958 500 q14 -14 28 0 q-14 11 -28 0" fill="#ffc04a"/>
+  <rect x="604" y="580" width="392" height="27" rx="4" fill="#132e43"/>
+  <text x="620" y="600" class="small">DEPTH  •  SONAR  •  SPEED  •  MAP / WAYPOINT STATUS</text>
+  <text x="800" y="665" class="call" text-anchor="middle">4.3″ TOUCHSCREEN • 800 × 480</text>
+
+  <!-- Left 1×4 utility column: top to bottom. -->
+  <g>
+    <rect x="292" y="445" width="96" height="54" rx="12" class="key"/><text x="340" y="479" class="keytxt">MENU</text>
+    <rect x="292" y="511" width="96" height="54" rx="12" class="key"/><text x="340" y="545" class="keytxt">CAL</text>
+    <rect x="292" y="577" width="96" height="54" rx="12" class="key"/><text x="340" y="611" class="keytxt">HOME</text>
+    <rect x="292" y="643" width="96" height="54" rx="12" fill="#4a2024" stroke="#ff7772" stroke-width="4"/><text x="340" y="677" class="keytxt">STOP</text>
+  </g>
+  <!-- Right 2×4 action bank. Release keys keep the existing upper 2×2 grouping. -->
+  <g>
+    <rect x="1210" y="445" width="82" height="54" rx="12" class="release"/><text x="1251" y="478" class="keytxt">HOP L</text>
+    <rect x="1300" y="445" width="82" height="54" rx="12" class="release"/><text x="1341" y="478" class="keytxt">HOP R</text>
+    <rect x="1210" y="511" width="82" height="54" rx="12" class="release"/><text x="1251" y="544" class="keytxt">HOOK L</text>
+    <rect x="1300" y="511" width="82" height="54" rx="12" class="release"/><text x="1341" y="544" class="keytxt">HOOK R</text>
+    <rect x="1210" y="577" width="82" height="54" rx="12" class="key"/><text x="1251" y="610" class="keytxt">LIGHTS*</text>
+    <rect x="1300" y="577" width="82" height="54" rx="12" class="key"/><text x="1341" y="610" class="keytxt">SLOW/FAST*</text>
+    <rect x="1210" y="643" width="82" height="54" rx="12" fill="#18384c" stroke="#73c7f5" stroke-width="4"/><text x="1251" y="677" class="keytxt">OK</text>
+    <rect x="1300" y="643" width="82" height="54" rx="12" class="key"/><text x="1341" y="677" class="keytxt">BACK</text>
+  </g>
+  <rect x="765" y="715" width="70" height="20" rx="10" fill="#0c1116" stroke="#a4b0ba" stroke-width="3"/>
+  <text x="800" y="767" class="small" text-anchor="middle">USB-C SERVICE / CHARGE ACCESS — EXACT POSITION REQUIRES BOARD MEASUREMENT</text>
+
+  <!-- Rear battery inset highlights one physical pack, not cells in grips. -->
+  <g transform="translate(1020 770)">
+    <rect x="0" y="0" width="300" height="170" rx="18" fill="#e2e8ee" stroke="#758493" stroke-width="3"/>
+    <text x="150" y="30" class="call" text-anchor="middle">REAR BATTERY BAY</text>
+    <rect x="50" y="48" width="200" height="78" rx="12" fill="#b7bec6" stroke="#4e5a65" stroke-width="3"/>
+    <text x="150" y="82" class="call" text-anchor="middle">ONE-PIECE 1S4P PACK</text>
+    <text x="150" y="108" class="note" text-anchor="middle">Dimensions / BMS / restraint TBD</text>
+    <text x="150" y="151" class="note" text-anchor="middle">All four cells in one removable assembly</text>
+  </g>
+  <g transform="translate(70 790)">
+    <text x="0" y="0" class="call">DESIGN NOTES</text>
+    <text x="0" y="32" class="note">• Left-stick menu navigation + touchscreen taps</text>
+    <text x="0" y="60" class="note">• Neutral-stick gate before returning to boat control</text>
+    <text x="0" y="88" class="note">• Lights and Slow/Fast await safe Boat-side commands</text>
+    <text x="0" y="116" class="note">• Antenna shoulders are concept positions; RF spacing must be checked</text>
+    <text x="0" y="144" class="note">• Face is 310 mm wide: printer bed size determines shell split</text>
+  </g>
+  <text x="800" y="978" font-size="14" fill="#607789" text-anchor="middle">Concept preview only — not dimensioned CAD, antenna acceptance, battery design or print release.</text>
+</svg>
+

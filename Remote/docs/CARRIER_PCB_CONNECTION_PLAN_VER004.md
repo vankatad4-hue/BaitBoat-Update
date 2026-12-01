@@ -31,13 +31,13 @@ These are known board resources, not an exhaustive declaration that every other 
 
 | Rail | Intended load | Rule |
 |---|---|---|
-| BAT_1S | Protected 1S2P 18650 pack (proposed) | Pack, cells, protection and charger must be designed as one matched system. |
+| BAT_1S | One-piece protected 1S4P 18650 pack (user-selected architecture; cell/pack details TBD) | Keep the four-parallel-cell pack physically together in one removable battery bay. Pack, protection and charger must be designed as one matched system. |
 | USB_C_IN | Charging input | Use a dedicated USB-C charge/protection design appropriate to the exact cells and board; do not parallel charger outputs. |
 | REMOTE_SYS | Regulated supply accepted by Waveshare board | Confirm the exact board input path and voltage/current limits before selecting regulator. |
 | RADIO_3V3 | nRF24L01+ PA/LNA | Dedicated low-noise 3.3 V regulator with local bulk/high-frequency decoupling; do not assume the Waveshare 3.3 V rail can supply PA/LNA peaks. |
 | JOY_3V3 | Joystick potentiometers and button logic | Clean 3.3 V reference; joystick outputs must remain within ESP32 ADC input limits. |
 
-The proposed two 18650 1200 mAh cells in parallel form approximately 1S2P / 2400 mAh. This exceeds the previously noted Waveshare recommendation of below 2000 mAh for its battery connector. Therefore do **not** connect this pack to the onboard battery connector unless Waveshare confirms the charger/connector is suitable. Prefer a separately engineered, protected battery/charger/power module feeding a verified board power input. Confirm cell matching, protection, charge current, thermal management and enclosure ventilation.
+The selected battery architecture is one physical 1S4P pack, not cells split between the remote grips. Its pack dimensions, cell capacity, protection/BMS, charge-current limit and thermal behavior are still TBD. Do **not** connect it to the Waveshare battery connector unless Waveshare confirms that the exact pack and protection design are supported. Prefer a separately engineered, protected battery/charger/power module feeding a verified board power input. Confirm cell matching, protection, charge current, thermal management and enclosure ventilation.
 
 ## 4. Proposed remote carrier connector schedule
 
@@ -49,10 +49,11 @@ Connector families and pin order are logical proposals. Final connector series, 
 | R-J2 | nRF24L01+ PA/LNA radio | 1: RADIO_3V3; 2: GND_RF; 3: SCK; 4: MOSI; 5: MISO; 6: CSN; 7: CE; 8: IRQ (optional) | Locking 8-pin; short cable |
 | R-J3 | Joystick module A | 1: JOY_3V3; 2: GND; 3: X_OUT; 4: Y_OUT; 5: SW (optional) | Locking 5-pin |
 | R-J4 | Joystick module B / second control | 1: JOY_3V3; 2: GND; 3: X_OUT; 4: Y_OUT; 5: SW (optional) | Different keying from R-J3 if electrical role differs |
-| R-J5 | Physical buttons | 1: GND_BUTTON; 2: STOP_NC (normally closed loop); 3: MODE; 4: HOME; 5: BAIT; 6: HOOK; 7: SPARE | Locking 7-pin; exact button set subject to UI/control design |
-| R-J6 | Optional buzzer / status indicator | 1: GND; 2: BUZZER_CTRL; 3: STATUS_LED_CTRL | Locking 3-pin; driver transistor if required |
-| R-J7 | Expansion | Reserved low-voltage GPIO/UART/I²C only after pin audit | Keyed, no power pins until assigned |
-| R-J8 | Service / debug | Reserved GND, UART_TX, UART_RX, RESET only after pin audit | Separate keyed 4-pin; avoid conflict with USB |
+| R-J5 | Left 1×4 utility buttons | 1: GND_BUTTON; 2–5: MENU, CAL, HOME, STOP_SW | Locking 5-pin; contact type TBD; Remote STOP remains a request, not the boat safety chain |
+| R-J6 | Right 2×4 action buttons | 1: GND_BUTTON; 2–8: HOPPER_L, HOPPER_R, HOOK_L, HOOK_R, LIGHTS, SPEED, BACK; 9: OK_N | Locking 9-pin; OK remains the separate 0x21 GPA4 input |
+| R-J7 | Optional buzzer / status indicator | 1: GND; 2: BUZZER_CTRL; 3: STATUS_LED_CTRL | Reserved; no buzzer GPIO is assigned in the current canonical Remote map |
+| R-J8 | Expansion | Reserved low-voltage GPIO/UART/I²C only after pin audit | Keyed, no power pins until assigned |
+| R-J9 | Service / debug | Reserved GND, UART_TX, UART_RX, RESET only after pin audit | Separate keyed 4-pin; avoid conflict with USB |
 
 **No ESP32 GPIO numbers are assigned by this table.** The logical connector pin order is not a Waveshare board pin map.
 
@@ -104,12 +105,15 @@ No external GPIO numbers are approved in ver004. Before assigning them:
 ## 8. Measurements / gates before PCB release
 
 - Exact Waveshare board revision/schematic and available GPIO/ADC pins.
-- Verified input voltage/current range and battery/charger recommendation for the chosen 1S2P pack.
+- Verified input voltage/current range and battery/charger recommendation for the selected one-piece 1S4P pack.
 - Exact nRF24 PA/LNA variant and measured peak supply current.
 - Number/type of joysticks and physical buttons; ADC range and mechanical dimensions.
+- Confirm the current 12-key 1×4 + 2×4 layout, 11-input 0x20 allocation and separate OK input. The left joystick menu focus behavior must not overlap boat motion input.
+- Exact one-piece 1S4P pack dimensions, protection and connector; retain it as one bay-mounted assembly.
 - STOP switch contact arrangement and safety semantics.
 - Carrier PCB outline, mounting points, connector height and original enclosure clearance.
 
 ## 9. Implementation status
 
 This is a hardware connection plan only. It does not add radio drivers, GPIO assignments, joystick ADC implementation, physical button handling, battery charging circuitry or new operational firmware. Existing remote software still contains a non-operational radio stub and joystick ADC placeholder. Do not treat the remote as a working boat controller until physical hardware, firmware and safety tests are complete.
+

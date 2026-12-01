@@ -1,5 +1,7 @@
 # Flytec R6.5 — Electrical Netlist & Archive Cross-Review
 
+> **Current baseline supersedes the earlier concept:** 12 front keys (left 1×4 + right 2×4), plus separate power; one-piece 1S4P pack in one bay. Current pin assignment is `REMOTE_BUTTON_IO_CROSSWALK_R6_6.md`; earlier two-bank 16-key allocations are historical and must not drive PCB capture. Joystick menu focus/navigation is required alongside touch and remains a firmware acceptance item.
+
 **Date:** 2026-11-20  
 **Status:** engineering review; candidate design only, not schematic/ERC/PCB validated.
 
@@ -45,4 +47,5 @@
 3. Run ERC only after symbols/footprints and electrical types are populated.
 4. Hardware bring-up order: controller/display; I2C scan; buttons; ADC; radio power/load; nRF; E22 bridge/module; simultaneous load/thermal.
 5. No motor or solenoid testing until boat power/driver/coil design and firmware safety gates are reviewed.
+
 

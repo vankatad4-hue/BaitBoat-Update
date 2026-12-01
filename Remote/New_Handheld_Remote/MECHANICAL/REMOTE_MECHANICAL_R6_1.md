@@ -1,5 +1,7 @@
 # Remote Mechanical CAD R6.1
 
+> **Historical layout:** R6.1 places two cells in each grip and uses two 2×4 banks. Both choices are superseded. Current direction is a single-piece 1S4P pack in one central/lower bay, with a left 1×4 utility bank and right 2×4 action bank. See [R6.4 concept/fit review](REMOTE_CONCEPT_AND_FIT_REVIEW_R6_4.md).
+
 ## R6.1 changes
 - Added sculpted rear palm/grip pads as joined hull geometry; ergonomic shape is unvalidated.
 - Added four 18650 envelopes: two per grip, stacked in shell depth. Provisional cells Ø18.6 × 65 mm; 1S4P is an assumed pack layout, not an engineered battery.
@@ -36,3 +38,4 @@ Mesh checks validate closure only—not component fit, strength, ergonomics, pri
 7. Test a mock-up for grip comfort and button reach.
 
 R6.1 is a prototype layout, not production-ready CAD.
+

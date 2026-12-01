@@ -1,5 +1,7 @@
 # Schematic Development Checklist R2
 
+> **Current front-panel baseline:** 12 physical keys (left utility 1×4 + right actions 2×4), plus separate Power. Use 1S4P as one piece in one bay; previous 16-key assumptions are historical. See the R6.6 crosswalk before PCB capture.
+
 Native KiCad capture pending. Net assignments are drafts, not completed schematics.
 
 ## Sheet plan
@@ -11,7 +13,7 @@ Native KiCad capture pending. Net assignments are drafts, not completed schemati
 - [ ] 05_I2C_Button_Expander — MCP23017 buttons @0x20
 - [ ] 06_I2C_Radio_Control — MCP23017 CE/CSN/IRQ candidate @0x21; validate timing
 - [ ] 07_Controller_Interface — Waveshare PORT1/shared buses
-- [ ] 08_Joysticks_Buttons — 2 joysticks, 16 buttons
+- [ ] 08_Joysticks_Buttons — 2 joysticks, 12 physical keys, separate Power input
 - [ ] 09_nRF24_Radio — shared SPI, controls, power, RF keepout
 - [ ] 10_Connector_Pinouts — parts/keying/pinout
 - [ ] 11_Testpoints — battery, rails, ADC/NTC, debug
@@ -36,3 +38,4 @@ Protected 1S pack feeds Waveshare battery header; onboard CS8501 boosts to 5V. T
 - [ ] Battery-monitor circuit/assignment.
 - [ ] Connector and harness pin-1/keying finalized.
 - [ ] Native KiCad capture/ERC/footprint checks/independent review.
+

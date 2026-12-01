@@ -107,8 +107,8 @@ Controller/display candidate: Waveshare ESP32-S3 Touch LCD 4.3 Standard, SKU 259
 | Remote connection | Connect to | Notes and status |
 |---|---|---|
 | GPIO8 SDA / GPIO9 SCL | Shared I²C bus | Board touch/CH422G resources and external modules share the bus. Check addresses, pull-ups, and voltage before connecting external breakouts. |
-| I²C `0x20` | MCP23017 button expander | Physical buttons use expander inputs per software map. Connector pin order and switch contact behavior are not finalized here. |
-| I²C `0x21`, GPA0 | MCP23017 radio/control expander | nRF CE is mapped to GPA0; OK button to GPA4 in source. Keep STOP logic independent of Remote software; Boat-side watchdog/interlock remains necessary. |
+| I²C `0x20` | MCP23017 button expander | Current concept uses 11 inputs: left 1×4 Menu/Calibration/Home/STOP on GPA0–3; right 2×4 Hopper L/R and Hook L/R on GPB0–3, Lights and Slow/Fast on GPB4–5, Back on GPB6. Lights and speed functions remain inactive pending Boat-side interfaces. |
+| I²C `0x21`, GPA0 | MCP23017 radio/control expander | nRF CE is mapped to GPA0; separate OK key is GPA4. Power is a separate circuit. Keep STOP logic independent of Remote software; Boat-side watchdog/interlock remains necessary. |
 | I²C `0x4A`, AIN0–AIN3 | ADS1115 joystick axes | Candidate joystick ADC channels. Keep all analog inputs within the ADS1115 supply range; calibrate and verify the actual module address straps. |
 | I²C `0x28` | SC18IS606 → nRF24 SPI | External nRF SPI bridge candidate. Bridge control and module header orientation must be checked; nRF direct ESP32 CE/CSN/IRQ are deliberately unassigned. |
 | I²C `0x48` | SC16IS750 → E22 UART | UART bridge. Bridge GPIO0–3 map to E22 M0/M1/AUX/NRST; cross-connect bridge TX/RX to E22 RXD/TXD. Verify bridge breakout logic and E22 carrier. |
@@ -119,7 +119,7 @@ Controller/display candidate: Waveshare ESP32-S3 Touch LCD 4.3 Standard, SKU 259
 
 ### Remote power
 
-The exact battery, charger, protection, board input, and regulator wiring are still a design gate. The carrier plan warns that the proposed battery pack may exceed the display board's battery connector recommendation. Do not infer the battery connector polarity or feed a proposed pack directly into the Waveshare board from this schematic. Use a reviewed, protected, regulated power module and verify the exact board input range and radio peak-current needs.
+The selected battery format is a single-piece, one-bay 1S4P pack; exact cells, pack dimensions, protection, charging and regulator wiring remain a design gate. Do not divide cells among the grips, infer the battery connector polarity or feed the proposed pack directly into the Waveshare board from this schematic. Use a reviewed, protected, regulated power module and verify the exact board input range and radio peak-current needs.
 
 ## 4. Radio and telemetry paths
 
@@ -163,3 +163,4 @@ The exact packet set, full echo-profile fragmentation, measured throughput, retr
 - [Sonar coprocessor recommendation](../Boat/docs/BOAT_ESP32_SONAR_COPROCESSOR_RECOMMENDATION_R2.md)
 - [Remote pin definitions](../Remote/source/remote_pin_assignments.h)
 - [Remote carrier connection plan](../Remote/docs/CARRIER_PCB_CONNECTION_PLAN_VER004.md)
+

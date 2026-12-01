@@ -5,9 +5,8 @@
 #include <stdio.h>
 #include <string.h>
 
-// Request construction for the future OSM raster client. Calling this helper
-// does not send a request; the caller must only pass tiles from the active map
-// viewport and must honor online_tile_cache_policy before reuse.
+// Request construction for the OSM raster client. The renderer passes only
+// tiles from its active viewport and applies cache policy before reusing data.
 namespace online_tile_request {
 
 static constexpr uint8_t MAX_ZOOM = 19U; // Matches the Remote map renderer.
@@ -74,3 +73,4 @@ inline bool buildUrl(const TileKey &key, char *output, size_t outputSize)
 }
 
 } // namespace online_tile_request
+

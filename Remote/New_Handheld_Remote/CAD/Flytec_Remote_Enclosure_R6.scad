@@ -1,3 +1,5 @@
+// SUPERSEDED historical R6 concept. Do not export for the current enclosure.
+// Current front and single-piece battery concept: see Flytec_Remote_Enclosure_R6_3.scad (R6.4 candidate).
 // Flytec V080 ergonomic remote R6 - parametric redesign
 // Updated front layout: TWO button banks, each 2 columns x 4 rows.
 // Styling based on repository CONCEPT/Flytec_Remote_Concept_Reference.jpg.
@@ -176,3 +178,4 @@ else if(part=="rear") rear_shell();
 else if(part=="buttons") button_set();
 else if(part=="internal") internal_preview();
 else assembly_preview();
+

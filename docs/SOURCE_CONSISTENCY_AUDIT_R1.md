@@ -51,10 +51,10 @@ The 60-minute bucket limiter resets when the MCU restarts and uses estimated air
 
 **Action required:** persistent conservative duty accounting or a documented regulatory-safe boot lockout; verify radio profile and actual TX time before RF use.
 
-### F-09 — Online map mode is a preference, not a renderer (KNOWN LIMITATION)
-`mapSource_onlineAvailable()` always returns false. ONLINE can be selected in the UI, but no authorized online tile renderer/API credential integration exists. Offline rendering and staged import are still scaffolding and require SD pack validation.
+### F-09 — Online map renderer integration pending exact-build acceptance (OPEN)
+The 2026-12-01 local increment now connects the OSM tile client, persistent cache, PNGdec row decoder and visible tile slots. It gates AUTO selection on workers, hotspot, GPS UTC and reachability, and adds visible attribution. This revision has not yet passed exact-head PlatformIO/host CI or a physical Remote acceptance run. Standard OSM raster is the only online style in this implementation.
 
-**Action required:** keep ONLINE clearly unavailable in UI until provider integration and credentials are configured; do not represent it as live map data.
+**Action required:** do not call the online renderer build-accepted until exact-head CI passes; then validate cache, network, decoder memory, display responsiveness and source-switch failure paths on the physical Remote. Keep offline SD packs as the verified fallback path.
 
 ### F-10 — Unused compatibility hooks and placeholders (LOW / CLEANUP)
 Remote radio adapter includes compatibility hooks such as `boatRadio_setTransport()` that are no-ops while the adapter uses fixed transports. UI physical controls and several telemetry/sonar/map functions intentionally display placeholders. These are not necessarily compile errors but should be annotated or removed when the architecture is frozen to prevent callers assuming the hooks work.
@@ -100,3 +100,4 @@ Remote radio adapter includes compatibility hooks such as `boatRadio_setTranspor
 - **F-03 (compile blocker, corrected in source):** `Remote/source/offline_map.cpp` used `g_map_attribution` without declaring it. Target Compile #14 logged repeated compiler errors at attribution reset, manifest parsing, and getter/copy sites.
 - Correction: module-private `static char g_map_attribution[256] = {0};` added at file scope. Commit `9aa20b0d987f94ea5b49e46509ae0ba10cc9d36b`.
 - Verification gate: Target Compile #15 must compile/link successfully before marking this finding validated.
+

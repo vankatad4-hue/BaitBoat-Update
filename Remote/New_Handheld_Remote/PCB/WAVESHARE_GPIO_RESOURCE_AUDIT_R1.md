@@ -1,5 +1,7 @@
 # Waveshare ESP32-S3-Touch-LCD-4.3 Standard — GPIO Resource Audit R2
 
+> **Current input assignment supersedes the provisional counts below:** 12 front keys use MCP23017 0x20 (IDs 0–3 and 8–14 except 15); OK uses MCP23017 0x21 GPA4 as ID15. The remaining pins are reserved. See `../ELECTRICAL/REMOTE_BUTTON_IO_CROSSWALK_R6_6.md`. This older audit's 16-key and ADS1115@0x48 statements are not current: axis ADC candidate is 0x4A.
+
 **Status:** GPIO/peripheral mapping checked against official online documentation; PORT1 pin-number crosswalk is provisional due source-document discrepancies. Confirm exact board revision and connector orientation. No hardware validation.
 
 ## Reserved MCU GPIOs
@@ -26,3 +28,4 @@ GPIO6/Sensor AD is not free; battery telemetry is unassigned until circuit revie
 
 ## Remaining risks
 Exact board revision; GPIO35–37 memory use; I2C scan and timing; SPI/SD coexistence; expander radio control timing; radio-rail transients/thermal; battery sense; native KiCad/ERC and hardware validation.
+

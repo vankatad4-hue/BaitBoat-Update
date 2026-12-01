@@ -2,9 +2,10 @@
 
 #include <stdint.h>
 
-// Pure policy helpers for a future online tile client. These functions do not
-// fetch or persist tiles; the adapter passes response-header values to the
-// parser below and applies the resulting policy to its storage and requests.
+// Pure policy helpers used by the online tile cache and renderer. These
+// functions do not fetch or persist tiles; the adapter passes response-header
+// values to the parser below and applies the resulting policy to storage and
+// conditional requests.
 namespace online_tile_cache {
 
 // OSM's standard tile policy requires at least seven days when the response
@@ -335,3 +336,4 @@ inline ConditionalValidator conditionalValidator(const CachedTile &tile)
 }
 
 } // namespace online_tile_cache
+

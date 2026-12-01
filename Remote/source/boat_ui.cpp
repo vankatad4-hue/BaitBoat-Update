@@ -1635,17 +1635,15 @@ void boatUI_physicalAction(uint8_t id){
   return;
  }
  if(id==15){if(missionUI_isOpen())missionUI_close();return;}
+ if(id==0){settingsUI_open(mainScreen);return;}
+ if(id==1){joystickCalibrationUI_open(mainScreen);return;}
  if(missionUI_isOpen()){
-  if(id==3)missionUI_saveCurrent();else if(id==4)missionUI_selectNext();return;
+  if(id==14)missionUI_close();return;
  }
  if(lv_screen_active()!=mainScreen||mapManagerActive)return;
  switch(id){
-  case 3:missionUI_open(mainScreen);missionUI_saveCurrent();break;
-  case 4:missionUI_open(mainScreen);missionUI_selectNext();break;
-  case 5:if(sonarExpanded)toggleSonarPanel();toggleMapPanel();break;
-  case 6:if(mapExpanded)toggleMapPanel();toggleSonarPanel();break;
-  case 7:settingsUI_open(mainScreen);break;
-  case 12:case 13:openReleaseStatus();break;
+  case 12:case 13:break; // Lights and Slow/Fast await an accepted Boat-side command interface.
   default:break;
  }
 }
+

@@ -1,10 +1,12 @@
 # Remote R6.4 — I/O Architecture and Pin Allocation Strategy
 
+> **Current user update:** the front has 12 physical keys (left 1×4 plus right 2×4), not 16. One-piece 1S4P battery and joystick/touch menu-navigation requirements are now recorded in the R6.4 review and button crosswalk below. Older pin-plan assumptions in this preliminary note are superseded by `Remote/source/remote_pin_assignments.h` and `ELECTRICAL/REMOTE_BUTTON_IO_CROSSWALK_R6_6.md`.
+
 **Status:** preliminary architecture; exact GPIO assignment is intentionally not frozen.
 
 ## Critical constraint
 
-The selected Waveshare ESP32-S3-Touch-LCD-4.3 board dedicates many ESP32 GPIOs to its RGB display, touch I2C, USB, TF card and onboard CAN/RS485. It is not a bare ESP32-S3 carrier with every GPIO available. The project has 16 physical button positions, two analog joysticks (four analog axes), joystick push-switches, two radio interfaces, power-status signals and other future controls. Direct GPIO allocation is therefore likely to be insufficient or unnecessarily fragile.
+The selected Waveshare ESP32-S3-Touch-LCD-4.3 board dedicates many ESP32 GPIOs to its RGB display, touch I2C, USB, TF card and onboard CAN/RS485. It is not a bare ESP32-S3 carrier with every GPIO available. The current panel has 12 physical button inputs, two analog joysticks (four analog axes), two radio interfaces, power-status signals and other future controls. Direct GPIO allocation is therefore likely to be insufficient or unnecessarily fragile.
 
 Official pin mapping/reference:
 https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3
@@ -97,3 +99,4 @@ Review the exact Waveshare schematic and determine accessible GPIOs. Then produc
 
 
 > **Archive reconciliation correction (2026-11-20):** This brainstorming draft is superseded by the established R5 architecture in ver009. Use MCP23017 0x20 for 16 individual button inputs (no matrix), MCP23017 0x21 for radio/OK I/O, ADS1115 at 0x4A and 0x4B (not ADS1015), and SC16IS750 0x48 for E22 UART. nRF CE=GPIO6 and CSN=GPIO15 are direct candidates only after onboard Sensor-AD and RS485 paths are isolated; SPI GPIO11/12/13 is shared with TF. See ARCHIVE_RECONCILIATION_AND_NEXT_GATE_R6_4.md.
+

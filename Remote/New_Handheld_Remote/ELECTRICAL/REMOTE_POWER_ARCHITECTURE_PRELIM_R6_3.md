@@ -14,7 +14,7 @@
 
 ## Proposed rail separation
 
-1. **1S4P protected battery pack** → central battery input with pack fuse and keyed connector.
+1. **Single-piece 1S4P protected battery pack** → central battery input with pack fuse and keyed connector. Keep all four parallel cells together as one removable assembly in one battery bay; do not distribute cells among the grips.
 2. **Display rail:** initially evaluate the Waveshare board's own 1-cell battery input/boost/charge system. Verify its charging and power-path behavior in the official schematic before relying on it.
 3. **5V radio rail:** dedicated boost regulator for E22, sized for 150mA transmit peak with headroom, low ripple, and transient response. Preliminary target is **5V / 1A continuous, 1.5A peak** pending measurement—not a selected part.
 4. **3.3V radio/logic rail:** separate high-current, low-noise regulator for nRF PA/LNA and external logic. Exact output-current target depends on the selected radio breakout and load tests.
@@ -22,7 +22,7 @@
 
 ## Charge and protection decision
 
-- Pack concept: 1S4P, four matched 18650 cells in parallel. If 2.5Ah cells are ultimately selected, nominal pack capacity would be 10Ah; this is not yet a confirmed pack.
+- Pack concept: one physical 1S4P assembly, four matched 18650 cells in parallel. If 2.5Ah cells are ultimately selected, nominal pack capacity would be 10Ah; this is not yet a confirmed pack. The user's one-piece pack preference is fixed; exact cell and pack dimensions remain to be measured.
 - Use a pack protection system appropriate to 1S parallel cells (over-charge, over-discharge, over-current/short-circuit, and temperature protection); verify the pack's actual protection board and ratings.
 - Do not blindly combine the Waveshare board's onboard charger with a separate charger. First decide which charger is used and confirm power-path behavior, charge current, thermal limits, and whether charging while operating is supported.
 - USB-C input should have a defined charging-only/operating policy, connector rating, fuse/protection, and cable strain relief.
@@ -42,3 +42,4 @@ The display's 450mA at 5V is about 2.25W. E22 TX at 150mA and 5V is 0.75W. Toget
 ## Manufacturer references
 - Waveshare official product documentation: https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3
 - Ebyte E22-xxxT22S series user manual: https://www.ebyte.com/Uploadfiles/Files/2024-4-12/2024412165254103.pdf
+

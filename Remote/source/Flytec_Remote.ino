@@ -13,6 +13,8 @@
 #include "boat_telemetry.h"
 #include "offline_map.h"
 #include "online_tile_cache_store.h"
+#include "online_tile_client.h"
+#include "online_tile_decode.h"
 #include "lake_storage.h"
 #include "offline_map_coverage.h"
 #include "map_manager_ui.h"
@@ -30,12 +32,10 @@ static void physicalButtonEvent(uint8_t id, bool pressed)
 {
     if (!pressed) return;
     switch (id) {
-        case 0: emergencyStop(); break;
-        case 1: if (boatState.mode==MODE_MANUAL) boatCommands_setMode(MODE_AUTOPILOT); else if (boatState.mode==MODE_AUTOPILOT) boatCommands_setMode(MODE_MANUAL); break;
-        case 2: boatCommands_setMode(MODE_RETURN_HOME); break;
-        case 3: case 4: case 5: case 6: case 7:
-        case 12: case 13: case 14: case 15:
-            if(id==14)releaseGuard_cancel();
+        case 2: boatCommands_setMode(MODE_RETURN_HOME); break; // Home remains a direct command.
+        case 3: emergencyStop(); break; // Dedicated STOP key; never shared with UI cancel.
+        case 14: releaseGuard_cancel(); if(uiReady)boatUI_physicalAction(id); break;
+        case 0: case 1: case 12: case 13: case 15:
             if(uiReady)boatUI_physicalAction(id);
             break;
         default: break;
@@ -98,6 +98,10 @@ void setup()
     lakeStorage_begin(boatState.sdCardReady);
     boatState.offlineMapReady = offlineMap_begin(boatState.sdCardReady);
     onlineTileCache_begin(boatState.sdCardReady);
+    const bool tileClientReady = onlineTileClient_begin();
+    const bool tileDecoderReady = onlineTileDecode_begin();
+    Serial.println(tileClientReady ? "ONLINE MAP: HTTPS worker ready" : "ONLINE MAP: HTTPS worker unavailable");
+    Serial.println(tileDecoderReady ? "ONLINE MAP: PNG decoder ready" : "ONLINE MAP: PNG decoder unavailable");
 
     // Dual-radio supervisor is initialised. Hardware transports remain disabled
     // until pin/power design, drivers, and a provisioned authentication key exist.
@@ -209,3 +213,4 @@ void loop()
         }
     }
 }
+

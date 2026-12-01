@@ -1,27 +1,34 @@
-# Physical Button Map R6
+# Physical Button Map R6.4
 
-Front-facing view. **Both button banks are arranged four columns across × two rows high.**
+Front-facing view. The current proposed physical controls are a left **1×4** utility column and a right **2×4** action bank, plus a separate power key.
 
-## Left bank (4×2)
-| Row | Col 1 | Col 2 | Col 3 | Col 4 |
-|---|---|---|---|---|
-| Top | L1 STOP | L2 MANUAL/AUTO | L3 HOME | L4 SAVE WAYPOINT |
-| Bottom | L5 WAYPOINT SELECT | L6 MAP FULLSCREEN | L7 SONAR FULLSCREEN | L8 MENU/SETTINGS |
+## Left utility column (top to bottom)
 
-## Right bank (4×2)
-| Row | Col 1 | Col 2 | Col 3 | Col 4 |
-|---|---|---|---|---|
-| Top | R1 H-L (left hopper) | R2 H-R (right hopper) | R3 K-L (left hook) | R4 K-R (right hook) |
-| Bottom | R5 RELEASE STATUS | R6 RELEASE LOCK/STATUS | R7 MAP/SONAR SPLIT | R8 BACK/CANCEL |
+| Position | Key | Function |
+|---|---|---|
+| L1 | MENU | Open the top-level menu |
+| L2 | CAL | Joystick calibration |
+| L3 | HOME | Request Return Home |
+| L4 | STOP | Immediate STOP request |
 
-## Confirm / safety
-Dedicated physical OK/confirm key is separate from the two banks and power key. Hold release key ≥1200ms, release, then hold OK ≥800ms within 4000ms. STOP, stale/unverified safety telemetry, primary-link loss, timeout or cancel aborts. No actuator release over backup LoRa.
+## Right action bank (two columns)
 
-Release commands are independent; no combined hopper or hook release. Boat-side actuator execution and telemetry interlocks remain incomplete; release stays fail-closed.
+| Row | Left | Right |
+|---|---|---|
+| 1 | Left hopper | Right hopper |
+| 2 | Left hook | Right hook |
+| 3 | Lights (reserved) | Speed Slow/Fast (reserved) |
+| 4 | OK / confirm | Back / cancel |
 
-Preview: [R6 SVG](../CAD/REMOTE_CONCEPT_R6.svg).
+The order preserves the existing four guarded release inputs at scanner IDs 8–11 and keeps OK on its separate MCP input. STOP never means menu cancel; Back cancels the current screen or staged release gesture.
 
+## Joystick and touch input
 
-## R6 physical CAD detail
-- Separate OK/confirm switch is at lower-center of the panel (provisional location), distinct from the touchscreen and power key.
-- Four right-bank release buttons receive preliminary raised collar geometry in CAD. Collars are not a tested safety feature; retain electronic staged-confirm and boat-side interlocks.
+Touchscreen controls remain available. While a menu is open, the left joystick should navigate focus; OK selects and Back returns. The right joystick remains boat control outside menu ownership. Closing a menu requires a neutral stick before boat motion resumes. This joystick-focus software is not yet implemented.
+
+## Release confirmation
+
+Hold one Hopper/Hook key ≥1200 ms, release, then hold OK ≥800 ms within 4000 ms. STOP, Back/cancel, stale safety telemetry, primary-link loss and timeout abort the sequence. Boat-side actuator execution and telemetry interlocks remain incomplete, so releases remain fail-closed.
+
+Preview: [R6.4 concept SVG](../CONCEPT/RENDER_R6_4/Remote_Front_Concept_R6_4.svg). The SVG is a design preview, not a dimensioned manufacturing drawing.
+

@@ -1,5 +1,7 @@
 # Remote R6.4 — Wiring Plan (Provisional)
 
+> **Current front panel supersedes historical input counts below:** 12 physical keys (left 1×4 + right 2×4) and one separate Power key. Use `REMOTE_BUTTON_IO_CROSSWALK_R6_6.md` for current key IDs; the 1S4P pack stays as one assembly in one bay.
+
 This is a logical wiring plan, not a released schematic. Connector families and pin numbering are not frozen until component footprints and current ratings are confirmed.
 
 ## I2C expansion board
@@ -103,3 +105,4 @@ The SPI pins and GPIO6 are candidate reuse only; the board schematic and physica
 
 
 > **Archive reconciliation correction (2026-11-20):** This wiring draft is not authoritative. It incorrectly proposes a button matrix, ADS1015 and expander-driven CE/CSN. The ver009 R5 baseline instead uses MCP23017 0x20 for 16 discrete keys, MCP23017 0x21 for OK and radio I/O, ADS1115 0x4A/0x4B, SC16IS750 0x48 for E22 UART, and direct ESP32 GPIO6 CE / GPIO15 CSN (subject to isolation). Refer to the archive reconciliation document and R4 capture/netlist sheets.
+

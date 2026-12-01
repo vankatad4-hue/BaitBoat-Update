@@ -1,5 +1,7 @@
 # Remote R6.4 — Consolidated Schematic Netlist Review Draft
 
+> **Current layout supersedes old key allocation below:** front controls are a left 1×4 utility column plus a right 2×4 action bank (12 total), separate power key, and one-piece 1S4P pack in a single bay. Do not use the historical 16-key crosswalk below; follow `REMOTE_BUTTON_IO_CROSSWALK_R6_6.md` and `CARRIER_PCB_CONNECTION_PLAN_VER004.md`.
+
 **Derived from:** Remote ver009 archive, R4 capture/netlist sheets, R5 pin/button assignments and current R6.3 enclosure concept.  
 **Status:** logical netlist reconciliation only. Not a KiCad schematic, not ERC/DRC checked, not fabrication-ready.
 
@@ -131,3 +133,4 @@ The approved front arrangement is 2×4 keys on each side. The 16 physical positi
 
 ## R6.6 physical crosswalk
 There are 16 physical key positions: 8 left-bank keys + 7 right-bank scanner keys + OK. U_BUTTONS 0x20 scans 15 inputs; GPB7 is spare. U_RADIO_IO 0x21 GPA4 scans OK. The front layout is 2 columns × 4 rows per bank, one Power key above the display, no duplicate bottom Power.
+

@@ -4,6 +4,7 @@
 #include <Wire.h>
 #include "remote_i2c_owner.h"
 static constexpr uint8_t BTN_EXP=remote_pins::BUTTONS_MCP, RADIO_IO=remote_pins::RADIO_IO_MCP;
+static constexpr uint16_t STOP_BUTTON_MASK=(1U<<remote_pins::BUTTON_STOP_ID);
 static constexpr uint8_t IODIRA=0x00, IODIRB=0x01, GPPUA=0x0C, GPPUB=0x0D, GPIOA=0x12, GPIOB=0x13, OK_BIT=remote_pins::OK_GPA;
 static constexpr uint32_t DEBOUNCE_MS=25;
 static PhysicalButtonCallback cb=nullptr;
@@ -25,7 +26,7 @@ bool physicalButtons_begin(){
  stable=candidate=((uint16_t)a|((uint16_t)(b&0x7FU)<<8)|0x8000U);confirmStable=confirmCandidate=(c&(1U<<OK_BIT))!=0;
  // Held keys at boot must not generate UI or release actions. Request STOP and
  // require every input to return to neutral before processing any new press.
- if(stable!=0xFFFF||!confirmStable){inputFault=true;releaseBlocked=true;okOwned=true;if(cb)cb(0,true);}
+ if(stable!=0xFFFF||!confirmStable){inputFault=true;releaseBlocked=true;okOwned=true;if(cb)cb(remote_pins::BUTTON_STOP_ID,true);}
  ready=true;return true;
 }
 void physicalButtons_update(uint32_t now){
@@ -33,7 +34,7 @@ void physicalButtons_update(uint32_t now){
  uint8_t a=0,b=0,c=0;
  if(!rd(BTN_EXP,GPIOA,a)||!rd(BTN_EXP,GPIOB,b)||!rd(RADIO_IO,GPIOA,c)){
   releaseGuard_cancel();releaseBlocked=true;okOwned=true;
-  if(!inputFault&&cb)cb(0,true);
+  if(!inputFault&&cb)cb(remote_pins::BUTTON_STOP_ID,true);
   inputFault=true;return;
  }
  uint16_t raw=((uint16_t)a|((uint16_t)(b&0x7FU)<<8)|0x8000U);
@@ -43,7 +44,8 @@ void physicalButtons_update(uint32_t now){
   stable=candidate=raw;confirmStable=confirmCandidate=true;inputFault=false;releaseBlocked=false;okOwned=false;return;
  }
  uint16_t releases=(uint16_t)((~raw)&0x0F00U);
- if((releases&&(releases&(releases-1)))||!(raw&1U)||(releases&&!rk)){
+ // Release actions stay interlocked until the dedicated STOP key (ID 3) is released.
+ if((releases&&(releases&(releases-1)))||!(raw&STOP_BUTTON_MASK)||(releases&&!rk)){
   releaseGuard_cancel();releaseBlocked=true;okOwned=true;
  }
  for(uint8_t i=0;i<remote_pins::BUTTON_BANK_COUNT;i++){
@@ -54,7 +56,7 @@ void physicalButtons_update(uint32_t now){
    if(i>=8&&i<=11){
     ReleaseChannel q=(ReleaseChannel)(i-8);
     if(!releaseBlocked){if(rp)releaseGuard_beginKey(q,now);else if(releaseGuard_pendingChannel()==q)releaseGuard_endKey(now);}
-   }else if(cb&&((raw&1U)||i==0)){if(rp&&i!=0)releaseGuard_cancel();cb(i,rp);}
+   }else if(cb){if(rp&&i!=0)releaseGuard_cancel();cb(i,rp);}
   }
  }
  if(rk!=confirmCandidate){confirmCandidate=rk;confirmAt=now;}
@@ -64,6 +66,7 @@ void physicalButtons_update(uint32_t now){
   else {if(okOwned)releaseGuard_endConfirm(now);else if(!releaseBlocked&&cb){cb(15,true);cb(15,false);}okOwned=false;}
  }
  releaseGuard_tick(now);
- if(!releases&&rk&&(stable&0x0F00U)==0x0F00U&&confirmStable&&(raw&1U))releaseBlocked=false;
+ if(!releases&&rk&&(stable&0x0F00U)==0x0F00U&&confirmStable&&(raw&STOP_BUTTON_MASK))releaseBlocked=false;
 }
 uint16_t physicalButtons_state(){return stable;}
+
