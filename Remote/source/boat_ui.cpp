@@ -35,6 +35,12 @@ static const int FOOTER_HEIGHT = 100;
 // --------------------------------------------------
 
 static lv_obj_t *mainScreen;       // Main screen object.
+static lv_obj_t *startupScreen;    // Temporary boot-status screen.
+static lv_obj_t *startupRows[8] = {}; // Live readiness rows shown during boot.
+static lv_obj_t *startupDots[8] = {}; // Green/amber readiness markers beside each row.
+static uint32_t startupStartedMs = 0;
+static bool startupJoystickReady = false;
+static bool startupButtonsReady = false;
 static lv_obj_t *headerPanel;      // Top status bar.
 static lv_obj_t *contentPanel;     // Main display area.
 static lv_obj_t *footerPanel;      // Bottom control bar.
@@ -1093,6 +1099,110 @@ void createBoatScreen()
     updateBoatScreen(boatState);
 }
 
+void boatUI_beginStartupScreen(bool joystickReady, bool buttonsReady)
+{
+    if (!mainScreen || startupScreen)
+        return;
+
+    // The main UI is created first so initialization stays unchanged. Load a
+    // separate temporary screen to make the already-available checks visible.
+    startupJoystickReady = joystickReady;
+    startupButtonsReady = buttonsReady;
+    startupStartedMs = millis();
+    startupScreen = lv_obj_create(nullptr);
+    lv_obj_set_size(startupScreen, SCREEN_WIDTH, SCREEN_HEIGHT);
+    lv_obj_set_style_bg_color(startupScreen, COLOR_BACKGROUND, LV_PART_MAIN);
+    lv_obj_set_style_border_width(startupScreen, 0, LV_PART_MAIN);
+    lv_obj_clear_flag(startupScreen, LV_OBJ_FLAG_SCROLLABLE);
+
+    lv_obj_t *title = createLabel(startupScreen, "FLYTEC REMOTE", 36, 28);
+    lv_obj_set_style_text_color(title, COLOR_TEXT, LV_PART_MAIN);
+    lv_obj_t *subtitle = createLabel(startupScreen, "STARTUP STATUS", 38, 64);
+    lv_obj_set_style_text_color(subtitle, COLOR_MUTED, LV_PART_MAIN);
+
+    static const char *initialRows[8] = {
+        "REMOTE DISPLAY / TOUCH: READY",
+        "JOYSTICK ADC: CHECKING",
+        "PHYSICAL CONTROLS: CHECKING",
+        "BOAT RADIO: WAITING FOR BOAT",
+        "GPS: WAITING FOR FIX",
+        "SONAR: WAITING FOR DATA",
+        "BMP280 / WATER TEMPERATURE: WAITING FOR DATA",
+        "SD MAP STORAGE: CHECKING"
+    };
+    for (uint8_t i = 0; i < 8; ++i) {
+        const int rowY = 108 + i * 36;
+        startupDots[i] = lv_obj_create(startupScreen);
+        lv_obj_set_size(startupDots[i], 10, 10);
+        lv_obj_set_pos(startupDots[i], 20, rowY + 4);
+        lv_obj_set_style_bg_color(startupDots[i], COLOR_YELLOW, LV_PART_MAIN);
+        lv_obj_set_style_bg_opa(startupDots[i], LV_OPA_COVER, LV_PART_MAIN);
+        lv_obj_set_style_border_width(startupDots[i], 0, LV_PART_MAIN);
+        lv_obj_set_style_radius(startupDots[i], LV_RADIUS_CIRCLE, LV_PART_MAIN);
+        startupRows[i] = createLabel(startupScreen, initialRows[i], 42, rowY);
+        lv_obj_set_style_text_color(startupRows[i], COLOR_TEXT, LV_PART_MAIN);
+        lv_obj_set_width(startupRows[i], 700);
+        lv_label_set_long_mode(startupRows[i], LV_LABEL_LONG_DOT);
+    }
+    lv_obj_t *footer = createLabel(startupScreen,
+        "Controls open automatically; missing boat sensors do not block Remote use.",
+        38, 410);
+    lv_obj_set_style_text_color(footer, COLOR_MUTED, LV_PART_MAIN);
+
+    lv_screen_load(startupScreen);
+    updateBoatScreen(boatState);
+}
+
+static void updateStartupScreen(const BoatState &state)
+{
+    if (!startupScreen)
+        return;
+
+    const auto setRow = [](uint8_t index, const char *text, bool ready) {
+        lv_label_set_text(startupRows[index], text);
+        const lv_color_t statusColor = ready ? COLOR_GREEN : COLOR_YELLOW;
+        lv_obj_set_style_text_color(startupRows[index], statusColor, LV_PART_MAIN);
+        lv_obj_set_style_bg_color(startupDots[index], statusColor, LV_PART_MAIN);
+    };
+    setRow(0, "REMOTE DISPLAY / TOUCH: READY", true);
+    setRow(1, startupJoystickReady
+        ? "JOYSTICK ADC: READY" : "JOYSTICK ADC: UNAVAILABLE - OUTPUT INHIBITED",
+        startupJoystickReady);
+    setRow(2, startupButtonsReady
+        ? "PHYSICAL CONTROLS: READY" : "PHYSICAL CONTROLS: UNAVAILABLE",
+        startupButtonsReady);
+    setRow(3, state.radioConnected
+        ? "BOAT RADIO: CONNECTED" : "BOAT RADIO: WAITING / NOT COMMISSIONED",
+        state.radioConnected);
+    setRow(4, state.gpsValid ? "GPS: FIX RECEIVED" : "GPS: WAITING FOR FIX",
+        state.gpsValid);
+    setRow(5, state.sonarReadingValid
+        ? "SONAR: READING RECEIVED" : "SONAR: WAITING FOR DATA / STANDBY",
+        state.sonarReadingValid);
+    const bool environmentalReady = state.weatherValid && state.waterTemperatureValid;
+    const char *environmentalText = environmentalReady
+        ? "BMP280 / WATER TEMPERATURE: READY"
+        : (state.weatherValid ? "BMP280: READY  |  WATER SENSOR: WAITING"
+           : (state.waterTemperatureValid ? "BMP280: WAITING  |  WATER SENSOR: READY"
+              : "BMP280 / WATER TEMPERATURE: WAITING"));
+    setRow(6, environmentalText, environmentalReady);
+    setRow(7, state.sdCardReady
+        ? (state.offlineMapReady ? "SD / OFFLINE MAP: READY" : "SD: READY  |  OFFLINE MAP: NOT INSTALLED")
+        : "SD STORAGE: UNAVAILABLE (OPTIONAL)", state.sdCardReady && state.offlineMapReady);
+
+    // Startup work is synchronous in setup(), so a short minimum display time
+    // lets the operator read the results before opening the normal controls.
+    if (static_cast<uint32_t>(millis() - startupStartedMs) >= 2600U) {
+        lv_screen_load(mainScreen);
+        lv_obj_delete_async(startupScreen);
+        startupScreen = nullptr;
+        for (auto &row : startupRows)
+            row = nullptr;
+        for (auto &dot : startupDots)
+            dot = nullptr;
+    }
+}
+
 // --------------------------------------------------
 // EXPAND OR RESTORE MAP
 // --------------------------------------------------
@@ -1199,6 +1309,7 @@ static void updateMapMissionMarkers(const BoatState &state)
 
 void updateBoatScreen(const BoatState &state)
 {
+    updateStartupScreen(state);
     sonarAudio_poll(millis());
     if (sonarPowerRequestPending) {
         RadioCommandAckRecord ack{};

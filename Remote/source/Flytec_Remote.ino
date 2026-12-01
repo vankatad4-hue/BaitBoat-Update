@@ -124,6 +124,7 @@ void setup()
     if (displayReady)
     {
         createBoatScreen();
+        boatUI_beginStartupScreen(joystickAdcReady, buttonsReady);
         uiReady = true;
         Serial.println("DISPLAY: LVGL UI created.");
     }

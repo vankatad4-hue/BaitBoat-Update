@@ -7,6 +7,10 @@
 // Initialise and create the main remote-control screen.
 void createBoatScreen();
 
+// Show a short startup status screen after the main UI and Remote peripherals
+// have initialized. Link, GPS, sonar, and SD remain informational statuses.
+void boatUI_beginStartupScreen(bool joystickReady, bool buttonsReady);
+
 // Refresh the main screen using the latest shared boat state.
 void updateBoatScreen(const BoatState &state);
 

@@ -180,6 +180,7 @@ bool buildRecord(const OnlineTileClientResult &response, CacheRecord &record)
     if (response.error != ONLINE_TILE_ERROR_NONE || response.httpStatus != HTTP_CODE_OK ||
         !response.pngData || response.pngSize == 0U ||
         response.pngSize > ONLINE_TILE_MAX_PNG_BYTES || response.responseHeadersTruncated ||
+        !online_tile_request::hasTilePngDimensions(response.pngData, response.pngSize) ||
         !network_clock::valid())
         return false;
 
@@ -476,6 +477,13 @@ void onlineTileCache_service()
         writeOffset += static_cast<uint32_t>(count);
         if (writeOffset == pendingRead.pngSize) {
             if ((readCrcState ^ 0xFFFFFFFFUL) != expectedReadCrc) {
+                failRead();
+                return;
+            }
+            // Guard against stale or mismatched cache metadata before handing
+            // the PNG buffer to a future viewport decoder.
+            if (!online_tile_request::hasTilePngDimensions(
+                    pendingRead.pngData, pendingRead.pngSize)) {
                 failRead();
                 return;
             }

@@ -210,6 +210,8 @@ OnlineTileClientResult performRequest(const OnlineTileClientRequest &request)
         if (result.pngSize < sizeof(pngSignature) ||
             memcmp(result.pngData, pngSignature, sizeof(pngSignature)) != 0)
             result.error = ONLINE_TILE_ERROR_PNG_SIGNATURE;
+        else if (!online_tile_request::hasTilePngDimensions(result.pngData, result.pngSize))
+            result.error = ONLINE_TILE_ERROR_PNG_DIMENSIONS;
     }
     if (result.error != ONLINE_TILE_ERROR_NONE) {
         heap_caps_free(result.pngData);
