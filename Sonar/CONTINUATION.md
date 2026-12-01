@@ -11,6 +11,7 @@ Shield 002 remains an uncommissioned candidate.
 - Recorded GPIO35/ADC1_CH7 as a separate unsigned temperature input candidate from echo VOUT GPIO34/ADC1_CH6. No sensor lead, bias circuit, or ADC sampling is enabled. GPIO35 is a candidate based on the official DevKitC V4 pin table, not a confirmed Lucky cable pin.
 - Corrected the README's stale 9600 baud statements: the shared Sonar data/power protocol is 115200-8N1 in source. Neither UART endpoint is physically audited.
 - The Remote map renderer, PNGdec PSRAM buffer, SD cache path and AUTO/ONLINE/OFFLINE selection compiled in the primary Remote target at code commit `a2e88197d0cec4d85db8d8362e9b262015ce479d`. The same commit passed Boat/Remote target builds, Remote host checks, inventory, package and R30H-90 dual-core bench workflows. No physical acceptance is implied.
+- Sonar host tests and the then-current five disarmed Sonar target profiles passed at the calibration-helper commit in [run #46709413922](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46709413922). After adding the gated ADC reader, host tests and all six profiles, including `devkitc_v4_temp_adc_api_compile`, passed at `e7bc0c32a8014de53012f4da068458e675b91af3` in [run #46710423182](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46710423182). No target enabled sensor access and no hardware measurement was performed.
 
 ## Software prepared and verified
 
