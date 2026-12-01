@@ -10,7 +10,9 @@
   <text x="54" y="84" fill="#8fa7bc" font-family="Arial,sans-serif" font-size="15">Isometric enclosure preview • layout proposal • dimensions and hardware fit remain unverified</text>
   <ellipse cx="547" cy="590" rx="390" ry="72" fill="#000" opacity=".45" filter="url(#shadow)"/>
   <!-- Shell depth is shown as an offset body behind the front panel. -->
-  <path d="M160 238 L706 170 L826 508 L281 579 Z L246 548 L126 210 Z" fill="url(#side)" stroke="#354b61" stroke-width="3"/>
+  <path d="M160 238 L706 170 L742 198 L196 266 Z" fill="#34485b" stroke="#354b61" stroke-width="2"/>
+  <path d="M706 170 L826 508 L862 536 L742 198 Z" fill="url(#side)" stroke="#354b61" stroke-width="3"/>
+  <path d="M826 508 L281 579 L317 607 L862 536 Z" fill="#111c29" stroke="#354b61" stroke-width="3"/>
   <path d="M160 238 L706 170 L826 508 L281 579 Z" fill="url(#face)" stroke="#73899c" stroke-width="3"/>
   <path d="M176 251 L694 187 L808 496 L293 563 Z" fill="none" stroke="#0a111a" stroke-width="13" stroke-linejoin="round"/>
   <path d="M184 259 L687 197 L797 489 L300 554 Z" fill="none" stroke="#526a80" stroke-width="2" stroke-linejoin="round"/>
@@ -39,4 +41,5 @@
   <g fill="#c9d6e0" stroke="#91a6b8" stroke-width="1.5" font-family="Arial,sans-serif" font-size="14"><path d="M788 186 L925 140 L1010 140 M705 402 L903 430 L1006 430 M284 451 L145 634 L69 634 M764 430 L924 527 L1006 527" fill="none"/><circle cx="788" cy="186" r="3" stroke="none"/><circle cx="705" cy="402" r="3" stroke="none"/><circle cx="284" cy="451" r="3" stroke="none"/><circle cx="764" cy="430" r="3" stroke="none"/><text x="930" y="133" stroke="none">Shoulder antenna exits</text><text x="910" y="423" stroke="none">Touch display</text><text x="59" y="657" stroke="none">Left 1×4 utility keys</text><text x="930" y="520" stroke="none">Right 2×4 action keys</text></g>
   <text x="52" y="712" fill="#6f879b" font-family="Arial,sans-serif" font-size="13">Concept only: 310×209 mm envelope currently exceeds a common 220 mm printer bed; screen retention, pack dimensions, RF clearance and switch fit require measured parts and CAD validation.</text>
 </svg>
+
 
