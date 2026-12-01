@@ -1,0 +1,63 @@
+Ref,Pin,Net,Endpoint_A,Endpoint_A_Pin,Endpoint_B,Endpoint_B_Pin,Voltage,Direction,Status,Notes
+J1,1,GND_LOGIC,carrier,GND,Waveshare_PORT1,verified_GND,0V,ground,DRAFT,Do not fabricate before pin-1 and revision check
+J1,2,3V3_LOGIC,Waveshare_PORT1,verified_3V3,carrier,LOGIC_3V3,3V3,power,DRAFT,Only low-current logic; not nRF PA/LNA supply
+J1,3,I2C_SDA,Waveshare_ESP32-S3,GPIO8 SDA,carrier,I2C_SDA,3V3,open-drain,DRAFT,Shared with onboard touch/CH422G/RTC
+J1,4,I2C_SCL,Waveshare_ESP32-S3,GPIO9 SCL,carrier,I2C_SCL,3V3,open-drain,DRAFT,Measure existing pull-ups before adding
+U1,1,GPA0_MENU,MCP23017_0x20,GPA0,left_key,MENU,3V3,input,DRAFT,Active-low switch to GND
+U1,2,GPA1_CAL,MCP23017_0x20,GPA1,left_key,CALIBRATION,3V3,input,DRAFT,Active-low switch to GND
+U1,3,GPA2_HOME,MCP23017_0x20,GPA2,left_key,HOME,3V3,input,DRAFT,Active-low switch to GND
+U1,4,GPA3_STOP,MCP23017_0x20,GPA3,left_key,STOP,3V3,input,DRAFT,Remote STOP request only
+U1,5,GPB0_HOPPER_L,MCP23017_0x20,GPB0,right_key,HOPPER_LEFT,3V3,input,DRAFT,Guarded release input in firmware
+U1,6,GPB1_HOPPER_R,MCP23017_0x20,GPB1,right_key,HOPPER_RIGHT,3V3,input,DRAFT,Guarded release input in firmware
+U1,7,GPB2_HOOK_L,MCP23017_0x20,GPB2,right_key,HOOK_LEFT,3V3,input,DRAFT,Guarded release input in firmware
+U1,8,GPB3_HOOK_R,MCP23017_0x20,GPB3,right_key,HOOK_RIGHT,3V3,input,DRAFT,Guarded release input in firmware
+U1,9,GPB4_LIGHTS,MCP23017_0x20,GPB4,right_key,LIGHTS,3V3,input,DRAFT,UI request only until Boat interface exists
+U1,10,GPB5_SPEED,MCP23017_0x20,GPB5,right_key,SPEED_MODE,3V3,input,DRAFT,Single mode key slow/fast
+U1,11,GPB6_BACK,MCP23017_0x20,GPB6,right_key,BACK,3V3,input,DRAFT,UI navigation only
+U1,12,GPB7_DNI,MCP23017_0x20,GPB7,reserved,NC,3V3,input,DNI,Keep unconnected
+U2,1,GPA0_NRF_CE,MCP23017_0x21,GPA0,NRF24_MODULE,CE,3V3,output,DRAFT,47k pulldown to keep radio disabled at reset
+U2,2,GPA4_OK,MCP23017_0x21,GPA4,right_key,OK,3V3,input,DRAFT,Separate active-low confirm button
+U2,3,OTHER_IO_DNI,MCP23017_0x21,all_other_bits,reserved,NC,3V3,mixed,DNI,No additional assignments
+U3,1,JOY_LX,ADS1115_0x4A,AIN0,left_joystick,X,0-3V3,analog,DRAFT,Add series/filter footprints after module impedance review
+U3,2,JOY_LY,ADS1115_0x4A,AIN1,left_joystick,Y,0-3V3,analog,DRAFT,Add series/filter footprints after module impedance review
+U3,3,JOY_RX,ADS1115_0x4A,AIN2,right_joystick,X,0-3V3,analog,DRAFT,Add series/filter footprints after module impedance review
+U3,4,JOY_RY,ADS1115_0x4A,AIN3,right_joystick,Y,0-3V3,analog,DRAFT,Add series/filter footprints after module impedance review
+J6,1,NRF_I2C_BRIDGE,SC18IS606_0x28,I2C_AND_SPI,NRF24_PA_LNA,CSN/SCK/MOSI/MISO,3V3,bridge,DRAFT,SS0 to CSN; keep RF module at antenna edge
+J6,2,NRF_CE,MCP23017_0x21,GPA0,NRF24_PA_LNA,CE,3V3,output,DRAFT,Polling mode; no Remote direct ESP GPIO
+J6,3,3V3_RF,external_regulator,3V3_RF,NRF24_PA_LNA,VCC,3V3,power,DRAFT,Independent from Waveshare 3V3 logic rail
+J6,4,GND_RF,carrier,RF_GND,NRF24_PA_LNA,GND,0V,ground,DRAFT,Short return and local 100nF plus 10-47uF
+J7,1,E22_I2C_UART_BRIDGE,SC16IS750_0x48,I2C_AND_UART,E22_MODULE,RXD/TXD,3V3_TTL,bridge,DRAFT,Clock/crystal must be verified before PCB capture
+J7,2,E22_CTRL,SC16IS750_0x48,GPIO0-3,E22_MODULE,M0/M1/AUX/NRST,3V3_TTL,mixed,DRAFT,Add reset-safe bias per exact module documentation
+J7,3,5V_E22,external_regulator,5V_E22,E22_MODULE,VCC,5V,power,DRAFT,Separate supply sized from measured RF peak
+J7,4,GND_E22,carrier,LOGIC_GND,E22_MODULE,GND,0V,ground,DRAFT,Low-voltage return
+J2,1,3V3_LOGIC,carrier,LOGIC_3V3,left_joystick,VCC,3V3,power,DRAFT,Low-current axes only
+J2,2,GND_LOGIC,carrier,GND,left_joystick,GND,0V,ground,DRAFT,Keyed 5-pin connector family
+J2,3,JOY_LX,ADS1115_0x4A,AIN0,left_joystick,X_OUT,0-3V3,analog,DRAFT,Keep within ADC rails
+J2,4,JOY_LY,ADS1115_0x4A,AIN1,left_joystick,Y_OUT,0-3V3,analog,DRAFT,Keep within ADC rails
+J2,5,JOY_L_SW,left_joystick,SW,reserved,NC,3V3,input,DNI,No software switch assignment
+J3,1,3V3_LOGIC,carrier,LOGIC_3V3,right_joystick,VCC,3V3,power,DRAFT,Low-current axes only
+J3,2,GND_LOGIC,carrier,GND,right_joystick,GND,0V,ground,DRAFT,Keyed 5-pin connector family
+J3,3,JOY_RX,ADS1115_0x4A,AIN2,right_joystick,X_OUT,0-3V3,analog,DRAFT,Keep within ADC rails
+J3,4,JOY_RY,ADS1115_0x4A,AIN3,right_joystick,Y_OUT,0-3V3,analog,DRAFT,Keep within ADC rails
+J3,5,JOY_R_SW,right_joystick,SW,reserved,NC,3V3,input,DNI,No software switch assignment
+J4,1,GND_BUTTON,carrier,GND,left_buttons,common_return,0V,ground,DRAFT,No logic supply is routed to the switch harness
+J4,2,GPA0_MENU,MCP23017_0x20,GPA0,left_button,MENU,3V3,input,DRAFT,Active low
+J4,3,GPA1_CAL,MCP23017_0x20,GPA1,left_button,CALIBRATION,3V3,input,DRAFT,Active low
+J4,4,GPA2_HOME,MCP23017_0x20,GPA2,left_button,HOME,3V3,input,DRAFT,Active low
+J4,5,GPA3_STOP,MCP23017_0x20,GPA3,left_button,STOP,3V3,input,DRAFT,Active low; software STOP request only
+J5,1,GND_BUTTON,carrier,GND,right_buttons,common_return,0V,ground,DRAFT,Active-low switch harness
+J5,2,GPB0_HOPPER_L,MCP23017_0x20,GPB0,right_button,HOPPER_LEFT,3V3,input,DRAFT,Active low
+J5,3,GPB1_HOPPER_R,MCP23017_0x20,GPB1,right_button,HOPPER_RIGHT,3V3,input,DRAFT,Active low
+J5,4,GPB2_HOOK_L,MCP23017_0x20,GPB2,right_button,HOOK_LEFT,3V3,input,DRAFT,Active low
+J5,5,GPB3_HOOK_R,MCP23017_0x20,GPB3,right_button,HOOK_RIGHT,3V3,input,DRAFT,Active low
+J5,6,GPB4_LIGHTS,MCP23017_0x20,GPB4,right_button,LIGHTS,3V3,input,DRAFT,Active low
+J5,7,GPB5_SPEED,MCP23017_0x20,GPB5,right_button,SPEED_MODE,3V3,input,DRAFT,Active low
+J5,8,GPB6_BACK,MCP23017_0x20,GPB6,right_button,BACK,3V3,input,DRAFT,Active low
+J5,9,GPA4_OK,MCP23017_0x21,GPA4,right_button,OK,3V3,input,DRAFT,Active low
+J8,1,GND_LOGIC,external_power_module,GND,carrier,GND,0V,ground,DRAFT,Power system is external
+J8,2,SYS_5V,external_power_module,SYS_5V,Waveshare_board,verified_input,5V,power,DRAFT,Only after the Waveshare input path is verified; prevent USB backfeed
+J8,3,3V3_RF,external_power_module,3V3_RF,carrier,NRF_RAIL,3V3,power,DRAFT,Independent low-noise RF rail
+J8,4,5V_E22,external_power_module,5V_E22,carrier,E22_RAIL,5V,power,DRAFT,Current and thermal test required
+J8,5,PWR_GOOD,external_power_module,PGOOD,carrier,optional_test_point,3V3,output,DNI,Do not assign MCU GPIO yet
+J9,1,BUZZER_CTRL,reserved,unassigned,carrier,DNI,none,unassigned,DNI,No GPIO is approved
+J10,1,EXPANSION,reserved,unassigned,carrier,DNI,none,unassigned,DNI,No arbitrary GPIO or rail

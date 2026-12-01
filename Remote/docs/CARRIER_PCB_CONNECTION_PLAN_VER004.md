@@ -2,6 +2,8 @@
 
 **Status:** approved modular architecture; logical connector plan, not a released PCB pinout.
 
+The newer dual-board carrier schedule and machine-readable Remote connector netlist are in [`../../docs/PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md`](../../docs/PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md) and [`../../docs/PCB_DESIGN/REMOTE_CARRIER_NETLIST_R1.csv`](../../docs/PCB_DESIGN/REMOTE_CARRIER_NETLIST_R1.csv). Use that R1 schedule for current source-aligned nets; this document remains the broader enclosure/power requirements reference.
+
 ## 1. Architecture
 
 Retain the original Flytec V080 remote enclosure and replace its electronics. Use a small central carrier/interconnect PCB with removable cables for serviceable modules:

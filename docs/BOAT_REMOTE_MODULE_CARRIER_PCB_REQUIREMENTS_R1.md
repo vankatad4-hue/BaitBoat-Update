@@ -2,6 +2,8 @@
 
 **Status:** architecture requirements only. This is not a schematic, released PCB, fabrication package, or authorization to energize actuators. The Boat motor bridge and all solenoid/release driver hardware are explicitly outside both carrier boards.
 
+**Current design draft:** the first pin-level dual-carrier schedule is now in [`PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md`](PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md), with separate Boat and Remote connector netlists. That draft follows the active firmware pin maps, supersedes older net allocations where they conflict, and remains schematic-stage until physical sign-off.
+
 ## Scope and separation
 
 Design two separate low-voltage boards:

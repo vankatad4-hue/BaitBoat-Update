@@ -1,0 +1,67 @@
+Ref,Pin,Net,Endpoint_A,Endpoint_A_Pin,Endpoint_B,Endpoint_B_Pin,Voltage,Direction,Status,Notes
+P_DEVKIT_J1,4,GNSS_TX,ESP32-S3-DevKitC-1,GPIO4,M100_PRO,RX,3V3_TTL,output,DRAFT,Header row J1 pin 4; candidate only
+P_DEVKIT_J1,5,GNSS_RX,ESP32-S3-DevKitC-1,GPIO5,M100_PRO,TX,MAX_3V3,input,DRAFT,Header row J1 pin 5; level check required
+P_DEVKIT_J1,6,E22_NRST,ESP32-S3-DevKitC-1,GPIO6,E22_BREAKOUT,NRST,3V3,output,DRAFT,Header row J1 pin 6
+P_DEVKIT_J1,7,I2C_SCL,ESP32-S3-DevKitC-1,GPIO7,all_I2C_modules,SCL,3V3,open-drain,DRAFT,Header row J1 pin 7
+P_DEVKIT_J1,8,E22_M0,ESP32-S3-DevKitC-1,GPIO15,E22_BREAKOUT,M0,3V3,output,DRAFT,Header row J1 pin 8
+P_DEVKIT_J1,9,E22_M1,ESP32-S3-DevKitC-1,GPIO16,E22_BREAKOUT,M1,3V3,output,DRAFT,Header row J1 pin 9
+P_DEVKIT_J1,10,E22_UART_TX,ESP32-S3-DevKitC-1,GPIO17,E22_BREAKOUT,RXD,3V3_TTL,output,DRAFT,Header row J1 pin 10
+P_DEVKIT_J1,11,E22_UART_RX,ESP32-S3-DevKitC-1,GPIO18,E22_BREAKOUT,TXD,MAX_3V3,input,DRAFT,Header row J1 pin 11
+P_DEVKIT_J1,12,I2C_SDA,ESP32-S3-DevKitC-1,GPIO8,all_I2C_modules,SDA,3V3,open-drain,DRAFT,Header row J1 pin 12
+P_DEVKIT_J1,15,NRF_CSN,ESP32-S3-DevKitC-1,GPIO9,NRF24_PA_LNA,CSN,3V3,output,DRAFT,Header row J1 pin 15
+P_DEVKIT_J1,16,NRF_CE,ESP32-S3-DevKitC-1,GPIO10,NRF24_PA_LNA,CE,3V3,output,DRAFT,Header row J1 pin 16
+P_DEVKIT_J1,17,NRF_MOSI,ESP32-S3-DevKitC-1,GPIO11,NRF24_PA_LNA,MOSI,3V3,output,DRAFT,Header row J1 pin 17
+P_DEVKIT_J1,18,NRF_SCK,ESP32-S3-DevKitC-1,GPIO12,NRF24_PA_LNA,SCK,3V3,output,DRAFT,Header row J1 pin 18
+P_DEVKIT_J1,19,NRF_MISO,ESP32-S3-DevKitC-1,GPIO13,NRF24_PA_LNA,MISO,3V3,input,DRAFT,Header row J1 pin 19
+P_DEVKIT_J1,20,E22_AUX,ESP32-S3-DevKitC-1,GPIO14,E22_BREAKOUT,AUX,3V3,input,DRAFT,Header row J1 pin 20
+P_DEVKIT_J1,21,5V_DEVKIT,carrier,5V_MAIN,ESP32-S3-DevKitC-1,5V,5V,power,DNI_LINK,Header row J1 pin 21; JP_PWR removed whenever USB powers the board
+P_DEVKIT_J1,22,GND_LOGIC,carrier,LOGIC_GND,ESP32-S3-DevKitC-1,GND,0V,ground,DRAFT,Header row J1 pin 22
+JP_PWR,1,5V_MAIN,J9,1,JP_PWR,pad_1,5V,power,DRAFT,Removable link input from external 5V rail
+JP_PWR,2,5V_DEVKIT,JP_PWR,pad_2,P_DEVKIT_J1,21,5V,power,DNI_LINK,Install only for external 5V operation; remove during USB power to prevent source contention
+P_DEVKIT_J3,1,GND_LOGIC,carrier,LOGIC_GND,ESP32-S3-DevKitC-1,GND,0V,ground,DRAFT,Header row J3 pin 1
+P_DEVKIT_J3,17,SONAR_UART_TX,ESP32-S3-DevKitC-1,GPIO47,SONAR_COPROCESSOR,GPIO17 RX,3V3_TTL,output,DNI_AUDIT,Header row J3 pin 17; candidate and series-link DNI
+P_DEVKIT_J3,18,SONAR_UART_RX,SONAR_COPROCESSOR,GPIO22 TX,ESP32-S3-DevKitC-1,GPIO21,MAX_3V3,input,DNI_AUDIT,Header row J3 pin 18; candidate and series-link DNI
+P_DEVKIT_J3,21,GND_LOGIC,carrier,LOGIC_GND,ESP32-S3-DevKitC-1,GND,0V,ground,DRAFT,Header row J3 pin 21
+P_DEVKIT_J3,22,GND_LOGIC,carrier,LOGIC_GND,ESP32-S3-DevKitC-1,GND,0V,ground,DRAFT,Header row J3 pin 22
+J2,1,GNSS_5V,carrier,5V_MAIN,M100_PRO,VCC,5V,power,DRAFT,Verify exact M100 PRO model and cable polarity
+J2,2,GND_SENSOR,carrier,SENSOR_GND,M100_PRO,GND,0V,ground,DRAFT,Connect at reviewed low-voltage reference
+J2,3,GNSS_TX,ESP32-S3,GPIO4 TX,M100_PRO,RX,3V3_TTL,output,DRAFT,Measure module input tolerance
+J2,4,GNSS_RX,ESP32-S3,GPIO5 RX,M100_PRO,TX,MAX_3V3,input,DRAFT,Measure module TX high with 5V supply
+J2,5,I2C_SCL,ESP32-S3,GPIO7 SCL,M100_PRO_COMPASS,SCL,3V3,open-drain,DRAFT,Only if exact module exposes compass bus
+J2,6,I2C_SDA,ESP32-S3,GPIO8 SDA,M100_PRO_COMPASS,SDA,3V3,open-drain,DRAFT,Only if exact module exposes compass bus
+J3,1,3V3_SENSOR,external_regulator,3V3_SENSOR,GY-91,VCC,3V3,power,DRAFT,Regulator remains separate
+J3,2,GND_SENSOR,carrier,SENSOR_GND,GY-91,GND,0V,ground,DRAFT,No motor return current
+J3,3,I2C_SCL,ESP32-S3,GPIO7 SCL,GY-91,SCL,3V3,open-drain,DRAFT,Check breakout pull-ups
+J3,4,I2C_SDA,ESP32-S3,GPIO8 SDA,GY-91,SDA,3V3,open-drain,DRAFT,Check breakout pull-ups
+J4,1,3V3_SENSOR,external_regulator,3V3_SENSOR,INA231_MODULE,VCC,3V3,power,DRAFT,Module address candidate 0x40
+J4,2,GND_SENSOR,carrier,SENSOR_GND,INA231_MODULE,GND,0V,ground,DRAFT,Voltage-only bus measurement module
+J4,3,I2C_SCL,ESP32-S3,GPIO7 SCL,INA231_MODULE,SCL,3V3,open-drain,DRAFT,No high-current path on carrier
+J4,4,I2C_SDA,ESP32-S3,GPIO8 SDA,INA231_MODULE,SDA,3V3,open-drain,DRAFT,No high-current path on carrier
+J5,1,3V3_SENSOR,external_regulator,3V3_SENSOR,MCP23017_MODULE,VCC,3V3,power,DRAFT,Address candidate 0x27
+J5,2,GND_SENSOR,carrier,SENSOR_GND,MCP23017_MODULE,GND,0V,ground,DRAFT,Output driver connectors omitted
+J5,3,I2C_SCL,ESP32-S3,GPIO7 SCL,MCP23017_MODULE,SCL,3V3,open-drain,DRAFT,No extra pull-up set by default
+J5,4,I2C_SDA,ESP32-S3,GPIO8 SDA,MCP23017_MODULE,SDA,3V3,open-drain,DRAFT,No extra pull-up set by default
+J6,1,3V3_RF,external_regulator,3V3_RF,NRF24_PA_LNA,VCC,3V3,power,DRAFT,Local 100nF plus 10-47uF positions
+J6,2,GND_RF,carrier,RF_GND,NRF24_PA_LNA,GND,0V,ground,DRAFT,Short radio return
+J6,3,NRF_SCK,ESP32-S3,GPIO12 SCK,NRF24_PA_LNA,SCK,3V3,output,DRAFT,Primary radio
+J6,4,NRF_MOSI,ESP32-S3,GPIO11 MOSI,NRF24_PA_LNA,MOSI,3V3,output,DRAFT,Primary radio
+J6,5,NRF_MISO,NRF24_PA_LNA,MISO,ESP32-S3,GPIO13,3V3,input,DRAFT,Primary radio
+J6,6,NRF_CSN,ESP32-S3,GPIO9 CSN,NRF24_PA_LNA,CSN,3V3,output,DRAFT,Keep inactive at reset
+J6,7,NRF_CE,ESP32-S3,GPIO10 CE,NRF24_PA_LNA,CE,3V3,output,DRAFT,Add reviewed default-low pull
+J7,1,5V_E22,external_regulator,5V_E22,E22_BREAKOUT,VCC,5V,power,DRAFT,Verify module suffix and peak current
+J7,2,GND_RF,carrier,RF_GND,E22_BREAKOUT,GND,0V,ground,DRAFT,Low-voltage ground only
+J7,3,E22_UART_TX,ESP32-S3,GPIO17 TX,E22_BREAKOUT,RXD,3V3_TTL,output,DRAFT,Do not drive from 5V logic
+J7,4,E22_UART_RX,E22_BREAKOUT,TXD,ESP32-S3,GPIO18 RX,MAX_3V3,input,DRAFT,Measure TX high
+J7,5,E22_NRST,ESP32-S3,GPIO6,E22_BREAKOUT,NRST,3V3,output,DRAFT,Active-low; exact breakout behavior check
+J7,6,E22_AUX,E22_BREAKOUT,AUX,ESP32-S3,GPIO14,3V3,input,DRAFT,Verify high level at selected VCC
+J7,7,E22_M0,ESP32-S3,GPIO15,E22_BREAKOUT,M0,3V3,output,DRAFT,Defined reset state after datasheet review
+J7,8,E22_M1,ESP32-S3,GPIO16,E22_BREAKOUT,M1,3V3,output,DRAFT,Defined reset state after datasheet review
+J8,1,GND_LOGIC,carrier,LOGIC_GND,SONAR_COPROCESSOR,GND,0V,ground,DRAFT,No board power provided
+J8,2,SONAR_UART_RX,SONAR_COPROCESSOR,GPIO22 TX,ESP32-S3,GPIO21 RX,MAX_3V3,input,DNI_AUDIT,Series 0R DNI link; candidate GPIO only
+J8,3,SONAR_UART_TX,ESP32-S3,GPIO47 TX,SONAR_COPROCESSOR,GPIO17 RX,3V3_TTL,output,DNI_AUDIT,Optional reverse path; series 0R DNI link
+J9,1,5V_MAIN,external_regulator,5V_MAIN,carrier,DEVKIT_5V_AND_GNSS,5V,power,DRAFT,Current and fuse from measured loads
+J9,2,GND_LOGIC,external_regulator,POWER_GND,carrier,LOGIC_GND,0V,ground,DRAFT,Grounding topology review required
+J10,1,3V3_RF,external_regulator,3V3_RF,carrier,RF_RAIL,3V3,power,DRAFT,No onboard regulator in this revision
+J10,2,GND_RF,external_regulator,RF_GND,carrier,RF_RAIL_RETURN,0V,ground,DRAFT,Keep RF return short
+J11,1,3V3_SENSOR,external_regulator,3V3_SENSOR,carrier,SENSOR_RAIL,3V3,power,DRAFT,No onboard regulator in this revision
+J11,2,GND_SENSOR,external_regulator,SENSOR_GND,carrier,SENSOR_RAIL_RETURN,0V,ground,DRAFT,Quiet sensor return

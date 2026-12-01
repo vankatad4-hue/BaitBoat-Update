@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="760" viewBox="0 0 1100 760">
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#263d55"/><stop offset="1" stop-color="#101b2a"/></linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#162536"/><stop offset="1" stop-color="#080e17"/></linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#102c3b"/><stop offset="1" stop-color="#07151f"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="150%" height="160%"><feGaussianBlur stdDeviation="15"/></filter>
+  </defs>
+  <rect width="1100" height="760" rx="24" fill="#07111b"/>
+  <text x="52" y="55" fill="#f2f7fc" font-family="Arial,sans-serif" font-size="25" font-weight="700">FLYTEC REMOTE • CARRIER CONCEPT R1</text>
+  <text x="54" y="84" fill="#8fa7bc" font-family="Arial,sans-serif" font-size="15">Isometric controller preview • source-aligned controls • PCB and enclosure fit remain unverified</text>
+  <ellipse cx="547" cy="590" rx="390" ry="72" fill="#000" opacity=".45" filter="url(#shadow)"/>
+  <!-- Shell depth is shown as an offset body behind the front panel. -->
+  <path d="M160 238 L706 170 L742 198 L196 266 Z" fill="#34485b" stroke="#354b61" stroke-width="2"/>
+  <path d="M706 170 L826 508 L862 536 L742 198 Z" fill="url(#side)" stroke="#354b61" stroke-width="3"/>
+  <path d="M826 508 L281 579 L317 607 L862 536 Z" fill="#111c29" stroke="#354b61" stroke-width="3"/>
+  <path d="M160 238 L706 170 L826 508 L281 579 Z" fill="url(#face)" stroke="#73899c" stroke-width="3"/>
+  <path d="M176 251 L694 187 L808 496 L293 563 Z" fill="none" stroke="#0a111a" stroke-width="13" stroke-linejoin="round"/>
+  <path d="M184 259 L687 197 L797 489 L300 554 Z" fill="none" stroke="#526a80" stroke-width="2" stroke-linejoin="round"/>
+  <g transform="matrix(1.53,-0.19,0.40,1.53,160,238)" font-family="Arial,sans-serif">
+    <g fill="#101821" stroke="#879bac" stroke-width="1.7"><circle cx="46" cy="38" r="22"/><circle cx="294" cy="38" r="22"/><circle cx="46" cy="38" r="13" fill="#364b5e"/><circle cx="294" cy="38" r="13" fill="#364b5e"/></g>
+    <g stroke="#c6d3de" stroke-width="3" stroke-linecap="round"><path d="M46 35 L51 25"/><path d="M294 35 L289 25"/></g>
+    <g fill="#0a131d" stroke="#768a9a" stroke-width="1.3">
+      <circle cx="165" cy="23" r="11"/><circle cx="31" cy="84" r="12"/>
+      <rect x="27" y="101" width="8" height="27" rx="4"/><rect x="27" y="133" width="8" height="27" rx="4"/><rect x="27" y="165" width="8" height="27" rx="4"/>
+      <rect x="265" y="81" width="8" height="25" rx="4"/><rect x="298" y="81" width="8" height="25" rx="4"/><rect x="265" y="112" width="8" height="25" rx="4"/><rect x="298" y="112" width="8" height="25" rx="4"/><rect x="265" y="143" width="8" height="25" rx="4"/><rect x="298" y="143" width="8" height="25" rx="4"/><rect x="265" y="174" width="8" height="25" rx="4"/><rect x="298" y="174" width="8" height="25" rx="4"/>
+    </g>
+    <rect x="78" y="57" width="162" height="101" rx="8" fill="#070c12" stroke="#8ea2b4" stroke-width="2.5"/><rect x="84" y="63" width="150" height="89" rx="4" fill="url(#screen)"/>
+    <path d="M88 70 Q112 58 133 72 T178 67 T230 72 V147 H88 Z" fill="#143449"/><path d="M89 123 C111 117 118 105 137 111 S169 130 187 115 S212 102 232 109" fill="none" stroke="#47c9ee" stroke-width="2"/><path d="M93 134 L119 121 L136 125 L158 105 L181 112 L205 91 L229 96" fill="none" stroke="#ffcf5c" stroke-width="2"/>
+    <path d="M91 141 C105 137 114 142 124 136 M92 145 C107 143 115 148 127 141" fill="none" stroke="#79e467" stroke-width="2"/><path d="M169 67 V148" stroke="#6a8796" stroke-width="1"/><path d="M178 138 Q188 125 198 139 T218 137 M178 145 Q188 132 198 146 T218 144" fill="none" stroke="#7bea6c" stroke-width="2"/>
+    <g fill="#dce7ef" font-size="5.5" font-weight="700"><text x="91" y="69">MAP</text><text x="178" y="69">SONAR</text><text x="91" y="151">GPS • LINK • DEPTH</text><text x="25" y="97" font-size="5">MENU</text><text x="25" y="115" font-size="4.7">CAL</text><text x="25" y="147" font-size="4.7">HOME</text><text x="25" y="179" font-size="4.2" fill="#ff7b78">STOP</text><text x="258" y="96" font-size="4.5">HOP L</text><text x="291" y="96" font-size="4.5">HOP R</text><text x="258" y="127" font-size="4.1">HOOK L</text><text x="291" y="127" font-size="4.1">HOOK R</text><text x="258" y="158" font-size="4.2">LIGHT</text><text x="291" y="158" font-size="4.2">SPEED</text><text x="258" y="189" font-size="4.7">OK</text><text x="291" y="189" font-size="4.7">BACK</text></g>
+    <text x="157" y="26" fill="#dce7ef" font-size="4.4" text-anchor="middle">POWER</text>
+  </g>
+  <!-- Antenna connector candidates are placed at the shoulders, clear of the stick envelopes. -->
+  <circle cx="737" cy="204" r="14" fill="#101821" stroke="#cf9b56" stroke-width="3"/><circle cx="183" cy="234" r="14" fill="#101821" stroke="#cf9b56" stroke-width="3"/>
+  <path d="M733 188 L749 129 M179 218 L165 160" stroke="#0b121b" stroke-width="9" stroke-linecap="round"/>
+  <rect x="462" y="535" width="58" height="14" rx="6" transform="rotate(-7 462 535)" fill="#070b11" stroke="#8596a7" stroke-width="2"/>
+  <text x="490" y="581" fill="#9fb3c4" font-family="Arial,sans-serif" font-size="14" text-anchor="middle">USB-C access</text>
+  <!-- The bay represents the user's one-piece pack preference, not a measured pack. -->
+  <path d="M290 568 L825 497 M360 563 L744 513 L769 573 L386 624 Z" fill="#111d29" stroke="#53687b" stroke-width="2"/><path d="M378 570 L730 524 L749 563 L397 609 Z" fill="#1c2a38" stroke="#617588" stroke-width="1.5"/>
+  <text x="560" y="584" fill="#bdcbd5" font-family="Arial,sans-serif" font-size="12" font-weight="700" text-anchor="middle" transform="rotate(-7 560 584)">ONE-PIECE 1S4P PACK BAY</text>
+  <g fill="#c9d6e0" stroke="#91a6b8" stroke-width="1.5" font-family="Arial,sans-serif" font-size="14"><path d="M788 186 L925 140 L1010 140 M705 402 L903 430 L1006 430 M284 451 L145 634 L69 634 M764 430 L924 527 L1006 527" fill="none"/><circle cx="788" cy="186" r="3" stroke="none"/><circle cx="705" cy="402" r="3" stroke="none"/><circle cx="284" cy="451" r="3" stroke="none"/><circle cx="764" cy="430" r="3" stroke="none"/><text x="930" y="133" stroke="none">Shoulder antenna exits</text><text x="910" y="423" stroke="none">Touch display</text><text x="59" y="657" stroke="none">Left 1×4 utility keys</text><text x="930" y="520" stroke="none">Right 2×4 action keys</text></g>
+  <text x="52" y="712" fill="#6f879b" font-family="Arial,sans-serif" font-size="13">Concept only: approx. 310×209 mm visual envelope; verify printer-bed strategy, screen retention, pack dimensions, RF clearance, carrier outline and switch fit in measured CAD. Carrier architecture: see REMOTE_CARRIER_CONCEPT_R1.svg.</text>
+</svg>

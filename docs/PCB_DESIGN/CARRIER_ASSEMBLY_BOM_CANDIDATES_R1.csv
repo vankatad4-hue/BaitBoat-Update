@@ -1,0 +1,25 @@
+Assembly,Ref,Qty,Item,Candidate / description,Status,Price EUR,Selection / verification notes
+Boat,P1/P2,2,DevKitC-1 22-pin mating socket rows,2x22 female socket headers,TO_SELECT,TBD,Exact pitch and row spacing must be measured from the purchased ESP32-S3-DevKitC-1 N32R16V
+Boat,J2-J8,7,Low-voltage module connectors,Keyed locking connector families sized to netlist,TO_SELECT,TBD,Choose exact family and mating housing after harness and enclosure review
+Boat,J9-J11,3,Regulated rail input connectors,Keyed locking connector family sized to rail current,TO_SELECT,TBD,External modules only; fuse and current rating follow measured load
+Boat,JP_PWR,1,Removable DevKit 5V isolation link,Shunt or removable 0R link,DRAFT,TBD,Must be removed while USB powers the DevKit; prevent backfeed
+Boat,R_DNI,2,Sonar UART series-link footprints,0R DNI positions,DRAFT,TBD,Unstuffed until GPIO21/GPIO47 and voltage audit is signed
+Boat,TP,8+,Test points,Loop or compact test-point footprint,TO_SELECT,TBD,At minimum GND, 5V_MAIN, 3V3_RF, 3V3_SENSOR, I2C SDA/SCL, and both unsigned sonar UART paths
+Boat,PCB,1,Carrier PCB,Four-layer FR-4 concept with two 22-pin sockets,CONCEPT,TBD,Board outline, hole pattern, stackup and copper width remain unmeasured
+Remote,J1,1,Host harness connector,Keyed 4-pin low-voltage connector,TO_SELECT,TBD,Power/I2C direction and PORT1 physical pin mapping must be verified
+Remote,U1,1,MCP23017 module,Address 0x20 button inputs,CANDIDATE,TBD,Must match current firmware driver and reset pull-up behavior
+Remote,U2,1,MCP23017 module,Address 0x21 OK input and nRF CE output,CANDIDATE,TBD,CE default-low pulldown; verify module address strapping
+Remote,U3,1,ADS1115 module,Address 0x4A joystick axes,CANDIDATE,TBD,Confirm ADC range, address strap and firmware driver
+Remote,J2/J3,2,Joystick harness connectors,Keyed 5-pin connector family,TO_SELECT,TBD,One connector per two-axis joystick; switches are DNI
+Remote,J4,1,Left utility button harness connector,Keyed 5-pin connector family,TO_SELECT,TBD,GND plus Menu, Calibration, Home and STOP request
+Remote,J5,1,Right action button harness connector,Keyed 9-pin connector family,TO_SELECT,TBD,GND plus seven U1 keys and separate U2 OK
+Remote,J6,1,SC18IS606 bridge module connection,Selected EVB/module socket or connector,TO_SELECT,TBD,Do not replace with bare-IC layout until clock, reset and footprints are confirmed
+Remote,J7,1,SC16IS750 bridge module connection,Selected UART bridge module socket,TO_SELECT,TBD,Confirm oscillator/clock, address, voltage and E22 pin levels
+Remote,J8,1,External power-module connector,Keyed 5-pin rail connector,TO_SELECT,TBD,SYS_5V, 3V3_RF, 5V_E22, GND and optional PGOOD; no raw pack input
+Remote,J9,1,Optional buzzer footprint,Unpopulated connector/pads,DNI,TBD,No approved Remote GPIO; do not connect in R1
+Remote,J10,1,Optional expansion footprint,Unpopulated connector/pads,DNI,TBD,No arbitrary GPIO or rail; reserved
+Remote,R_CE,1,47k CE pulldown,Resistor footprint,CONCEPT,TBD,Populate only after bridge/MCP reset behavior is verified
+Remote,C_RF,2,Local nRF decoupling footprints,100nF plus 10-47uF capacitor footprints,CONCEPT,TBD,Place adjacent to PA/LNA module power pins; choose voltage/rating after exact module review
+Remote,TP,8+,Test points,Loop or compact test-point footprint,TO_SELECT,TBD,At minimum GND, system rails, I2C, host power and bridge resets
+Remote,PCB,1,Remote carrier PCB,Four-layer FR-4 removable module carrier,CONCEPT,TBD,Outline, holes, antenna zones, connector reach and 1S4P bay clearance remain unmeasured
+Remote,POWER,1,External protected-pack/charger/regulator assembly,Separate power module for one-piece 1S4P pack,OUT_OF_SCOPE,TBD,Exact pack, protection, charger and regulator are not part of this carrier PCB

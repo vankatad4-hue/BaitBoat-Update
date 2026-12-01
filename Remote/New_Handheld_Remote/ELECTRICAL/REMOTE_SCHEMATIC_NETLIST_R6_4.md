@@ -5,6 +5,8 @@
 **Derived from:** Remote ver009 archive, R4 capture/netlist sheets, R5 pin/button assignments and current R6.3 enclosure concept.  
 **Status:** logical netlist reconciliation only. Not a KiCad schematic, not ERC/DRC checked, not fabrication-ready.
 
+**Supersession note:** this R6.4 draft retains historical direct-nRF and 16-key allocations that conflict with the current firmware map. The current carrier signal plan is [`../../../docs/PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md`](../../../docs/PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md), which uses the I²C radio bridges, 12-key 1×4 + 2×4 layout, and current `remote_pin_assignments.h`. Do not manufacture from the older net tables below.
+
 ## 1. Controller / shared buses
 
 | Net | Source | Destination | Electrical | Status |
