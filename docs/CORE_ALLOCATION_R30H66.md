@@ -4,6 +4,14 @@
 
 # R30H-66 — ESP32-S3 core ownership and migration acceptance
 
+## Current status snapshot — 2026-12-01
+
+- Boat now has a compile-only asynchronous endpoint and pinned physical radio task path. The endpoint target builds, but `BOAT_R30H121_PHYSICAL_OWNER` remains statically locked to `0`; the default firmware keeps the legacy application owner and does not launch the physical worker.
+- Remote has worker-side handshake/control/runtime components and regressions, but production `boatRadio_begin()` still claims the legacy owner. No production worker task is launched; the worker-side command path remains STOP-only behind the dormant owner seam.
+- Both Arduino application loops still own their established sensor/UI work. Boat's sensor and sonar UART polling remain in the application loop; Remote's LVGL, touch, SD/map rendering and radio API polling remain on the existing UI/application path. The core-0 probe is disabled by default and is diagnostic only.
+- Exact-commit Boat/Remote firmware compilation and an R30H-90 bench-target compile passed in [Actions run #46706565438](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46706565438). This confirms compile coverage only; it is not evidence that a worker ran on a board or that RF, STOP latency, watchdog, stack or heap behavior passed.
+- Production migration is still gated on inspected boards/radios, the cold-start RF isolation capture, separate airtime/RF-tail measurements and independent evidence review. Keep both production endpoints on the legacy owner until those inputs and the staged target acceptance exist.
+
 ## Current verified source behavior
 Both Boat and Remote use Arduino `setup()/loop()` as their single application execution path. `core0_probe.h` contains an opt-in, self-terminating task pinned to Core 0; `FLYTEC_ENABLE_CORE0_PROBE` defaults to **0**. Neither endpoint currently has a live RF worker task pinned to Core 0. `xPortGetCoreID()` diagnostics report the **actual** Arduino loop core when run on the device. The host build does not prove the runtime core number.
 
