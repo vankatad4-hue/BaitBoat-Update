@@ -1085,3 +1085,9 @@ Remaining: bind this seam to the authenticated mock app with matching primary re
 - Renamed the former “fish arches/icons” preference to “echo pings (no azimuth).” Amplitude peaks do not identify fish or bearing. Depth alerts are visual only; buzzer output remains compile-gated off.
 - Range, gain, sensitivity, noise filter, and ping-rate choices are still stored locally and are not sent to the Sonar ESP32. Boat-to-sonar settings transport and a commissioned sonar driver remain absent. Boat telemetry and actuator safety behavior are unchanged.
 - Development source only. No PlatformIO/compiler build, host test, hardware test, or release-version change is claimed.
+
+### Bounded OSM tile transport groundwork — 2026-12-01
+
+- Added `source/online_tile_client.{h,cpp}` for a single background HTTPS tile request. It uses the project User-Agent and built-in CA bundle, disables redirects, supports optional conditional validators, requires an explicit positive Content-Length, limits the response to 256 KiB, checks `image/png` and the PNG signature, and returns bounded cache headers with the body in PSRAM. One result must be released before another request can be queued.
+- The worker does not call LVGL or access SD. It is not started or called by the application, and is not connected to the map renderer. Persistent SD-cache ownership/serialization, handling cache directives and 304 responses, PNG decoding and visible online attribution remain outstanding. ONLINE map mode remains disabled.
+- No build, host test, live network request, physical test, or release-version change is claimed. See `docs/MAP_CONTINUATION_CHECKPOINT_VER001.md` for the continuation point and integration order.
