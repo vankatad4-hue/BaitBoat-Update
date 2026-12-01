@@ -2,7 +2,7 @@
 
 **Snapshot:** 2026-11-30 | **Development branch:** `platformio-unified-r30h20` | **Currency:** EUR gross planning values unless noted. Official firmware versions remain Boat VER014 / Remote VER028.
 
-**Carrier PCB design update:** Boat, Remote, and Sonar interface assemblies are documented as candidates in [`PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv`](PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv). Exact connector/PCB selections and prices remain TBD, so they are excluded from the priced subtotal above. The Open Echo TUSS4470 Shield 002 remains a separate optional sonar board, not the ESP32 adapter PCB.
+**Carrier PCB design update:** Boat, Remote, and integrated Sonar assemblies are documented as candidates in [`PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv`](PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv). Exact connector/PCB selections and prices remain TBD, so they are excluded from the priced subtotal above. The separately priced Open Echo shield line below is retained only as a historical vendor quote; it is not in the current design.
 
 ## Summary
 
@@ -14,6 +14,8 @@
 | Full register | 59 | Includes optional, owned, TBD and out-of-scope rows | Base remains **€736.18** |
 
 The sonar option estimate combines the Open Echo TUSS4470 shield (€71.19 estimated from US$78) and wired Lucky 718LIC D+T transducer (€32.85 estimated from US$35.99). Elecrow listed the shield as out of stock; the Lucky official store listed the transducer as backordered. The USD conversions use the latest available ECB reference rate checked for this snapshot, 1 EUR = 1.0957 USD on 2026-11-27. Shipping, import charges and final Bulgarian VAT treatment are not included. Do not treat €104.04 as an available checkout price.
+
+**Hardware selection update (2026-12-01):** the Open Echo board option O05 is superseded and should not be purchased for the current design. The current proposal is a custom integrated ESP32/TUSS4470 shield based on TI reference circuitry; its PCB, assembly, and parts remain unpriced/TBD. The 2026-11-30 O05 amount above is retained only as a historical quote, not the current sonar hardware budget.
 
 The sonar ESP32 DevKitC V4 with 4 MB flash is already owned by the user, so it adds **€0 new purchase cost**. A current replacement listing is not needed for this build. The existing €736.18 base subtotal and its previous assumptions were not re-quoted in this focused sonar price refresh; use the older register’s dated vendor entries as historical planning figures, not fresh quotes.
 

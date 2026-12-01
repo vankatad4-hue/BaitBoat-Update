@@ -1,7 +1,7 @@
 # Sonar coprocessor
 
 Standalone PlatformIO target for the owner's 4 MB ESP32-DevKitC V4, intended
-to host an Open Echo TUSS4470 Shield 002. The current target is only a
+to host the custom integrated Flytec ESP32/TUSS4470 sonar shield. The current target is only a
 compile-time scaffold. It starts disarmed, does not configure sensor GPIO,
 does not enable the Boat UART, and does not report a depth value.
 
@@ -29,11 +29,7 @@ The pin constants are not yet an instruction to wire the shield.
 The current implementation state and next software/hardware gates are tracked
 in [`CONTINUATION.md`](CONTINUATION.md).
 
-The planned physical interface is a custom [ESP32 carrier/adapter for Open Echo
-Shield 002](../docs/PCB_DESIGN/SONAR_ADAPTER_SHIELD_DESIGN_R1.md), not a direct
-UNO-shield stack. The [combined Boat/Remote/Sonar shield preview](../docs/PCB_DESIGN/BOAT_REMOTE_CARRIER_SHIELDS_PREVIEW_R2.svg)
-shows the dedicated Sonar carrier and the separate Open Echo board. Both are
-conceptual until the exact board and shield revisions are inspected.
+The current hardware proposal is one [integrated custom TUSS4470 shield](../docs/PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md), based on the TI reference design. It replaces the separately proposed Open Echo board. The [combined Boat/Remote/Sonar shield preview](../docs/PCB_DESIGN/BOAT_REMOTE_SONAR_SHIELDS_PREVIEW_R3.svg) shows the DevKitC and TUSS4470 circuitry on one PCB. This remains conceptual until the exact board, transducer and electrical interfaces are verified.
 
 ### Provisional DevKitC V4 allocation
 
@@ -64,9 +60,9 @@ is listed by its manufacturer as a 200 kHz, 45-degree, fish-finder-only
 transducer. The public product information does not specify a temperature
 element's wires, resistance curve, interface, or data protocol. Therefore the
 TUSS profile and water-temperature input remain disabled until the actual
-transducer documentation and wiring are available. The [Open Echo Shield 002
-guide](https://github.com/Neumi/open_echo/blob/main/TUSS4470_shield_002/README.md)
-also requires matching the capacitor jumpers to the selected transducer.
+transducer documentation and wiring are available. Select the TUSS4470 receive
+and filter network from the TI reference design after the probe's impedance and
+resonance are confirmed.
 
 `src/dbt_sentence.h` contains a side-effect-free integer formatter for valid
 depths in Boat's accepted range. `src/esp32_dbt_uart_transmitter.*` is a

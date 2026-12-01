@@ -1,4 +1,6 @@
-# Sonar integration plan — preferred candidate and software input path
+# Sonar integration plan — historical decision and software input notes
+
+**Hardware decision update (2026-12-01):** the separate Open Echo board and direct-wire option below are not the current hardware proposal. Use the [integrated Flytec ESP32/TUSS4470 shield design](../../docs/PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md) and [candidate netlist](../../docs/PCB_DESIGN/SONAR_SHIELD_NETLIST_R1.csv). The firmware/parser notes remain historical software integration context; hardware activation is still gated on electrical validation.
 
 **Owner constraint:** candidate selection is not purchase, wiring, or electrical approval. Software-only NMEA DBT parsing, compact depth telemetry, and Remote depth display integration are authorized; no GPIO assignment, transducer power, hardware activation, or full echo transport is approved.
 

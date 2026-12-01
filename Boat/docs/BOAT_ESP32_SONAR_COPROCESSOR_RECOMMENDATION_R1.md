@@ -1,7 +1,9 @@
-# ESP32 sonar coprocessor recommendation R1
+# ESP32 sonar coprocessor recommendation R1 — historical
 
 **Branch:** `platformio-unified-r30h20`
 **Status:** superseded for board selection by [R2](BOAT_ESP32_SONAR_COPROCESSOR_RECOMMENDATION_R2.md). The owner identified an existing ESP32-DevKitC V4 with 4 MB flash and 40-pin headers, so the N8R8 purchase proposal below is retained only as research history. No sensor driver or pin map was enabled by this document.
+
+**Hardware decision update (2026-12-01):** R2's separate Open Echo Shield 002 concept is also superseded. Current hardware is the owner's 4 MB, 40-pin classic ESP32 DevKitC V4 on the [integrated custom TUSS4470 shield](../../docs/PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md). Do not order the former board recommendation for the current design.
 
 ## Recommendation
 

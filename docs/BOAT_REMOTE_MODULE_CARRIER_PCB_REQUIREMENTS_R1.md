@@ -2,7 +2,7 @@
 
 **Status:** architecture requirements only. This is not a schematic, released PCB, fabrication package, or authorization to energize actuators. The Boat motor bridge and all solenoid/release driver hardware are explicitly outside both carrier boards.
 
-**Current design draft:** the pin-level carrier schedules are in [`PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md`](PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md), with separate Boat, Remote, and Sonar interface netlists. The [three-board preview](PCB_DESIGN/BOAT_REMOTE_CARRIER_SHIELDS_PREVIEW_R2.svg) also shows the separate Open Echo Shield 002 connected to the Sonar ESP32 carrier. These are schematic-stage concepts until physical sign-off.
+**Current design draft:** the pin-level carrier schedules are in [`PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md`](PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md). The [current three-board preview](PCB_DESIGN/BOAT_REMOTE_SONAR_SHIELDS_PREVIEW_R3.svg) shows the integrated ESP32/TUSS4470 Sonar shield; the separate Open Echo board has been dropped. The designs remain schematic-stage until physical sign-off.
 
 ## Scope and separation
 
@@ -10,7 +10,7 @@ Design three separate low-voltage carrier/interface boards:
 
 1. **Boat module carrier:** mates to the selected ESP32-S3 DevKitC-1 and provides keyed interfaces for the reviewed sensor, GNSS, radio, expander and coprocessor modules.
 2. **Remote module carrier:** connects to the Waveshare ESP32-S3-Touch-LCD-4.3 Standard board through documented board resources and provides keyed interfaces for its radio bridges, joystick ADC, button expanders and power distribution.
-3. **Sonar ESP32 adapter:** hosts the user's 4 MB, 40-pin classic ESP32 DevKitC V4 and connects it to the separate UNO-form-factor Open Echo TUSS4470 Shield 002 through a reviewed signal harness. The adapter does not replace the TUSS4470 shield and must not carry its transducer-driver supply.
+3. **Integrated Sonar shield:** hosts the user's 4 MB, 40-pin classic ESP32 DevKitC V4 alongside the custom TUSS4470 AFE/driver, receive conditioning, transducer interface, temperature-input footprints, and Boat UART. It replaces the Open Echo shield in the current design; use the TI TUSS4470 reference design as the circuit baseline.
 
 None of these carriers carries motor current, solenoid current, a motor bridge, or a release/solenoid driver. The Boat and Remote carriers may expose only the existing low-voltage logical request and status signals required by firmware. Any actuator power stage and its independent safety cutoff remain a separately engineered assembly.
 
@@ -60,8 +60,8 @@ None of these carriers carries motor current, solenoid current, a motor bridge, 
 - [Boat firmware GPIO audit R31](../Boat/docs/BOAT_R31_ACTUAL_FIRMWARE_GPIO_AUDIT.md)
 - [Remote pin assignments](../Remote/source/remote_pin_assignments.h)
 - [Remote carrier connection plan](../Remote/docs/CARRIER_PCB_CONNECTION_PLAN_VER004.md)
-- [Sonar ESP32 adapter / Open Echo shield plan](PCB_DESIGN/SONAR_ADAPTER_SHIELD_DESIGN_R1.md)
-- [Combined Boat, Remote and Sonar shield preview](PCB_DESIGN/BOAT_REMOTE_CARRIER_SHIELDS_PREVIEW_R2.svg)
+- [Integrated Flytec Sonar shield design](PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md)
+- [Combined Boat, Remote and integrated Sonar shield preview](PCB_DESIGN/BOAT_REMOTE_SONAR_SHIELDS_PREVIEW_R3.svg)
 - [Combined signal schematic](./BOAT_REMOTE_CONNECTION_SCHEMATIC_R30H.md)
 - [Remote preliminary power architecture](../Remote/New_Handheld_Remote/ELECTRICAL/REMOTE_POWER_ARCHITECTURE_PRELIM_R6_3.md)
 

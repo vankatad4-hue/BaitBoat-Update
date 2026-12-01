@@ -1,20 +1,20 @@
 # Flytec Boat, Remote and Sonar Carrier Shields — Design R1
 
-**Status:** schematic-stage design draft. Boat, Remote, and Sonar use separate low-voltage carrier/interface PCBs; none is fabrication-ready. Motor bridges, solenoid/release drivers, and their load connectors are excluded; reviewed low-voltage supply connectors remain in scope. Firmware GPIO and module interfaces remain subject to the project’s physical sign-off gates.
+**Status:** schematic-stage design draft. Boat, Remote, and Sonar use separate carrier/interface PCBs; none is fabrication-ready. Boat and Remote carry low-voltage interfaces only. The Sonar board includes the TUSS4470 driver IC, but no external power stage or selected transducer-drive supply is released. Motor bridges, solenoid/release drivers, and their load connectors are excluded. Firmware GPIO and module interfaces remain subject to the project’s physical sign-off gates.
 
 ## Design intent
 
-The Boat board is a plug-under carrier for the selected ESP32-S3-DevKitC-1 N32R16V, with removable connectors for the GNSS, sensor bus, primary radio, backup radio, and sonar coprocessor UART. The Remote board is a removable module carrier for the Waveshare ESP32-S3-Touch-LCD-4.3 Standard; it connects through a short four-wire I²C/power harness until the exact PORT1 revision and orientation are physically confirmed. The Sonar adapter hosts the user's 4 MB, 40-pin classic ESP32 DevKitC V4 and connects by a signal harness to the separate Open Echo TUSS4470 Shield 002; it does not duplicate that shield's sonar circuit.
+The Boat board is a plug-under carrier for the selected ESP32-S3-DevKitC-1 N32R16V, with removable connectors for the GNSS, sensor bus, primary radio, backup radio, and sonar coprocessor UART. The Remote board is a removable module carrier for the Waveshare ESP32-S3-Touch-LCD-4.3 Standard; it connects through a short four-wire I²C/power harness until the exact PORT1 revision and orientation are physically confirmed. The integrated Sonar shield hosts the user's 4 MB, 40-pin classic ESP32 DevKitC V4 and the custom TUSS4470 AFE/driver circuit on one PCB.
 
-These carriers distribute low-voltage rails and signals. They do not contain a charger, battery-protection circuit, motor bridge, solenoid driver, or sonar transducer-power stage. Power-converter modules remain separate so their current and thermal requirements can be measured before they are frozen into PCB copper.
+The Boat and Remote carriers distribute low-voltage rails and signals. No board contains a charger, battery-protection circuit, motor bridge, solenoid driver, or external sonar power stage. The Sonar board keeps the TUSS4470 transducer pulse loop local to that PCB; its supply source and ratings remain TBD. Power-converter modules remain separate until their current and thermal requirements are measured.
 
 ## Visual previews
 
-- [Boat, Remote and Sonar carrier shield preview R2](BOAT_REMOTE_CARRIER_SHIELDS_PREVIEW_R2.svg) shows illustrative module/connector placement and the Sonar ESP32 interface carrier beside the separate Open Echo shield.
+- [Boat, Remote and integrated Sonar shield preview R3](BOAT_REMOTE_SONAR_SHIELDS_PREVIEW_R3.svg) shows illustrative module/connector placement and the custom ESP32/TUSS4470 board.
 - [Remote isometric controller concept R2](../../Remote/New_Handheld_Remote/CONCEPT/REMOTE_ISOMETRIC_CARRIER_CONCEPT_R2.svg) places the dual joysticks at the top, display in the middle, and the 1×4 / 2×4 button banks below their respective sticks.
 - [Remote front and internal architecture R2](../../Remote/New_Handheld_Remote/CONCEPT/REMOTE_CARRIER_CONCEPT_R2.svg) shows the revised hand-control placement and the one-piece battery / carrier arrangement.
 - [Carrier assembly BOM candidates](CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv) lists candidate parts and unresolved selections; prices are intentionally TBD pending exact part numbers and sourcing.
-- [Sonar ESP32 adapter design](SONAR_ADAPTER_SHIELD_DESIGN_R1.md) and [candidate signal netlist](SONAR_ADAPTER_NETLIST_R1.csv) define the Sonar carrier interface.
+- [Integrated Flytec Sonar shield design](FLYTEC_SONAR_SHIELD_DESIGN_R1.md) and [candidate netlist](SONAR_SHIELD_NETLIST_R1.csv) define the custom TUSS4470 board.
 - These drawings are presentation concepts; they do not define board dimensions, component footprints, mounting points, antenna clearance, or 3D-print-ready geometry.
 
 ```mermaid
@@ -37,11 +37,11 @@ flowchart LR
     RCPU ---|4-wire I²C harness| RA
     RCPU ---|4-wire I²C harness| RR
   end
-  subgraph SONAR[Sonar interface carrier — classic ESP32 DevKitC V4]
+  subgraph SONAR[Integrated Sonar shield — classic ESP32 DevKitC V4]
     SCPU[ESP32 DevKitC V4 4 MB]
-    SA[Open Echo TUSS4470 shield]
+    SA[Custom onboard TUSS4470 AFE / driver]
     ST[ADC conditioning: DNI]
-    SCPU ---|candidate SPI / GPIO harness| SA
+    SCPU ---|candidate SPI / GPIO traces| SA
     SCPU ---|VOUT / temp ADC, DNI| ST
   end
   BR <-. primary / backup radio .-> RR
@@ -61,7 +61,7 @@ flowchart LR
 | J5 | MCP23017 module | 3V3_SENSOR, GND, SCL/GPIO7, SDA/GPIO8 | Address 0x27 candidate. Carrier exposes only the low-voltage module connector; no MDD20A/EKM014 connector is fitted. |
 | J6 | nRF24L01+ PA/LNA | 3V3_RF, GND_RF, SCK/GPIO12, MOSI/GPIO11, MISO/GPIO13, CSN/GPIO9, CE/GPIO10 | IRQ is not connected; current driver polls. Dedicated regulated RF supply and local module decoupling. Antenna and module keep-out at board edge. |
 | J7 | E22-900T22S | 5V_E22, GND, UART_TX/GPIO17→RXD, UART_RX/GPIO18←TXD, NRST/GPIO6, AUX/GPIO14, M0/GPIO15, M1/GPIO16 | Check exact suffix, pad mapping, VCC and 3.3 V logic levels. Use a breakout/module carrier, not an unverified bare-module footprint. |
-| J8 | Sonar coprocessor UART | GND, SONAR_TX→Boat RX/GPIO21, SONAR_RX←Boat TX/GPIO47 | Both candidate pins remain unsigned. Add 0 Ω DNI links in series with each signal so either direction stays physically open until signed. Do not power the Sonar ESP32 or TUSS shield from this connector. |
+| J8 | Sonar coprocessor UART | GND, SONAR_TX→Boat RX/GPIO21, SONAR_RX←Boat TX/GPIO47 | Both candidate pins remain unsigned. Add 0 Ω DNI links in series with each signal so either direction stays physically open until signed. Do not power the Sonar ESP32 or TUSS driver from this connector. |
 | J9–J11 | Regulated rail inputs | 5V_MAIN, 3V3_RF, 3V3_SENSOR, each with adjacent GND and test point | Rails enter from separately selected regulator modules; no regulator outputs are paralleled and no high-current motor/release load rail enters the PCB. Fuse/current rating follows measured module loads. J9→DevKit 5V uses a removable link; remove it whenever USB is powering the DevKit. |
 
 ### Boat physical layout
@@ -69,7 +69,7 @@ flowchart LR
 - DevKitC-1 headers sit centrally; maintain clearance for both USB connectors, buttons, module antenna and module-can keep-out.
 - J2–J5 sit on the quiet sensor edge. Keep I²C traces short and away from E22/RF feeds and switching-regulator module areas.
 - J6 and J7 sit on opposite board edges with antenna clearance. Do not route an RF antenna trace through this carrier; use the module’s specified antenna connector/feed.
-- J8 remains DNI by default and has no power pin. The separate Sonar board and Shield 002 have their own supply design.
+- J8 remains DNI by default and has no power pin. The integrated Sonar shield has its own reviewed supply design.
 - GPIO39/40 motor PWM and MCP output nets used by actuator software are deliberately not broken out to power connectors. No MDD20A or EKM014 headers, load pads, or copper paths are present.
 
 ## Remote carrier
@@ -101,24 +101,26 @@ flowchart LR
 
 ## Sonar ESP32 interface carrier
 
-The requested Sonar shield is the existing Open Echo TUSS4470 Shield 002. Since it is UNO-form-factor and the dedicated controller is a classic ESP32 DevKitC V4, the custom Sonar PCB is an **adapter/carrier**, not a replacement TUSS4470 design. It holds the DevKitC and brings its current software pin candidates to signal harnesses. The Open Echo board remains a separate harness-connected module; do not stack it directly on the ESP32 and do not route transducer-driver supply through the adapter.
+The Open Echo board proposal is discarded. The Sonar PCB is now one integrated custom shield: the ESP32 DevKitC sockets, TI-reference-based TUSS4470 AFE/driver, analog conditioning footprints, transducer interface, temperature input, and Boat UART connector are on the same PCB. No separate Open Echo board is in the current assembly.
 
 | Ref | Interface | Carrier connection | Power / notes |
 |---|---|---|---|
-| P1/P2 | ESP32 DevKitC V4 | Matching sockets for exact user's 40-pin board | Confirm actual pin count, pitch, row spacing, keep-outs and pin-1 before footprint release. |
-| J1 | Open Echo Shield 002 signal harness | Candidate GPIO25/26 IO1/IO2; GPIO27/32 OUT3/OUT4; GPIO21 CS; GPIO18/19/23 SPI; GPIO34 VOUT ADC; GND | Full candidate list in `SONAR_ADAPTER_NETLIST_R1.csv`; shield connector order, levels, ADC range and timing are unsigned; DNI series/conditioning positions default open. |
-| J2 | Lucky D+T temperature input | GPIO35 ADC candidate and signal ground | Sensor conductor, electrical type, bias and transfer curve remain unknown; no populated ADC path. |
-| J3 | Boat serial link | Sonar GPIO22 TX to Boat GPIO21 RX; optional Boat GPIO47 TX to Sonar GPIO17 RX; ground | Candidate 115200-8N1 path; both sides remain DNI pending pin, logic-level and ground sign-off. |
-| J4 / JP_PWR | Optional ESP32 DevKit 5V input | External regulated 5V through removable isolation link | Keep USB/external sources isolated. The Open Echo transducer-driver VIN stays on its inspected shield input. |
+| P1/P2 | ESP32 DevKitC V4 | Matching sockets for exact user's 40-pin board | Confirm pin count, pitch, spacing, keep-outs and pin-1 before footprint release. |
+| U1 | TUSS4470 | TI-reference-based AFE, receiver, integrated H-bridge and SPI interface | Component values follow TI design guidance but must be recalculated for the verified Lucky transducer; max SPI bit rate is 500 kHz. Maintain the datasheet VPWR/VDRV relationship, including VPWR > VDRV + 0.3 V when externally supplied. |
+| J1 | Transducer | Differential OUTA/OUTB connection | Connector/current/drive mode TBD from the actual probe; keep pulse-current loop local. |
+| J2 | Lucky D+T temperature input | GPIO35 ADC candidate through a DNI conditioner | Probe conductor, electrical type, bias and transfer curve remain unknown. |
+| J3 | Boat serial link | Sonar GPIO22 TX to Boat GPIO21 RX; optional Boat GPIO47 TX to Sonar GPIO17 RX; GND | Candidate 115200-8N1 path; keep unsigned lines DNI. |
+| J4 | AFE main input | Separate power feed to TUSS VPWR/drive network | Input voltage, current, fuse, transient protection and ground topology TBD; no transducer supply value is assumed. |
+| J5 / JP_PWR | Optional ESP32 DevKit 5V input | Regulated 5V through removable isolation link | Remove when USB powers the DevKit; prevent source contention. |
 
-VOUT and temperature ADC networks should include footprint options only; do not select attenuation, bias or filter values before measuring the actual shield and transducer. Keep analog lines away from SPI switching and transducer return currents. The standalone Sonar firmware remains disarmed and its compile-time GPIO candidates do not approve physical wiring.
+See `FLYTEC_SONAR_SHIELD_DESIGN_R1.md` for the integrated blocks, reference design, power constraints and release gates. VOUT and temperature ADC conditioning footprints default DNI. The standalone Sonar firmware remains disarmed and its compile-time GPIO candidates do not approve physical wiring.
 
 ## Shared design rules
 
 - Three separate designs. Start with 4-layer FR-4, 1.6 mm, 1 oz copper and a continuous inner ground plane; only increase copper after measured current and fab capabilities are known.
 - Use keyed locking connectors with clear pin-1 marks and non-interchangeable families for power, radio, sensors, buttons and joysticks. Final pitch, manufacturer part, pin numbers and footprint require mechanical review.
 - Add test points for each rail, GND, I²C, UART, SPI and reset/enable signals. Add series-resistor/DNI footprints for unsigned interfaces; do not silently make them active by default.
-- Keep ADC/sensor returns and analog traces away from radio burst currents and switching converters. Do not route motor, solenoid or sonar-transmit currents on any carrier.
+- Keep ADC/sensor returns and analog traces away from radio burst currents and switching converters. Do not route motor or solenoid currents on a carrier. Keep sonar-transmit current local to the Sonar PCB and out of the ESP32 return path.
 - No battery charger, BMS, USB-C charge path, high-current rail, or antenna feed geometry is released in R1. These remain separate design packages pending actual module/pack data.
 - Do not order PCBs until the exact board revisions, dimensions, connector mating views, harness polarity, rail measurements, component footprints, and enclosure clearances are verified. Run schematic ERC and board DRC on the native CAD before release.
 

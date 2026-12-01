@@ -5,7 +5,7 @@
 
 ## Decision
 
-The Open Echo TUSS4470 shield can be considered for a direct-wire Boat prototype. It does not need to be physically stacked on an ESP32 board: route its documented signal nets through a keyed adapter harness to the Boat controller after the exact shield and controller revisions are inspected. The shield was designed for Arduino UNO, and its current repository guide does not claim pin/software compatibility with other boards. Treat every Arduino pin number below as a shield-sketch reference only; it is not a Boat GPIO assignment.
+**Superseded hardware decision (2026-12-01):** the separate Open Echo TUSS4470 shield and direct-wire Boat prototype are discarded from the current hardware proposal. The current concept is the [integrated Flytec ESP32/TUSS4470 shield](../../docs/PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md). This document is retained only as historical evaluation notes; do not wire or order hardware from its old proposal.
 
 The easiest depth-only bring-up remains an Arduino UNO running Open Echo's NMEA DBT sketch and a separate serial link into Boat. Direct wiring avoids that intermediate MCU but needs the acquisition firmware ported to the Boat target. The existing `OpenEchoDbtDecoder` only parses serial DBT; it does not configure or read TUSS4470 registers or sample `VOUT`.
 

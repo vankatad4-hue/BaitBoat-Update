@@ -47,8 +47,8 @@ flowchart LR
 
   subgraph SONAR[Sonar-only ESP32-DevKitC V4 candidate]
     SCPU[Classic ESP32 4 MB]
-    SHIELD[Open Echo Shield 002 / TUSS4470]
-    SCPU ---|GPIO34 VOUT; GPIO25/26 IO; GPIO27/32 OUT; GPIO21 CS; SPI 18/19/23| SHIELD
+    SHIELD[Integrated custom TUSS4470 AFE / driver]
+    SCPU ---|on-board traces: GPIO34 VOUT; GPIO25/26 IO; GPIO27/32 OUT; GPIO21 CS; SPI 18/19/23| SHIELD
   end
 
   RNRF <-. primary nRF24 link .-> BNRF
@@ -86,7 +86,7 @@ Controller candidate: ESP32-S3-DevKitC-1 with N32R16V module. The R20/R23 maps a
 
 ## 2. Sonar coprocessor and shield connections
 
-Controller candidate: the owner's 4 MB, 40-pin classic ESP32 DevKitC V4. The Open Echo Shield 002 is an UNO-oriented shield and is **not plug-and-play** on the ESP32. Use individual reviewed signal wires and check the shield schematic before attaching it.
+Controller candidate: the owner's 4 MB, 40-pin classic ESP32 DevKitC V4, hosted by the new [integrated Flytec TUSS4470 shield design](PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md). The separate Open Echo Shield 002 is dropped from the current hardware proposal. The pin table below remains a candidate map only; the custom TUSS schematic and all signal/voltage audits remain unsigned.
 
 | Shield signal | Classic ESP32 candidate | Direction / check |
 |---|---:|---|
@@ -98,7 +98,7 @@ Controller candidate: the owner's 4 MB, 40-pin classic ESP32 DevKitC V4. The Ope
 | UART TX to Boat | GPIO22 → Boat GPIO21 RX | One-way candidate. Measure output level and verify the actual Boat header. Shared logic ground required. |
 | UART RX from Boat | GPIO17 | Candidate only; not included in the currently documented one-way DBT wiring. Leave disconnected pending wake/sleep interface review. |
 
-Do not power the shield/transducer transmit rail from the ESP32. Follow the shield's own documented VIN/XT30 input, maximum rating, and return-current requirements. Keep Wi-Fi disabled during ADC acquisition unless acquisition performance is later measured and accepted.
+Do not power the TUSS VPWR/drive path from an ESP32 GPIO or 3.3 V rail. The custom shield will use a separate, reviewed AFE supply path and TI-reference TUSS4470 power topology, but its input voltage/current and protection are still TBD from the actual transducer. Keep the high-current burst loop local to the sonar PCB and keep Wi-Fi disabled during ADC acquisition unless performance is later measured and accepted.
 
 ## 3. Remote controller and external modules
 

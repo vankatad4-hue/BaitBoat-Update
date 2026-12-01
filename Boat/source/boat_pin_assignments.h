@@ -2,8 +2,8 @@
 // Canonical Boat module-only GPIO map for the active R20 hardware baseline.
 // These are unsigned design assignments, not hardware signoff or output enable.
 // The pin budget is committed: GPIO1/2/41/42 remain reserved, not free spares.
-// Direct Open Echo sonar pins remain unassigned until the exact board/shield,
-// ADC range, timing, and GPIO conflicts are physically checked.
+// The integrated TUSS4470 shield communicates over the candidate coprocessor
+// UART below; its connector, ADC range, timing, and voltage levels remain unaudited.
 #include <stdint.h>
 namespace boat_pins {
 constexpr int GNSS_TX=4, GNSS_RX=5, I2C_SCL=7, I2C_SDA=8;

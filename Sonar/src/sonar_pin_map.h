@@ -1,8 +1,8 @@
 #pragma once
 
-// Candidate direct-wire map for the ESP32-DevKitC V4 and Open Echo Shield 002.
-// Values are documentation/configuration only: the disarmed firmware does not
-// configure these pins or communicate with the shield.
+// Candidate pin map for the ESP32-DevKitC V4 and integrated Flytec TUSS4470
+// shield. Values are documentation/configuration only: the disarmed firmware
+// does not configure these pins or communicate with the custom shield.
 namespace sonar_pins {
 constexpr int VOUT_ADC = 34; // ADC1_CH6; input-only GPIO
 constexpr bool VOUT_ADC_AUDIT_SIGNED = false; // Measure signal range/conditioning before enabling.

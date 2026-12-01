@@ -1,8 +1,16 @@
 # Sonar coprocessor continuation
 
 **Updated:** 2026-12-01
-**Target:** owner's classic ESP32-DevKitC V4, 4 MB flash; Open Echo TUSS4470
-Shield 002 remains an uncommissioned candidate.
+**Target:** owner's classic ESP32-DevKitC V4, 4 MB flash; custom integrated
+Flytec TUSS4470 shield proposal, not yet commissioned.
+
+**Hardware decision update:** Open Echo Shield 002 is discarded for this project.
+The current PCB proposal integrates the TUSS4470 reference circuit with the
+ESP32 DevKitC and interfaces from one custom board. See
+[`docs/PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md`](../docs/PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md).
+The pin map remains candidate-only; software stays disarmed until the custom
+schematic, exact DevKitC footprint, transducer drive requirements, analog levels
+and Boat UART are verified.
 
 ## Latest software increment — 2026-12-01
 

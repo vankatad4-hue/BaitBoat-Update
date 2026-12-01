@@ -1,0 +1,35 @@
+Ref,Pin,Net,Endpoint_A,Endpoint_A_Pin,Endpoint_B,Endpoint_B_Pin,Voltage,Direction,Status,Notes
+U1,3,TUSS_NCS,ESP32-DevKitC-V4,GPIO21,TUSS4470,NCS,3V3,output,DRAFT,Use TI reference circuit; keep hardware disabled until audit sign-off
+U1,4,TUSS_SCLK,ESP32-DevKitC-V4,GPIO18,TUSS4470,SCLK,3V3,output,DRAFT,TUSS4470 SPI bit rate must not exceed 500 kHz
+U1,5,TUSS_SDI,ESP32-DevKitC-V4,GPIO23,TUSS4470,SDI,3V3,output,DRAFT,ESP32 MOSI candidate
+U1,6,TUSS_SDO,TUSS4470,SDO,ESP32-DevKitC-V4,GPIO19,3V3,input,DRAFT,ESP32 MISO candidate; confirm rail and boot/reset levels
+U1,7,TUSS_IO1,ESP32-DevKitC-V4,GPIO25,TUSS4470,IO1,3V3,output,DRAFT,Source pin map candidate
+U1,8,TUSS_IO2,ESP32-DevKitC-V4,GPIO26,TUSS4470,IO2,3V3,output,DRAFT,Source pin map candidate
+U1,1,TUSS_OUT3,TUSS4470,OUT3,ESP32-DevKitC-V4,GPIO27,3V3,input,DRAFT,Source pin map candidate
+U1,19,TUSS_OUT4,TUSS4470,OUT4,ESP32-DevKitC-V4,GPIO32,3V3,input,DRAFT,Source pin map candidate
+U1,9,TUSS_VOUT,TUSS4470,VOUT,R_VOUT_DNI,ADC_FILTER_IN,ANALOG,analog,DNI,Add measured signal conditioning before GPIO34; do not connect raw VOUT until range is measured
+J1,1,TRANSDUCER_OUTA,U1,OUTA_PIN_15,transducer,drive_plus,DIFFERENTIAL,output,DRAFT,Use the TI application topology; transducer and drive mode must be selected by measured probe requirements
+J1,2,TRANSDUCER_OUTB,U1,OUTB_PIN_16,transducer,drive_return,DIFFERENTIAL,output,DRAFT,Do not tie either drive terminal to MCU ground unless TI topology explicitly calls for it
+U1,10,TUSS_VDD,U2,LDO_3V3_OUT,TUSS4470,VDD,3V3,power,DRAFT,Local AFE logic rail candidate; size regulator/decoupling from verified TI reference design
+U1,20,TUSS_VPWR,J4,AFE_MAIN_IN,TUSS4470,VPWR,AFE_MAIN,power,DRAFT,Input range and source TBD; follow TI recommended range and supply sequencing
+U1,17,TUSS_VDRV,TUSS4470,VDRV,C_VDRV_DNI,charge_cap_positive,AFE_DRIVE,power,DRAFT,Capacitor value and placement from TI datasheet/reference design; keep loop local
+U1,18,TUSS_FLT,TUSS4470,FLT,C_FLT_SELECT,filter_cap_to_SGND,ANALOG,analog,DRAFT,Select with transducer frequency and TI equations/reference design
+U1,11,TUSS_INN,TUSS4470,INN,C_INN_SELECT,receive_network,ANALOG,analog,DRAFT,Match the selected transducer input network to the TI reference design
+U1,12,TUSS_INP,TUSS4470,INP,C_INP_SELECT,receive_network,ANALOG,analog,DRAFT,Match the selected transducer input network to the TI reference design
+U1,14,TUSS_GND,ESP32-DevKitC-V4,GND,TUSS4470,GND,0V,ground,DRAFT,Use reviewed ground topology and keep burst current loop off MCU return
+U1,2,TUSS_DGND,AFE_GND,quiet_digital_return,TUSS4470,DGND,0V,ground,DRAFT,Connect per TI ground/layout guidance
+U1,13,TUSS_SGND,AFE_GND,quiet_analog_return,TUSS4470,SGND,0V,ground,DRAFT,Short quiet analog return; do not split without TI layout review
+U1,EP,TUSS_THERMAL_PAD,AFE_GND,thermal_ground_plane,TUSS4470,exposed_pad,0V,ground,DRAFT,Unnumbered exposed pad; layout via array per TI guidance
+U2,IN,AFE_MAIN_LDO_INPUT,J4,AFE_MAIN_IN,LDO_3V3,IN,AFE_MAIN,power,DRAFT,Select regulator and input protection from TI reference circuit and measured load
+R_VOUT_DNI,1,VOUT_ADC,AFE_VOUT_FILTER,conditioned_output,ESP32-DevKitC-V4,GPIO34_ADC1_CH6,0-3V3,analog,DNI,Do not populate until TUSS VOUT range and ESP32 ADC limit are measured
+R_TEMP_DNI,1,TEMP_ADC,temperature_conditioner,conditioned_output,ESP32-DevKitC-V4,GPIO35_ADC1_CH7,0-3V3,analog,DNI,Do not populate until Lucky D+T sensor interface is characterized
+J2,1,TEMP_GND,transducer_temperature_interface,signal_return,AFE_GND,temperature_return,0V,ground,DNI,Only after the probe wiring and shared-ground topology are known
+J2,2,WATER_TEMP_ADC,transducer_temperature_interface,conditioned_output,R_TEMP_DNI,ADC_FILTER_IN,ANALOG,analog,DNI,GPIO35 ADC path; sensor element, bias, transfer curve and safe range are unknown
+J3,1,GND_UART,ESP32-DevKitC-V4,GND,Boat_Controller,GND,0V,ground,DNI_AUDIT,Verify shared low-voltage ground topology
+J3,2,SONAR_UART_TX,ESP32-DevKitC-V4,GPIO22_TX,Boat_Controller,GPIO21_RX,3V3_TTL,output,DNI_AUDIT,Candidate 115200-8N1; measure levels and physical header locations
+J3,3,SONAR_UART_RX,Boat_Controller,GPIO47_TX,ESP32-DevKitC-V4,GPIO17_RX,3V3_TTL,input,DNI_AUDIT,Optional command/wake return; leave unconnected until both pin maps are signed
+J4,1,AFE_MAIN_IN,external_regulator,AFE_MAIN,carrier,AFE_MAIN,UNSET,power,DNI_AUDIT,Do not populate power input before transducer voltage/current and protection are selected
+J4,2,AFE_POWER_GND,external_regulator,RETURN,carrier,AFE_RETURN,0V,ground,DNI_AUDIT,Route drive-current return locally; review star connection to logic ground
+J5,1,DEVKIT_5V,external_5V_module,5V,ESP32-DevKitC-V4,5V,5V,power,DNI_LINK,Optional regulated feed only; remove when USB powers the DevKit
+JP_PWR,1,DEVKIT_5V_INPUT,J5,1,JP_PWR,pad_1,5V,power,DRAFT,External 5V isolation link input
+JP_PWR,2,DEVKIT_5V,JP_PWR,pad_2,ESP32-DevKitC-V4,5V,5V,power,DNI_LINK,Populate only after current and USB/external source review

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1600" viewBox="0 0 1440 1600" role="img" aria-labelledby="title desc">
-  <title id="title">Flytec Boat, Remote, and Sonar carrier shield concept layouts</title>
-  <desc id="desc">Conceptual top views for Boat and Remote module carriers plus the Sonar ESP32 interface adapter and its separate Open Echo TUSS4470 shield.</desc>
+  <title id="title">Flytec Boat, Remote, and integrated Sonar shield concepts</title>
+  <desc id="desc">Conceptual top views for Boat and Remote module carriers plus one custom ESP32 DevKitC and TUSS4470 Sonar shield. Open Echo shield is not included.</desc>
   <defs>
     <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#0a141e"/><stop offset="1" stop-color="#111d29"/></linearGradient>
     <linearGradient id="board" x2="0" y2="1"><stop stop-color="#267763"/><stop offset="1" stop-color="#164f48"/></linearGradient>
@@ -12,7 +12,7 @@
   </defs>
   <rect width="1440" height="1060" fill="url(#bg)"/>
   <text x="64" y="57" class="eyebrow muted">FLYTEC • HARDWARE DESIGN REVIEW • R1</text>
-  <text x="64" y="100" class="title">Boat + Remote + Sonar shield concepts</text>
+  <text x="64" y="100" class="title">Boat + Remote + integrated Sonar shield</text>
   <text x="64" y="128" font-size="14" class="muted">Top-side placement previews derived from the current source-aligned connector schedules</text>
 
   <!-- Boat carrier -->
@@ -78,44 +78,44 @@
   <path d="M794 260H930 M1195 260H1328" stroke="#c6a360" stroke-width="2" stroke-dasharray="7 5"/><text x="1060" y="263" text-anchor="middle" class="tiny muted">ANTENNA / RF KEEP-OUT — exact zones TBD</text>
   <text x="782" y="872" class="tiny muted">* Waveshare PORT1 orientation, module footprints and rail currents require physical verification.</text>
 
-  <!-- Sonar ESP32 interface adapter and separate Open Echo TUSS4470 shield -->
+  <!-- One integrated custom Sonar PCB: ESP32 DevKitC host plus TUSS4470 circuitry -->
   <rect x="64" y="1038" width="1312" height="430" rx="25" class="panel"/>
-  <text x="98" y="1078" class="boxtitle">SONAR COPROCESSOR • CUSTOM ESP32 CARRIER + EXISTING OPEN ECHO SHIELD 002</text>
-  <text x="98" y="1101" class="tiny muted">The carrier adapts the owner's 4 MB / 40-pin classic ESP32 DevKitC to the UNO-form-factor TUSS4470 board; it does not replace its sonar electronics.</text>
-  <!-- Low-voltage ESP32 adapter board -->
-  <rect x="94" y="1125" width="830" height="282" rx="17" class="board"/>
-  <text x="120" y="1154" class="small" font-weight="700">SONAR INTERFACE CARRIER • SIGNAL / ADC / UART ROUTING ONLY</text>
-  <rect x="424" y="1180" width="190" height="190" rx="12" class="block"/>
-  <rect x="444" y="1200" width="150" height="144" rx="10" fill="#15212a" stroke="#718a98" stroke-width="2"/>
-  <text x="519" y="1242" text-anchor="middle" class="small" font-weight="700">ESP32-DevKitC V4</text>
-  <text x="519" y="1266" text-anchor="middle" class="tiny muted">classic ESP32 • 4 MB</text>
-  <text x="519" y="1291" text-anchor="middle" class="tiny muted">GPIO34 VOUT ADC</text>
-  <text x="519" y="1310" text-anchor="middle" class="tiny muted">GPIO35 temperature ADC*</text>
-  <text x="519" y="1330" text-anchor="middle" class="tiny muted">SPI + UART candidates</text>
-  <rect x="414" y="1190" width="10" height="171" rx="4" fill="#d4c38f" stroke="#ffe2a3"/><rect x="614" y="1190" width="10" height="171" rx="4" fill="#d4c38f" stroke="#ffe2a3"/>
-  <text x="408" y="1279" transform="rotate(-90 408 1279)" class="tiny">P1 SOCKET</text><text x="639" y="1279" transform="rotate(90 639 1279)" class="tiny">P2 SOCKET</text>
-  <rect x="120" y="1180" width="220" height="55" rx="8" class="block"/><text x="138" y="1202" class="small" font-weight="700">J1 • OPEN ECHO HARNESS</text><text x="138" y="1222" class="tiny muted">SPI / CS / IO1-2 / OUT3-4 / VOUT / GND</text>
-  <rect x="120" y="1250" width="220" height="48" rx="8" class="block"/><text x="138" y="1272" class="small" font-weight="700">J2 • D+T TEMPERATURE</text><text x="138" y="1289" class="tiny muted">GPIO35 path DNI; interface unknown</text>
-  <rect x="120" y="1313" width="220" height="48" rx="8" class="block"/><text x="138" y="1335" class="small" font-weight="700">J3 • BOAT UART</text><text x="138" y="1352" class="tiny muted">GPIO22 TX / GPIO17 RX / GND</text>
-  <rect x="682" y="1180" width="210" height="65" rx="8" class="block"/><text x="700" y="1203" class="small" font-weight="700">J4 + JP_PWR</text><text x="700" y="1223" class="tiny muted">optional 5V, removable USB isolation</text><text x="700" y="1238" class="tiny muted">separate regulated input only</text>
-  <rect x="682" y="1260" width="210" height="101" rx="8" fill="#39362f" stroke="#d5b86d"/><text x="700" y="1284" class="small" font-weight="700">ANALOG FRONT END</text><text x="700" y="1304" class="tiny muted">VOUT: scaling/filter DNI</text><text x="700" y="1321" class="tiny muted">Temp: bias/filter DNI*</text><text x="700" y="1344" class="tiny" fill="#edc775">No values before measurement</text>
-  <path d="M340 1208H414 M340 1274H398V1340H424 M340 1337H414 M614 1212H682 M614 1310H682" class="trace"/>
-  <text x="120" y="1388" class="tiny muted">All shield and Boat links default DNI until pinout, logic/ADC levels, timing, UART voltage and grounds are physically signed.</text>
-
-  <!-- Open Echo TUSS4470 shield, shown as a separate harness-connected board -->
-  <rect x="964" y="1125" width="378" height="282" rx="18" fill="#244f4c" stroke="#7dc3a9" stroke-width="3"/>
-  <text x="1153" y="1154" text-anchor="middle" class="small" font-weight="700">OPEN ECHO SHIELD 002</text>
-  <text x="1153" y="1174" text-anchor="middle" class="tiny muted">Existing UNO-form-factor TUSS4470 board</text>
-  <rect x="1010" y="1200" width="130" height="84" rx="8" class="block"/><text x="1075" y="1230" text-anchor="middle" class="small" font-weight="700">TUSS4470</text><text x="1075" y="1250" text-anchor="middle" class="tiny muted">AFE / register SPI</text><text x="1075" y="1267" text-anchor="middle" class="tiny muted">logic level TBD</text>
-  <rect x="1160" y="1200" width="136" height="84" rx="8" class="block"/><text x="1228" y="1230" text-anchor="middle" class="small" font-weight="700">DRIVER STAGE</text><text x="1228" y="1250" text-anchor="middle" class="tiny muted">shield's HV path</text><text x="1228" y="1267" text-anchor="middle" class="tiny muted">not on adapter PCB</text>
-  <rect x="1010" y="1310" width="130" height="52" rx="8" fill="#3b3730" stroke="#d7b26c"/><text x="1075" y="1332" text-anchor="middle" class="small" font-weight="700">XT30 / VIN*</text><text x="1075" y="1351" text-anchor="middle" class="tiny muted">shield supply only</text>
-  <rect x="1160" y="1310" width="136" height="52" rx="8" class="block"/><text x="1228" y="1332" text-anchor="middle" class="small" font-weight="700">TRANSDUCER</text><text x="1228" y="1351" text-anchor="middle" class="tiny muted">Lucky D+T candidate</text>
-  <path d="M1140 1240H1160 M1228 1284V1310 M1140 1336H1160" class="trace"/>
-  <path d="M924 1214 C946 1214 946 1233 964 1233" fill="none" stroke="#e1c77e" stroke-width="3" stroke-dasharray="7 5"/>
-  <text x="944" y="1205" text-anchor="middle" class="tiny muted">J1 SIGNAL HARNESS</text>
+  <text x="98" y="1078" class="boxtitle">FLYTEC SONAR SHIELD • CUSTOM ESP32 + TUSS4470 ON ONE PCB</text>
+  <text x="98" y="1101" class="tiny muted">TI reference-design-based architecture • replaces the separate Open Echo board; host DevKitC and TUSS circuit share this carrier.</text>
+  <rect x="94" y="1125" width="1248" height="282" rx="17" class="board"/>
+  <!-- ESP32 DevKitC host module -->
+  <rect x="129" y="1173" width="234" height="180" rx="13" class="block"/>
+  <rect x="154" y="1195" width="184" height="136" rx="9" fill="#15212a" stroke="#718a98" stroke-width="2"/>
+  <text x="246" y="1232" text-anchor="middle" class="small" font-weight="700">ESP32-DevKitC V4</text>
+  <text x="246" y="1255" text-anchor="middle" class="tiny muted">classic • 4 MB • owner's 40-pin board</text>
+  <text x="246" y="1280" text-anchor="middle" class="tiny muted">GPIO18/19/23/21 • SPI</text>
+  <text x="246" y="1300" text-anchor="middle" class="tiny muted">GPIO34/35 • ADC • DNI</text>
+  <text x="246" y="1320" text-anchor="middle" class="tiny muted">GPIO22/17 • Boat UART</text>
+  <rect x="121" y="1184" width="8" height="157" rx="4" fill="#d4c38f" stroke="#ffe2a3"/><rect x="363" y="1184" width="8" height="157" rx="4" fill="#d4c38f" stroke="#ffe2a3"/>
+  <text x="117" y="1274" transform="rotate(-90 117 1274)" class="tiny">P1 SOCKET</text><text x="388" y="1274" transform="rotate(90 388 1274)" class="tiny">P2 SOCKET</text>
+  <!-- TUSS4470 receiver and power -->
+  <rect x="430" y="1173" width="235" height="180" rx="13" fill="#203640" stroke="#8dc6b4" stroke-width="2"/>
+  <text x="547" y="1198" text-anchor="middle" class="small" font-weight="700">TUSS4470 AFE</text>
+  <rect x="489" y="1212" width="116" height="55" rx="8" fill="#202b34" stroke="#9cb1b8"/><text x="547" y="1236" text-anchor="middle" class="small" font-weight="700">U1 • WQFN-20</text><text x="547" y="1254" text-anchor="middle" class="tiny muted">VOUT / OUT3 / OUT4</text>
+  <rect x="448" y="1280" width="92" height="52" rx="7" class="block"/><text x="494" y="1302" text-anchor="middle" class="tiny" font-weight="700">FLT / CINN</text><text x="494" y="1318" text-anchor="middle" class="tiny muted">frequency set TBD</text>
+  <rect x="552" y="1280" width="96" height="52" rx="7" class="block"/><text x="600" y="1302" text-anchor="middle" class="tiny" font-weight="700">3V3 LDO</text><text x="600" y="1318" text-anchor="middle" class="tiny muted">local AFE logic</text>
+  <!-- drive and probe path -->
+  <rect x="698" y="1173" width="190" height="180" rx="13" fill="#38332b" stroke="#d7b66c" stroke-width="2"/>
+  <text x="793" y="1198" text-anchor="middle" class="small" font-weight="700">DRIVE / RX PATH</text>
+  <rect x="718" y="1213" width="150" height="48" rx="7" class="block"/><text x="793" y="1234" text-anchor="middle" class="tiny" font-weight="700">OUTA / OUTB</text><text x="793" y="1251" text-anchor="middle" class="tiny muted">integrated H-bridge</text>
+  <rect x="718" y="1274" width="150" height="53" rx="7" fill="#493a2d" stroke="#d7b66c"/><text x="793" y="1296" text-anchor="middle" class="tiny" font-weight="700">OPTIONAL FET</text><text x="793" y="1315" text-anchor="middle" class="tiny muted">pre-driver • DNI</text>
+  <!-- headers at board edges -->
+  <rect x="926" y="1173" width="168" height="63" rx="8" class="block"/><text x="1010" y="1198" text-anchor="middle" class="small" font-weight="700">J1 • PROBE</text><text x="1010" y="1219" text-anchor="middle" class="tiny muted">2-wire transducer*</text>
+  <rect x="926" y="1252" width="168" height="54" rx="8" class="block"/><text x="1010" y="1275" text-anchor="middle" class="small" font-weight="700">J2 • TEMP</text><text x="1010" y="1293" text-anchor="middle" class="tiny muted">GPIO35 • DNI*</text>
+  <rect x="926" y="1320" width="168" height="54" rx="8" class="block"/><text x="1010" y="1343" text-anchor="middle" class="small" font-weight="700">J3 • BOAT UART</text><text x="1010" y="1361" text-anchor="middle" class="tiny muted">GPIO22 TX / 17 RX</text>
+  <rect x="1120" y="1173" width="190" height="84" rx="8" fill="#3b3730" stroke="#d7b26c"/><text x="1215" y="1200" text-anchor="middle" class="small" font-weight="700">J4 • AFE MAIN</text><text x="1215" y="1221" text-anchor="middle" class="tiny muted">input range/current TBD</text><text x="1215" y="1241" text-anchor="middle" class="tiny muted">separate power domain</text>
+  <rect x="1120" y="1273" width="190" height="80" rx="8" class="block"/><text x="1215" y="1299" text-anchor="middle" class="small" font-weight="700">VOUT CONDITIONER</text><text x="1215" y="1320" text-anchor="middle" class="tiny muted">GPIO34 ADC • DNI</text><text x="1215" y="1340" text-anchor="middle" class="tiny muted">scale / filter TBD</text>
+  <path d="M371 1225H430 M371 1300H430 M665 1239H698 M888 1237H926 M888 1295H926 M888 1337H926 M1094 1205H1120 M1094 1298H1120" class="trace"/>
+  <path d="M686 1158H900" stroke="#d7b66c" stroke-width="2" stroke-dasharray="7 5"/><text x="793" y="1153" text-anchor="middle" class="tiny muted">KEEP BURST-CURRENT LOOP LOCAL</text>
+  <text x="98" y="1394" class="tiny muted">* Lucky D+T temperature wiring and drive requirements are unknown. All analog conditioning, probe drive selection, and UART links remain DNI pending measurement.</text>
 
   <path d="M64 1500H1376" class="rule"/>
   <text x="64" y="1527" font-size="13" font-weight="700" fill="#f0c77c">CONCEPT ONLY — not a KiCad layout or fabrication drawing.</text>
-  <text x="64" y="1551" font-size="12" class="muted">Illustrative placement. No dimensions, drilled holes, copper widths, footprints, shield-header pin order or antenna clearances are approved. Motor / solenoid power remains excluded.</text>
-  <text x="64" y="1575" font-size="12" class="muted">* Keep the transducer-driver supply on the inspected Open Echo shield input; never route it through the ESP32 carrier. See the sonar adapter netlist and release gates.</text>
+  <text x="64" y="1551" font-size="12" class="muted">Illustrative placement. No dimensions, drilled holes, copper widths, TUSS footprints, transducer drive values or antenna clearances are approved. Motor / solenoid power remains excluded.</text>
+  <text x="64" y="1575" font-size="12" class="muted">The Open Echo board has been removed from the current design. This custom TUSS4470 shield follows TI's reference architecture; see the integrated sonar netlist and release gates.</text>
 </svg>

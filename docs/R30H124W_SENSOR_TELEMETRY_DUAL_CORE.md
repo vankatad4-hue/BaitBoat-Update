@@ -6,7 +6,7 @@
 
 ## Sonar decision
 
-The preferred candidate is **Open Echo TUSS4470 + Lucky D+T 200 kHz / 45° wired transducer**, with a temperature output. It is not an approved final design: electrical compatibility, transducer pinout/characteristics, shallow-water behaviour, waterproof mounting, and the temperature interface remain unverified. Open Echo's shield guide describes an Arduino UNO interface (SPI, four GPIOs and analog A0) and says it is not currently pin/software-compatible with other Arduino boards. It also has a high-voltage transducer supply path. The ESP32-S3 adapter, analog level range, safe drive voltage and transducer match must be resolved before a driver or pin map is committed.
+**Hardware decision update (2026-12-01):** the separate Open Echo shield is discarded from the current proposal. The current hardware concept is a custom integrated ESP32/TUSS4470 Sonar shield based on TI reference circuitry; see [integrated shield design](PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md) and its [candidate netlist](PCB_DESIGN/SONAR_SHIELD_NETLIST_R1.csv). The Lucky D+T transducer remains an unverified candidate: its electrical characteristics, pinout, shallow-water behavior, mounting, and temperature interface must be measured before selecting drive or receive components. The old Open Echo software/DBT path below is historical compatibility work, not the current hardware architecture.
 
 Boat accepts a normalized, compact depth summary through `TrackerSensorPort::publishSonarSummary`; that method does not read hardware or assume a vendor protocol. The Remote receives depth, range, health, alarm flags, and sample ID. It shows the depth only while fresh and plots up to 64 distinct fresh samples as a scrolling depth history. The vertical scale starts at 15 m and expands in 15 m increments when needed; loss of fresh data clears the trace. It draws no synthetic arches, fish, or bottom trace, and the plot is explicitly identified as a depth history rather than an echogram.
 
@@ -34,7 +34,7 @@ The existing Boat BMP280 driver probes addresses 0x76/0x77, requires chip ID 0x5
 
 ## Remaining dependencies
 
-1. Bench-check the preferred Open Echo shield with Lucky D+T at reduced/controlled drive, verify ESP32-S3-safe logic/analog levels, interface timing, transducer loading and target depth range; obtain recorded real echo samples.
+1. Capture the integrated TUSS4470 shield schematic from the TI reference, then bench-check it with current-limited supplies and the characterized Lucky D+T interface; verify ESP32-safe logic/analog levels, interface timing, transducer loading and target depth range, and record real echo samples.
 2. Determine whether the D+T water-temperature output is accessible and document its pinout, voltage, calibration and waterproof connector behaviour.
 3. Validate the existing DBT receiver/Remote summary path with exact-commit protocol regressions and no-flash Boat/Remote builds when verification is requested. The default firmware still has no commissioned `BoatPhysicalDriver`, so this path is prepared but does not claim production RF telemetry.
 4. After boards are available, verify GY-91 silicon/address, pressure against a reference, probe calibration, sonar depth against known distances, bus timing, and radio freshness on the actual units.

@@ -3,6 +3,8 @@
 **Date:** 2026-11-28
 **Status:** use the owner's existing **ESP32-DevKitC V4** as the sonar-only controller candidate. Not yet wired or commissioned. Boat now has an unsigned UART0 RX candidate on GPIO21 in an isolated compile profile; the default firmware still cannot start the receiver.
 
+**Hardware decision update (2026-12-01):** this document's direct wiring into the separate Open Echo Shield 002 is historical and superseded. The current proposal replaces that board with the [integrated Flytec TUSS4470 shield](../../docs/PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md), using TI's BOOSTXL-TUSS4470 reference circuit. Retain the GPIO candidates below as software cross-reference only; physical assignment and activation remain unsigned.
+
 ## Board fit
 
 The linked Espressif board is ESP32-DevKitC V4 with an ESP32-WROOM-32E module; Espressif lists its 4 MB flash variant as ESP32-DevKitC-32E. The 4 MB flash is sufficient for this small dedicated acquisition firmware and a bounded echo buffer. The classic ESP32 supports ADC continuous/DMA acquisition. Open Echo specifies 13.2 μs between samples (about 75.8 ksample/s); Espressif's FAQ says 2 MHz is theoretical with Wi-Fi stopped and recommends lower practical rates. This makes the stated sample rate plausible, but actual interval, dropped samples, ADC quality and interference still need measurement.
@@ -11,7 +13,7 @@ Use the exact pin names from the owner's linked [ESP32-DevKitC V4 pinout](https:
 
 ## Candidate Open Echo wiring
 
-Open Echo Shield 002 is designed around the Arduino UNO pinout. This mapping is a direct-wire proposal for the ESP32-DevKitC V4; it is not plug-and-play. Verify the exact shield schematic, transducer and signal voltages before connection.
+**Superseded hardware mapping:** the separate Open Echo Shield 002 is no longer part of the current proposal. This table is retained as a historical signal cross-reference only. Current hardware is the [integrated Flytec TUSS4470 shield](../../docs/PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md); its signals and uncommitted GPIO candidates are recorded in the [integrated netlist](../../docs/PCB_DESIGN/SONAR_SHIELD_NETLIST_R1.csv). Do not wire or order the old shield based on this table.
 
 | Open Echo signal | ESP32-DevKitC V4 candidate | Board function | Notes |
 |---|---:|---|---|
