@@ -75,9 +75,10 @@ sample block. Its VOUT hardware audit is hard-set false, and neither adapter is
 instantiated by the disarmed firmware; no DBT sentence is currently sent.
 `src/water_temperature_calibration.h` provides a hardware-independent
 piecewise-linear conversion using two to five measured raw-ADC/thermometer
-calibration points. It has no default calibration and rejects readings outside
-the measured range; GPIO35 remains a candidate only, with no bias circuit,
-sensor pinout, or ADC task enabled.
+calibration points. The optional `src/esp32_water_temperature_adc.*` reader
+uses eight ADC samples per update at one-second intervals and requires the
+pin audit, hardware flag, runtime approval and measured calibration. It has no
+default sensor bias or calibration; GPIO35 remains a candidate only.
 
 `src/echo_profile_detector.*` consumes only a complete capture and requires an
 explicit calibrated ADC threshold, blanking sample count, measured sample
@@ -164,4 +165,5 @@ voltage accuracy must be measured on the exact DevKitC and shield.
 
 - [ESP-IDF 5.5.5 ADC continuous mode driver](https://docs.espressif.com/projects/esp-idf/en/v5.5.5/esp32/api-reference/peripherals/adc/adc_continuous.html)
 - [PlatformIO Espressif32 8.0.0 release notes](https://github.com/platformio/platform-espressif32/releases/tag/v8.0.0) — Arduino-ESP32 3.3.12 based on ESP-IDF 5.5.5.
+
 

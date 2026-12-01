@@ -77,3 +77,6 @@ jobs:
         run: pio run -d Sonar -e devkitc_v4_uart_api_compile
       - name: Compile UART sleep/wake API profile
         run: pio run -d Sonar -e devkitc_v4_power_uart_compile
+      - name: Compile calibrated temperature ADC API profile
+        run: pio run -d Sonar -e devkitc_v4_temp_adc_api_compile
+

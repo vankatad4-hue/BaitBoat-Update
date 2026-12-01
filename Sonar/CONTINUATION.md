@@ -1,12 +1,13 @@
 # Sonar coprocessor continuation
 
-**Updated:** 2026-11-30
+**Updated:** 2026-12-01
 **Target:** owner's classic ESP32-DevKitC V4, 4 MB flash; Open Echo TUSS4470
 Shield 002 remains an uncommissioned candidate.
 
 ## Latest software increment — 2026-12-01
 
 - Added `src/water_temperature_calibration.h`, a hardware-independent two-to-five-point ADC interpolation helper with no default calibration, no extrapolation, rail rejection and monotonicity checks. Synthetic cases are added to the sonar host suite; they are not Lucky-probe measurements.
+- Added `src/esp32_water_temperature_adc.*`, a gated GPIO35 ADC1 reader that averages eight samples once per second and returns only calibrated, in-range samples. A new compile-only PlatformIO profile checks the Arduino ADC API while hardware and pin gates remain false.
 - Recorded GPIO35/ADC1_CH7 as a separate unsigned temperature input candidate from echo VOUT GPIO34/ADC1_CH6. No sensor lead, bias circuit, or ADC sampling is enabled. GPIO35 is a candidate based on the official DevKitC V4 pin table, not a confirmed Lucky cable pin.
 - Corrected the README's stale 9600 baud statements: the shared Sonar data/power protocol is 115200-8N1 in source. Neither UART endpoint is physically audited.
 - The Remote map renderer, PNGdec PSRAM buffer, SD cache path and AUTO/ONLINE/OFFLINE selection compiled in the primary Remote target at code commit `a2e88197d0cec4d85db8d8362e9b262015ce479d`. The same commit passed Boat/Remote target builds, Remote host checks, inventory, package and R30H-90 dual-core bench workflows. No physical acceptance is implied.
@@ -277,5 +278,6 @@ The proposed control and passive-piezo integration sequence is documented in
   These are host/build results only: RF/STOP timing, sensor acquisition,
   sleep-current reduction, buzzer output, and dual-core runtime remain NOT_RUN.
   Map integration remains postponed.
+
 
 
