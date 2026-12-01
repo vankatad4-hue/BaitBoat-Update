@@ -29,6 +29,12 @@ The pin constants are not yet an instruction to wire the shield.
 The current implementation state and next software/hardware gates are tracked
 in [`CONTINUATION.md`](CONTINUATION.md).
 
+The planned physical interface is a custom [ESP32 carrier/adapter for Open Echo
+Shield 002](../docs/PCB_DESIGN/SONAR_ADAPTER_SHIELD_DESIGN_R1.md), not a direct
+UNO-shield stack. The [combined Boat/Remote/Sonar shield preview](../docs/PCB_DESIGN/BOAT_REMOTE_CARRIER_SHIELDS_PREVIEW_R2.svg)
+shows the dedicated Sonar carrier and the separate Open Echo board. Both are
+conceptual until the exact board and shield revisions are inspected.
+
 ### Provisional DevKitC V4 allocation
 
 The software allocation is now explicit and compile-time checked for duplicate,

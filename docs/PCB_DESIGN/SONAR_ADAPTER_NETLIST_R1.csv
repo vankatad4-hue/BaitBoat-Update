@@ -1,0 +1,19 @@
+Ref,Pin,Net,Endpoint_A,Endpoint_A_Pin,Endpoint_B,Endpoint_B_Pin,Voltage,Direction,Status,Notes
+J1,1,GND_LOGIC,ESP32-DevKitC-V4,GND,Open_Echo_Shield_002,GND,0V,ground,DNI_AUDIT,Common signal ground candidate only; keep transducer-drive return per shield documentation
+J1,2,VOUT_ADC,Open_Echo_Shield_002,VOUT,ESP32-DevKitC-V4,GPIO34_ADC1_CH6,ANALOG,input,DNI_AUDIT,Insert reviewed attenuation/filter footprint; leave unstuffed until measured VOUT range is safe
+J1,3,TUSS_IO1,ESP32-DevKitC-V4,GPIO25,Open_Echo_Shield_002,IO1,3V3_TTL,output,DNI_AUDIT,Candidate from Sonar/src/sonar_pin_map.h; confirm shield logic-level and reset behavior
+J1,4,TUSS_IO2,ESP32-DevKitC-V4,GPIO26,Open_Echo_Shield_002,IO2,3V3_TTL,output,DNI_AUDIT,Candidate from Sonar/src/sonar_pin_map.h; confirm shield logic-level and reset behavior
+J1,5,TUSS_OUT3,Open_Echo_Shield_002,OUT3,ESP32-DevKitC-V4,GPIO27,3V3_TTL,input,DNI_AUDIT,Measure shield output high before connection
+J1,6,TUSS_OUT4,Open_Echo_Shield_002,OUT4,ESP32-DevKitC-V4,GPIO32,3V3_TTL,input,DNI_AUDIT,Use digital input per current map; measure shield output high first
+J1,7,TUSS_CS,ESP32-DevKitC-V4,GPIO21,Open_Echo_Shield_002,CS,3V3_TTL,output,DNI_AUDIT,Separate SPI chip select; actual shield connector pin is not yet verified
+J1,8,TUSS_SCK,ESP32-DevKitC-V4,GPIO18,Open_Echo_Shield_002,SCK,3V3_TTL,output,DNI_AUDIT,Limit TUSS4470 SPI clock to 500 kHz maximum
+J1,9,TUSS_MISO,Open_Echo_Shield_002,MISO,ESP32-DevKitC-V4,GPIO19,3V3_TTL,input,DNI_AUDIT,Measure shield output high before connection
+J1,10,TUSS_MOSI,ESP32-DevKitC-V4,GPIO23,Open_Echo_Shield_002,MOSI,3V3_TTL,output,DNI_AUDIT,Mode and edge timing require logic-analyzer validation
+J2,1,GND_TEMP,ESP32-DevKitC-V4,GND,transducer_temperature_interface,GND,0V,ground,DNI,Only after actual probe wiring and shared-ground topology are known
+J2,2,WATER_TEMP_ADC,transducer_temperature_interface,conditioned_output,ESP32-DevKitC-V4,GPIO35_ADC1_CH7,ANALOG,input,DNI_AUDIT,Temperature element type, bias, transfer curve and safe range are unknown; leave analog front end unstuffed
+J3,1,GND_UART,ESP32-DevKitC-V4,GND,Boat_Controller,GND,0V,ground,DNI_AUDIT,One-way DBT output candidate plus optional command return; verify ground topology
+J3,2,SONAR_UART_TX,ESP32-DevKitC-V4,GPIO22_TX,Boat_Controller,GPIO21_RX,3V3_TTL,output,DNI_AUDIT,115200-8N1 candidate; measure both board header location and TX high before wiring
+J3,3,SONAR_UART_RX,Boat_Controller,GPIO47_TX,ESP32-DevKitC-V4,GPIO17_RX,3V3_TTL,input,DNI_AUDIT,Optional command/wake return; both candidate pin audits remain unsigned
+J4,1,DEVKIT_5V,external_5V_module,5V,ESP32-DevKitC-V4,5V,5V,power,DNI_LINK,Optional removable DevKit feed; remove whenever USB powers the board to prevent source contention
+JP_PWR,1,5V_INPUT,J4,1,JP_PWR,pad_1,5V,power,DRAFT,Power isolation link input
+JP_PWR,2,DEVKIT_5V,JP_PWR,pad_2,ESP32-DevKitC-V4,5V,5V,power,DNI_LINK,Only enable after current and USB power-source review

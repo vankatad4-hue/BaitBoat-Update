@@ -23,3 +23,12 @@ Remote,C_RF,2,Local nRF decoupling footprints,100nF plus 10-47uF capacitor footp
 Remote,TP,8+,Test points,Loop or compact test-point footprint,TO_SELECT,TBD,At minimum GND, system rails, I2C, host power and bridge resets
 Remote,PCB,1,Remote carrier PCB,Four-layer FR-4 removable module carrier,CONCEPT,TBD,Outline, holes, antenna zones, connector reach and 1S4P bay clearance remain unmeasured
 Remote,POWER,1,External protected-pack/charger/regulator assembly,Separate power module for one-piece 1S4P pack,OUT_OF_SCOPE,TBD,Exact pack, protection, charger and regulator are not part of this carrier PCB
+Sonar,P1/P2,2,ESP32 DevKitC mating socket rows,Socket pair for the owner's 40-pin classic ESP32 DevKitC V4,TO_SELECT,TBD,Measure the exact board's row count, pitch, spacing, pin 1, USB and button clearances
+Sonar,J1,1,Open Echo signal harness connector,Keyed multi-pin signal-only connector,TO_SELECT,TBD,Connector-side pin order is not yet verified; never route transducer-driver VIN through this connector
+Sonar,J2,1,Lucky D+T temperature connector,Keyed two-wire candidate input,DNI,TBD,Sensor interface is unknown; keep GPIO35 ADC conditioning unstuffed pending conductor and calibration data
+Sonar,J3,1,Boat UART harness connector,Keyed three-pin GND/TX/RX connector,TO_SELECT,TBD,GPIO22/17 and Boat GPIO21/47 candidate endpoints remain unsigned
+Sonar,J4/JP_PWR,1,Optional DevKit 5V input and removable isolation link,Current-rated connector and removable link,DNI_LINK,TBD,Remove while USB powers the DevKit; external 5V source and fuse need review
+Sonar,R/C_DNI,8+,Signal and ADC conditioning footprints,Series link plus unstuffed RC/attenuation positions,DNI,TBD,Determine values only after measuring shield logic highs, VOUT range and temperature interface
+Sonar,PCB,1,ESP32 sonar interface carrier,Socket carrier / low-voltage signal adapter,CONCEPT,TBD,The existing Open Echo TUSS4470 Shield 002 remains a separate harness-connected board; this is not a TUSS4470 redesign
+Sonar,SHIELD,1,Open Echo TUSS4470 Shield 002,Existing sonar electronics board,OPTION,TBD,Existing BOM candidate; verify purchased revision, connector map, voltage levels and transducer supply
+Sonar,PROBE,1,Lucky 718LIC D+T wired transducer,200 kHz / 45-degree transducer candidate,OPTION,TBD,Temperature interface and electrical compatibility remain unverified

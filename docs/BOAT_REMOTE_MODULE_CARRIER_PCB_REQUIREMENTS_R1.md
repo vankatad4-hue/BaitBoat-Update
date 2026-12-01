@@ -1,17 +1,18 @@
-# Boat and Remote Module Carrier PCB Requirements R1
+# Boat, Remote and Sonar Carrier PCB Requirements R1
 
 **Status:** architecture requirements only. This is not a schematic, released PCB, fabrication package, or authorization to energize actuators. The Boat motor bridge and all solenoid/release driver hardware are explicitly outside both carrier boards.
 
-**Current design draft:** the first pin-level dual-carrier schedule is now in [`PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md`](PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md), with separate Boat and Remote connector netlists. That draft follows the active firmware pin maps, supersedes older net allocations where they conflict, and remains schematic-stage until physical sign-off.
+**Current design draft:** the pin-level carrier schedules are in [`PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md`](PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md), with separate Boat, Remote, and Sonar interface netlists. The [three-board preview](PCB_DESIGN/BOAT_REMOTE_CARRIER_SHIELDS_PREVIEW_R2.svg) also shows the separate Open Echo Shield 002 connected to the Sonar ESP32 carrier. These are schematic-stage concepts until physical sign-off.
 
 ## Scope and separation
 
-Design two separate low-voltage boards:
+Design three separate low-voltage carrier/interface boards:
 
 1. **Boat module carrier:** mates to the selected ESP32-S3 DevKitC-1 and provides keyed interfaces for the reviewed sensor, GNSS, radio, expander and coprocessor modules.
 2. **Remote module carrier:** connects to the Waveshare ESP32-S3-Touch-LCD-4.3 Standard board through documented board resources and provides keyed interfaces for its radio bridges, joystick ADC, button expanders and power distribution.
+3. **Sonar ESP32 adapter:** hosts the user's 4 MB, 40-pin classic ESP32 DevKitC V4 and connects it to the separate UNO-form-factor Open Echo TUSS4470 Shield 002 through a reviewed signal harness. The adapter does not replace the TUSS4470 shield and must not carry its transducer-driver supply.
 
-Neither PCB carries motor current, solenoid current, a motor bridge, or a release/solenoid driver. The carrier boards may expose only the existing low-voltage logical request and status signals required by firmware. Any actuator power stage and its independent safety cutoff remain a separately engineered assembly.
+None of these carriers carries motor current, solenoid current, a motor bridge, or a release/solenoid driver. The Boat and Remote carriers may expose only the existing low-voltage logical request and status signals required by firmware. Any actuator power stage and its independent safety cutoff remain a separately engineered assembly.
 
 ## Boat carrier boundaries
 
@@ -34,7 +35,7 @@ Neither PCB carries motor current, solenoid current, a motor bridge, or a releas
 - Do not parallel the carrier charger with the Waveshare battery charger. Battery chemistry, cell count, protection, charging, board input path and radio peak-current headroom need one reviewed power architecture before component selection.
 - Keep both external radio feeds and the Waveshare PCB Wi-Fi antenna clear of battery metal, switching converter inductors, joystick wiring and the operator's hand.
 
-## Requirements common to both boards
+## Requirements common to all three boards
 
 - Each connector shall have a unique reference, pin-1 marking, explicit mating view, voltage domain, direction and keyed family. Different voltage domains must not use interchangeable connectors.
 - Add labeled test points for ground, each regulated rail, reset/enable, and reviewed serial/I²C signals. Add accessible programming/debug access without taking over board-owned runtime pins.
@@ -59,6 +60,8 @@ Neither PCB carries motor current, solenoid current, a motor bridge, or a releas
 - [Boat firmware GPIO audit R31](../Boat/docs/BOAT_R31_ACTUAL_FIRMWARE_GPIO_AUDIT.md)
 - [Remote pin assignments](../Remote/source/remote_pin_assignments.h)
 - [Remote carrier connection plan](../Remote/docs/CARRIER_PCB_CONNECTION_PLAN_VER004.md)
+- [Sonar ESP32 adapter / Open Echo shield plan](PCB_DESIGN/SONAR_ADAPTER_SHIELD_DESIGN_R1.md)
+- [Combined Boat, Remote and Sonar shield preview](PCB_DESIGN/BOAT_REMOTE_CARRIER_SHIELDS_PREVIEW_R2.svg)
 - [Combined signal schematic](./BOAT_REMOTE_CONNECTION_SCHEMATIC_R30H.md)
 - [Remote preliminary power architecture](../Remote/New_Handheld_Remote/ELECTRICAL/REMOTE_POWER_ARCHITECTURE_PRELIM_R6_3.md)
 

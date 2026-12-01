@@ -2,7 +2,7 @@
 
 **Snapshot:** 2026-11-30 | **Development branch:** `platformio-unified-r30h20` | **Currency:** EUR gross planning values unless noted. Official firmware versions remain Boat VER014 / Remote VER028.
 
-**Carrier PCB design update:** the Boat and Remote carrier assemblies are now documented as R1 candidates in [`PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv`](PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv). Their exact connector/PCB selections and prices are still TBD, so they are excluded from the priced subtotal above.
+**Carrier PCB design update:** Boat, Remote, and Sonar interface assemblies are documented as candidates in [`PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv`](PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv). Exact connector/PCB selections and prices remain TBD, so they are excluded from the priced subtotal above. The Open Echo TUSS4470 Shield 002 remains a separate optional sonar board, not the ESP32 adapter PCB.
 
 ## Summary
 
