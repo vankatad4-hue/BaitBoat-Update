@@ -43,7 +43,8 @@ input-only, and boot-strapping GPIO conflicts:
 | TUSS4470 chip select | 21 | Output |
 | VSPI SCK / MISO / MOSI | 18 / 19 / 23 | Output / input / output |
 | Shield VOUT envelope | 34 (ADC1) | Input-only |
-| Sonar-to-Boat UART1 TX | 22 | Output, 9600-8N1 |
+| Lucky D+T temperature ADC | 35 (ADC1) | Input-only candidate; audit unsigned |
+| Sonar-to-Boat UART1 TX | 22 | Output, 115200-8N1 |
 
 On Boat, the matching candidate is GPIO21/J3-18 as UART0 RX, only in the
 USB-CDC diagnostic profile. The coprocessor GPIO22 TX, Boat GPIO21 RX, and
@@ -63,7 +64,7 @@ also requires matching the capacitor jumpers to the selected transducer.
 
 `src/dbt_sentence.h` contains a side-effect-free integer formatter for valid
 depths in Boat's accepted range. `src/esp32_dbt_uart_transmitter.*` is a
-compile-gated 9600-8N1 UART1 sender that accepts only a `FOUND` detector result;
+compile-gated 115200-8N1 UART1 sender that accepts only a `FOUND` detector result;
 its GPIO22 audit remains unsigned and it is not instantiated.
 `src/adc_capture_buffer.h` provides a fixed 5,224-sample staging buffer with
 complete-block checks, invalid-ADC-sample
@@ -72,6 +73,11 @@ rejection, overflow reporting, and elapsed capture timing. The optional
 candidate, decodes only the expected channel, and stops on exactly one full
 sample block. Its VOUT hardware audit is hard-set false, and neither adapter is
 instantiated by the disarmed firmware; no DBT sentence is currently sent.
+`src/water_temperature_calibration.h` provides a hardware-independent
+piecewise-linear conversion using two to five measured raw-ADC/thermometer
+calibration points. It has no default calibration and rejects readings outside
+the measured range; GPIO35 remains a candidate only, with no bias circuit,
+sensor pinout, or ADC task enabled.
 
 `src/echo_profile_detector.*` consumes only a complete capture and requires an
 explicit calibrated ADC threshold, blanking sample count, measured sample
@@ -128,7 +134,7 @@ isolated `boat_open_echo_uart_compile` profile places diagnostics on native USB
 CDC and reserves UART0 RX/GPIO21 for the sonar DBT stream. The default Boat
 profile does not enable the reader, its GPIO audit flag is still zero, and the
 optional nRF IRQ is omitted because the current radio driver polls. The selected
-coprocessor-to-Boat software contract is 9600 baud, 8-N-1, one-way TX-to-RX,
+coprocessor-to-Boat software contract is 115200 baud, 8-N-1, one-way TX-to-RX,
 with a shared logic ground; this is a candidate wiring plan, not approval to
 connect it.
 
@@ -158,3 +164,4 @@ voltage accuracy must be measured on the exact DevKitC and shield.
 
 - [ESP-IDF 5.5.5 ADC continuous mode driver](https://docs.espressif.com/projects/esp-idf/en/v5.5.5/esp32/api-reference/peripherals/adc/adc_continuous.html)
 - [PlatformIO Espressif32 8.0.0 release notes](https://github.com/platformio/platform-espressif32/releases/tag/v8.0.0) — Arduino-ESP32 3.3.12 based on ESP-IDF 5.5.5.
+

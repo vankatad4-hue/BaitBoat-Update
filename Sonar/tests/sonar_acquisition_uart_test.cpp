@@ -7,6 +7,7 @@
 #include "open_echo_dbt.h"
 #include "sonar_pin_map.h"
 #include "sonar_data_protocol.h"
+#include "water_temperature_calibration.h"
 
 int main() {
   // Boat and Sonar must use one framing rate for depth, power, profile, and
@@ -22,6 +23,29 @@ int main() {
                 "TUSS4470 SPI allocation changed; update the bus crosswalk");
   static_assert(sonar_pins::VOUT_ADC == 34 && sonar_pins::BOAT_UART_TX == 22,
                 "ADC/UART allocation changed; update the endpoint crosswalk");
+  static_assert(sonar_pins::WATER_TEMP_ADC == 35,
+                "Temperature ADC candidate changed; update the hardware crosswalk");
+
+  // The actual temperature element has no published transfer curve. Exercise
+  // the calibrated interpolation helper with synthetic points only; firmware
+  // has no default values and cannot claim these are Lucky sensor readings.
+  sonar_temperature::Calibration temperatureCalibration{};
+  temperatureCalibration.count = 3U;
+  temperatureCalibration.points[0] = {500U, 0};
+  temperatureCalibration.points[1] = {1500U, 2000};
+  temperatureCalibration.points[2] = {2500U, 4000};
+  int16_t temperatureCentiC = 0;
+  assert(sonar_temperature::convert(temperatureCalibration, 500U,
+             temperatureCentiC) == sonar_temperature::Status::OK);
+  assert(temperatureCentiC == 0);
+  assert(sonar_temperature::convert(temperatureCalibration, 2000U,
+             temperatureCentiC) == sonar_temperature::Status::OK);
+  assert(temperatureCentiC == 3000);
+  assert(sonar_temperature::convert(temperatureCalibration, 400U,
+             temperatureCentiC) == sonar_temperature::Status::OUTSIDE_CALIBRATED_RANGE);
+  temperatureCalibration.points[2].temperatureCentiC = 1000;
+  assert(sonar_temperature::convert(temperatureCalibration, 2000U,
+             temperatureCentiC) == sonar_temperature::Status::INVALID_CALIBRATION);
 
   // A full DMA-equivalent sample block is required before depth detection.
   std::array<uint16_t, sonar_capture::SAMPLE_CAPACITY> samples{};
@@ -136,3 +160,4 @@ int main() {
     frameReady = dataParser.feed(frameBytes[i], dataFrame) || frameReady;
   assert(!frameReady && !dataParser.pending());
 }
+

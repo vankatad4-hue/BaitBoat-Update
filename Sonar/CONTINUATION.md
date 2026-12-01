@@ -4,6 +4,13 @@
 **Target:** owner's classic ESP32-DevKitC V4, 4 MB flash; Open Echo TUSS4470
 Shield 002 remains an uncommissioned candidate.
 
+## Latest software increment — 2026-12-01
+
+- Added `src/water_temperature_calibration.h`, a hardware-independent two-to-five-point ADC interpolation helper with no default calibration, no extrapolation, rail rejection and monotonicity checks. Synthetic cases are added to the sonar host suite; they are not Lucky-probe measurements.
+- Recorded GPIO35/ADC1_CH7 as a separate unsigned temperature input candidate from echo VOUT GPIO34/ADC1_CH6. No sensor lead, bias circuit, or ADC sampling is enabled. GPIO35 is a candidate based on the official DevKitC V4 pin table, not a confirmed Lucky cable pin.
+- Corrected the README's stale 9600 baud statements: the shared Sonar data/power protocol is 115200-8N1 in source. Neither UART endpoint is physically audited.
+- The Remote map renderer, PNGdec PSRAM buffer, SD cache path and AUTO/ONLINE/OFFLINE selection compiled in the primary Remote target at code commit `a2e88197d0cec4d85db8d8362e9b262015ce479d`. The same commit passed Boat/Remote target builds, Remote host checks, inventory, package and R30H-90 dual-core bench workflows. No physical acceptance is implied.
+
 ## Software prepared and verified
 
 - Boat and Remote PlatformIO targets passed in Actions run
@@ -37,7 +44,7 @@ Shield 002 remains an uncommissioned candidate.
   400 kHz mode 1, a 3 μs NCS-high guard, write-address echo checking, and explicit
   parity/status errors. Its dedicated PlatformIO API-compile environment does
   not arm hardware. The mode and guard remain unverified on the physical shield.
-- Compile-gated UART1 transmitter at 9600-8N1 that accepts only a `FOUND` depth
+- Compile-gated UART1 transmitter at 115200-8N1 that accepts only a `FOUND` depth
   result, formats a checksummed DBT sentence, and writes it on the GPIO22
   candidate. Its separate pin audit is unsigned and the main firmware does not
   instantiate it.
@@ -173,7 +180,7 @@ working tree on 2026-11-28:
 | Active sonar acquisition runtime | Not active. `Sonar/src/main.cpp` statically requires the hardware-enable flag to remain zero. ADC DMA capture and the TUSS4470 SPI adapter are compile-gated components, not a running sonar acquisition pipeline. | Exact Shield 002 revision, transducer model/electrical data, VOUT conditioning, register profile, burst control, ADC timing and burst/sample synchronization. |
 | Full echo-profile communication | A 128-bin measured-envelope protocol and best-effort primary-link sender/reassembler are implemented. It is display-resolution, not raw ADC capture; no ACK/retry or Sonar-to-Boat profile producer is connected. | Feed calibrated measured bins from Sonar into `TrackerSensorPort::publishSonarEchoProfile`, measure actual airtime, and decide whether reliable retry or raw-profile transport is required. A 5,224-sample 12-bit capture is 7,836 bytes before framing. |
 | Remote echogram and circle view | Remote reassembles complete profiles and renders a 64-column scrolling amplitude canvas. The current UI change overlays a compact green range-footprint circle at the echogram's upper left, with range-only peak rings and a GY-91 heading line when fresh. The 45° Lucky D+T angle is still a candidate pending exact sensor verification. A single beam has no echo azimuth, so pings are complete rings and do not claim fish direction or location. | Review the new preview and verify display scaling on Waveshare. No build has yet verified this UI edit. See [UI preview](../Remote/docs/SONAR_DISPLAY_PREVIEW.svg). |
-| Lucky D+T water-temperature interface | Still unidentified from public documentation. Lucky's official FF718-T page describes a cable probe, 200 kHz/45-degree sonar, and water-temperature display, but publishes no temperature-element pinout, sensor type, resistance curve, or protocol. A display feature is not evidence of accessible thermistor wires. | Read the exact transducer and monitor labels/manual, inspect the cable/conductor mapping, then measure or obtain the temperature element specification before implementing a driver. Do not infer a thermistor or ADC connection from “D+T”. |
+| Lucky D+T water-temperature interface | Still unidentified from public documentation. A candidate ADC35 input and a sensor-agnostic calibrated conversion helper are prepared, but no raw sensor driver or default calibration is enabled. Lucky's published product information does not specify the temperature-element pinout, sensor type, resistance curve, bias, or protocol. | Read the exact transducer/monitor labels and manual; identify conductor mapping; measure signal range safely; then calibrate at multiple water temperatures. Do not infer an ADC pin or thermistor from “D+T”. |
 | Dual-core runtime acceptance | Not accepted on hardware. Existing diagnostic code/build coverage checks task affinity and progress in software, but no Boat/Remote board runtime results are recorded. | Run the bench on both physical boards; record core IDs, worker progress/drop counters, radio load, STOP latency, watchdog and heap/stack behavior. |
 | GPIO assignments | Candidate maps and compile-time uniqueness/range checks exist for the DevKitC V4 Sonar coprocessor; Boat and Remote have their own candidate maps. Physical audits remain unsigned, so assignments are not finalized for wiring/activation. | Confirm exact board SKUs/revisions and connector-to-GPIO continuity, then sign each endpoint's pin audit. Keep all peripherals disabled until that audit is recorded. |
 
@@ -270,4 +277,5 @@ The proposed control and passive-piezo integration sequence is documented in
   These are host/build results only: RF/STOP timing, sensor acquisition,
   sleep-current reduction, buzzer output, and dual-core runtime remain NOT_RUN.
   Map integration remains postponed.
+
 

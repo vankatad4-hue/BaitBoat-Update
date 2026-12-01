@@ -6,6 +6,8 @@
 namespace sonar_pins {
 constexpr int VOUT_ADC = 34; // ADC1_CH6; input-only GPIO
 constexpr bool VOUT_ADC_AUDIT_SIGNED = false; // Measure signal range/conditioning before enabling.
+constexpr int WATER_TEMP_ADC = 35; // ADC1_CH7 candidate; input-only, separate from echo VOUT.
+constexpr bool WATER_TEMP_ADC_AUDIT_SIGNED = false; // Verify sensor conductor and conditioning before wiring.
 constexpr int IO1 = 25;
 constexpr int IO2 = 26;
 constexpr int OUT3 = 27;
@@ -32,6 +34,23 @@ constexpr bool isClassicEsp32StrapPin(int gpio) {
 }
 
 static_assert(sonar_pins::VOUT_ADC == 34, "VOUT must remain on ADC1 input-only GPIO34");
+static_assert(sonar_pins::WATER_TEMP_ADC == 35 &&
+              sonar_pins::isClassicEsp32Gpio(sonar_pins::WATER_TEMP_ADC) &&
+              sonar_pins::isInputOnlyClassicEsp32Gpio(sonar_pins::WATER_TEMP_ADC) &&
+              !sonar_pins::isClassicEsp32StrapPin(sonar_pins::WATER_TEMP_ADC) &&
+              !sonar_pins::isClassicEsp32FlashPin(sonar_pins::WATER_TEMP_ADC) &&
+              sonar_pins::WATER_TEMP_ADC != sonar_pins::VOUT_ADC &&
+              sonar_pins::WATER_TEMP_ADC != sonar_pins::IO1 &&
+              sonar_pins::WATER_TEMP_ADC != sonar_pins::IO2 &&
+              sonar_pins::WATER_TEMP_ADC != sonar_pins::OUT3 &&
+              sonar_pins::WATER_TEMP_ADC != sonar_pins::OUT4 &&
+              sonar_pins::WATER_TEMP_ADC != sonar_pins::TUSS_CS &&
+              sonar_pins::WATER_TEMP_ADC != sonar_pins::SPI_SCK &&
+              sonar_pins::WATER_TEMP_ADC != sonar_pins::SPI_MISO &&
+              sonar_pins::WATER_TEMP_ADC != sonar_pins::SPI_MOSI &&
+              sonar_pins::WATER_TEMP_ADC != sonar_pins::BOAT_UART_TX &&
+              sonar_pins::WATER_TEMP_ADC != sonar_pins::BOAT_UART_RX,
+              "Temperature ADC candidate must be distinct ADC1 input-only GPIO35");
 static_assert(sonar_pins::isClassicEsp32Gpio(sonar_pins::VOUT_ADC) &&
               sonar_pins::isInputOnlyClassicEsp32Gpio(sonar_pins::VOUT_ADC),
               "VOUT must use a classic ESP32 ADC1 input-only GPIO");
@@ -137,3 +156,4 @@ static_assert(!sonar_pins::isClassicEsp32StrapPin(sonar_pins::BOAT_UART_RX) &&
               !sonar_pins::isClassicEsp32FlashPin(sonar_pins::BOAT_UART_RX) &&
               !sonar_pins::isInputOnlyClassicEsp32Gpio(sonar_pins::BOAT_UART_RX),
               "Sonar UART RX must be a non-strap, output-capable GPIO");
+
