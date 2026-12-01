@@ -1,20 +1,22 @@
 # Source Consistency & Compile Preparation Audit R1
 
+> **Current branch update (2026-12-01):** this R1 audit contains historical findings. Primary Boat and Remote PlatformIO targets and Remote portable host checks now pass at implementation commit `a2e88197d0cec4d85db8d8362e9b262015ce479d`. Physical hardware acceptance, authentication provisioning, actuator operation, sonar acquisition and full radio-system acceptance remain open. See `MAP_CONTINUATION_CHECKPOINT_VER001.md` and `Sonar/CONTINUATION.md` for current subsystem gates.
+
 **Date:** 2026-11-20  
 **Branch:** `hardware-ready-dual-radio-r1`  
 **Audited head before changes:** `1f75a2ecb2d364d56340e0050c07d50e7e71cbe6`  
-**Status:** Source review completed in part; target compilation and complete host test execution not performed. Remote portable host-test CI workflow has now been added; its result is pending.
+**Status:** Historical audit text below is retained for traceability. The current-branch build and host-test result is recorded in the update above; physical runtime acceptance remains incomplete.
 
 ## Scope and method
 
-Reviewed the current Remote and Boat source inventory, the radio/protocol and transport modules, Remote UI/display/map/mission integration, portable test sources and the Boat host-test workflow. Findings are source-inspection observations; no complete checkout/build environment was available in this review, so this document does not claim compile or runtime validation.
+The original review was source inspection only. Current branch CI now adds a successful primary Boat/Remote target compile and Remote host suite, but neither result validates actual display, SD, radio, sonar or actuator hardware.
 
 ## Findings
 
-### F-01 — Target build definition exists but is not yet validated (BLOCKER)
-A GitHub Actions Arduino CLI target compile workflow now installs candidate pinned versions and records tool/library inventory. It has reached C++ compilation, but the full target build has not passed. Candidate versions observed in run #11: ESP32 Arduino core 3.0.2, LVGL 9.6.0, ESP32_Display_Panel 1.0.0, ESP32_IO_Expander 1.0.1, esp-lib-utils 0.1.2, RF24 1.4.11. Exact Waveshare physical revision and Boat board revision/pins remain outstanding.
+### F-01 — Target build definition exists; physical board match remains open (OPEN)
+The current primary PlatformIO Boat and Remote targets compile and link successfully in GitHub Actions run [#46706565438](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46706565438), on implementation commit `a2e88197d0cec4d85db8d8362e9b262015ce479d`. Exact purchased board revisions and physical pin/resource matching still require owner confirmation.
 
-**Action required:** fix compiler diagnostics, rerun, confirm successful compile/link and review warnings; then verify hardware APIs/behavior on the actual board.
+**Action required:** retain the passing exact-head build record and verify APIs, pin routing and behavior on the actual boards.
 
 ### F-02 — Session-start handshake could strand after a lost first packet (FIXED IN SOURCE)
 Remote originally sent its session-start marker once at startup. If the marker or the Boat reply was lost, the peers could remain unpaired for the entire boot. Boat also ignored same-session marker duplicates after the first one, preventing it from retransmitting a lost reply.
@@ -31,15 +33,15 @@ Portable tests cover codecs, sequence guard, queue, dedupe/policy and ACK/payloa
 
 **Action required:** add fake transport tests around the dual-radio port and explicitly verify ACCEPTED, DUPLICATE, BUSY and future EXECUTED lifecycle.
 
-### F-05 — Host test automation is asymmetric (HIGH — PARTIALLY FIXED)
-Boat portable tests have a GitHub Actions workflow with strict warnings. Remote tests previously lacked automation; a new `.github/workflows/remote-host-tests.yml` now compiles/runs release guard, scanner syntax, payload codec, ACK tracker and telemetry host tests. The first workflow result is pending.
+### F-05 — Host test automation is asymmetric (OPEN — IMPROVED)
+Boat portable tests have a GitHub Actions workflow with strict warnings. Remote host tests now run through `.github/workflows/remote-host-tests.yml`; the current branch run passed, including physical input debounce/release arbitration, sonar-independent payload and map policy tests.
 
-**Action required:** observe CI outcome; correct any diagnostics; expand integration coverage.
+**Action required:** keep expanding integration coverage, especially joystick UI focus arbitration and source-level sonar runtime seams.
 
-### F-06 — Target compilation is incomplete and UI behavior remains unverified (HIGH)
-The target workflow has compiled into the project's source files and found API/type/source errors, which have been corrected in the latest commits; the next compile is pending. No successful full compile/link exists yet. Main, mission, settings, calibration, map-manager and renderer behavior still requires LVGL Pro inspection and physical display/touch testing, including callbacks, lifecycle, Cyrillic fonts, memory, touch targets and refresh.
+### F-06 — Target compilation passes; UI behavior remains unverified (HIGH)
+The primary Boat/Remote compile/link passed in CI. The Remote map renderer, PNGdec dependency and LVGL source integration therefore pass the current target compiler. Menu/map interaction, cache and TLS behavior, touch targets, Cyrillic text, PSRAM pressure, display refresh and lifecycle still need hardware/simulator acceptance.
 
-**Action required:** rerun target compile; then LVGL simulator and hardware checks.
+**Action required:** exercise LVGL flows and map switching on the actual Waveshare display; measure memory and refresh under online tile load.
 
 ### F-07 — Arduino sketch does not instantiate Boat application/radio port (BLOCKER FOR OPERATION)
 `Boat/source/firmware/Flytec_Boat.ino` is intentionally a safe placeholder. It does not call `BoatDualRadioPort`, consume the queue, apply policy, produce telemetry, execute commands or drive outputs. The source library files are not assembled into a target build by any checked-in build manifest.
@@ -51,10 +53,10 @@ The 60-minute bucket limiter resets when the MCU restarts and uses estimated air
 
 **Action required:** persistent conservative duty accounting or a documented regulatory-safe boot lockout; verify radio profile and actual TX time before RF use.
 
-### F-09 — Online map renderer integration pending exact-build acceptance (OPEN)
-The 2026-12-01 local increment now connects the OSM tile client, persistent cache, PNGdec row decoder and visible tile slots. It gates AUTO selection on workers, hotspot, GPS UTC and reachability, and adds visible attribution. This revision has not yet passed exact-head PlatformIO/host CI or a physical Remote acceptance run. Standard OSM raster is the only online style in this implementation.
+### F-09 — Online map source passes target build; physical acceptance remains open
+The 2026-12-01 integration connects the OSM tile client, persistent cache, PNGdec row decoder and visible tile slots. It gates AUTO selection on workers, hotspot, GPS UTC and reachability and adds visible attribution. The exact dependency build passed at `a2e88197d0cec4d85db8d8362e9b262015ce479d`; no physical Remote acceptance run has occurred. Standard OSM raster is the only online style in this implementation.
 
-**Action required:** do not call the online renderer build-accepted until exact-head CI passes; then validate cache, network, decoder memory, display responsiveness and source-switch failure paths on the physical Remote. Keep offline SD packs as the verified fallback path.
+**Action required:** validate cache, network, decoder memory, display responsiveness and source-switch failure paths on the physical Remote. Keep offline SD packs as the dependable fallback path.
 
 ### F-10 — Unused compatibility hooks and placeholders (LOW / CLEANUP)
 Remote radio adapter includes compatibility hooks such as `boatRadio_setTransport()` that are no-ops while the adapter uses fixed transports. UI physical controls and several telemetry/sonar/map functions intentionally display placeholders. These are not necessarily compile errors but should be annotated or removed when the architecture is frozen to prevent callers assuming the hooks work.
@@ -66,7 +68,7 @@ Remote radio adapter includes compatibility hooks such as `boatRadio_setTranspor
 - Remote display source has a strict LVGL 9.6 check; there is no manifest to guarantee that version.
 - The map import validates staged manifest/index shape, ordered rows, declared count and RGB565 tile byte size, then copies in chunks. Failure paths are fail-closed; import integrity/atomic activation has not been tested on SD hardware.
 - Mission storage uses CRC validation and SD/NVS fallback/migration source paths; filesystem power-loss behavior and actual SD hardware are not tested.
-- No duplicate source definitions were proven by a complete compiler/linker pass. A source-level audit cannot substitute for compilation.
+- The primary Boat/Remote PlatformIO profile and linked source set passed CI at the recorded implementation commit; compilation of every optional environment and physical behavior remains separate acceptance work.
 
 ## Session-start retry verification plan
 
@@ -100,4 +102,5 @@ Remote radio adapter includes compatibility hooks such as `boatRadio_setTranspor
 - **F-03 (compile blocker, corrected in source):** `Remote/source/offline_map.cpp` used `g_map_attribution` without declaring it. Target Compile #14 logged repeated compiler errors at attribution reset, manifest parsing, and getter/copy sites.
 - Correction: module-private `static char g_map_attribution[256] = {0};` added at file scope. Commit `9aa20b0d987f94ea5b49e46509ae0ba10cc9d36b`.
 - Verification gate: Target Compile #15 must compile/link successfully before marking this finding validated.
+
 
