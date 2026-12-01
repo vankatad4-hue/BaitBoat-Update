@@ -83,6 +83,7 @@ void offlineMap_getCoverageStats(uint16_t &planned,uint16_t &present,uint16_t &m
 static File tileInput;
 static uint16_t *tileBuffer=nullptr;
 static size_t tileOffset=0;
+bool offlineMap_tileReadActive(){return static_cast<bool>(tileInput)||tileBuffer!=nullptr;}
 void offlineMap_cancelTile(){
     if(tileInput)tileInput.close();
     if(tileBuffer)heap_caps_free(tileBuffer);

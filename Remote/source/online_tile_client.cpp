@@ -1,4 +1,5 @@
 #include "online_tile_client.h"
+#include "network_clock.h"
 
 #include <Arduino.h>
 #include <HTTPClient.h>
@@ -69,6 +70,10 @@ OnlineTileClientResult performRequest(const OnlineTileClientRequest &request)
 
     if (WiFi.status() != WL_CONNECTED) {
         result.error = ONLINE_TILE_ERROR_NOT_CONNECTED;
+        return result;
+    }
+    if (!network_clock::valid()) {
+        result.error = ONLINE_TILE_ERROR_CLOCK_NOT_SET;
         return result;
     }
 

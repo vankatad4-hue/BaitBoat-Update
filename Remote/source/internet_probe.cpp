@@ -1,4 +1,5 @@
 #include "internet_probe.h"
+#include "network_clock.h"
 
 #include <Arduino.h>
 #include <HTTPClient.h>
@@ -35,6 +36,9 @@ void internetProbeTask(void *parameter)
     (void)parameter;
     for (;;) {
         if (WiFi.status() != WL_CONNECTED) {
+            publishState(INTERNET_PROBE_UNKNOWN);
+        } else if (!network_clock::valid()) {
+            // Wait for authenticated Boat GPS UTC before checking TLS peers.
             publishState(INTERNET_PROBE_UNKNOWN);
         } else {
             NetworkClientSecure tlsClient;
