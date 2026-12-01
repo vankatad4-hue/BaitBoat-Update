@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1060" viewBox="0 0 1440 1060" role="img" aria-labelledby="title desc">
+  <title id="title">Flytec Boat and Remote carrier shield concept layouts</title>
+  <desc id="desc">Side-by-side conceptual top views for the Boat DevKit carrier and Remote module carrier. Connector positions are illustrative and are not dimensioned footprints.</desc>
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#0a141e"/><stop offset="1" stop-color="#111d29"/></linearGradient>
+    <linearGradient id="board" x2="0" y2="1"><stop stop-color="#267763"/><stop offset="1" stop-color="#164f48"/></linearGradient>
+    <linearGradient id="module" x2="0" y2="1"><stop stop-color="#34424d"/><stop offset="1" stop-color="#202b34"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="11" stdDeviation="12" flood-color="#000" flood-opacity=".42"/></filter>
+    <style>
+      text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#edf5f5}.muted{fill:#9eb0bd}.eyebrow{font-size:12px;letter-spacing:.18em}.title{font-size:26px;font-weight:700}.boxtitle{font-size:14px;font-weight:700;letter-spacing:.05em}.small{font-size:11px}.tiny{font-size:9px}.board{fill:url(#board);stroke:#71c4a8;stroke-width:3}.block{fill:url(#module);stroke:#9cb1b8;stroke-width:1.5}.conn{fill:#d7c28d;stroke:#f6dfa9;stroke-width:1}.trace{fill:none;stroke:#88b9a2;stroke-width:2;opacity:.65}.trace2{fill:none;stroke:#c1b178;stroke-width:1.5;stroke-dasharray:5 4;opacity:.7}.rule{stroke:#314653;stroke-width:1}
+    </style>
+  </defs>
+  <rect width="1440" height="1060" fill="url(#bg)"/>
+  <text x="64" y="57" class="eyebrow muted">FLYTEC • HARDWARE DESIGN REVIEW • R1</text>
+  <text x="64" y="100" class="title">Boat + Remote carrier shield concepts</text>
+  <text x="64" y="128" font-size="14" class="muted">Top-side placement previews derived from the current source-aligned connector schedules</text>
+
+  <!-- Boat carrier -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="174" width="630" height="738" rx="26" class="board"/>
+    <circle cx="94" cy="204" r="9" fill="#b2c2a8"/><circle cx="664" cy="204" r="9" fill="#b2c2a8"/><circle cx="94" cy="882" r="9" fill="#b2c2a8"/><circle cx="664" cy="882" r="9" fill="#b2c2a8"/>
+  </g>
+  <text x="100" y="218" class="boxtitle">BOAT CARRIER • DEVKITC-1 2×22 SOCKETS</text>
+  <text x="100" y="241" class="tiny muted">Modular low-voltage I/O • actuator power stage excluded</text>
+  <!-- ESP module/socket set -->
+  <rect x="288" y="316" width="184" height="412" rx="15" class="block"/>
+  <rect x="306" y="342" width="148" height="340" rx="12" fill="#15212a" stroke="#718a98" stroke-width="2"/>
+  <rect x="324" y="365" width="112" height="118" rx="8" fill="#172e42" stroke="#859bad"/>
+  <text x="380" y="405" text-anchor="middle" class="small" font-weight="700">ESP32-S3</text><text x="380" y="423" text-anchor="middle" class="tiny muted">DEVKITC-1</text><text x="380" y="447" text-anchor="middle" class="tiny muted">N32R16V*</text>
+  <rect x="337" y="523" width="86" height="64" rx="8" fill="#17212a" stroke="#718a98"/><text x="380" y="550" text-anchor="middle" class="tiny">USB / RESET</text><text x="380" y="568" text-anchor="middle" class="tiny muted">access keepout</text>
+  <rect x="293" y="326" width="14" height="388" rx="6" fill="#d4c38f" stroke="#ffe2a3"/><rect x="449" y="326" width="14" height="388" rx="6" fill="#d4c38f" stroke="#ffe2a3"/>
+  <text x="276" y="526" transform="rotate(-90 276 526)" class="tiny">J1 • 22P</text><text x="478" y="526" transform="rotate(90 478 526)" class="tiny">J3 • 22P</text>
+  <!-- Boat connector banks -->
+  <g>
+    <rect x="102" y="294" width="128" height="46" rx="7" class="block"/><text x="115" y="313" class="small" font-weight="700">J2 • M100 PRO</text><text x="115" y="330" class="tiny muted">5V / UART / I²C*</text>
+    <rect x="102" y="358" width="128" height="46" rx="7" class="block"/><text x="115" y="377" class="small" font-weight="700">J3 • GY-91</text><text x="115" y="394" class="tiny muted">3V3 / shared I²C</text>
+    <rect x="102" y="422" width="128" height="46" rx="7" class="block"/><text x="115" y="441" class="small" font-weight="700">J4 • INA231</text><text x="115" y="458" class="tiny muted">3V3 / shared I²C</text>
+    <rect x="102" y="486" width="128" height="46" rx="7" class="block"/><text x="115" y="505" class="small" font-weight="700">J5 • MCP23017</text><text x="115" y="522" class="tiny muted">3V3 / shared I²C</text>
+    <rect x="520" y="294" width="132" height="52" rx="7" class="block"/><text x="533" y="316" class="small" font-weight="700">J6 • nRF24</text><text x="533" y="335" class="tiny muted">SPI + separate 3V3 RF</text>
+    <rect x="520" y="367" width="132" height="64" rx="7" class="block"/><text x="533" y="389" class="small" font-weight="700">J7 • E22</text><text x="533" y="408" class="tiny muted">UART / control / 5V*</text><text x="533" y="423" class="tiny muted">antenna keepout →</text>
+    <rect x="520" y="452" width="132" height="54" rx="7" fill="#3b3730" stroke="#d7b26c"/><text x="533" y="475" class="small" font-weight="700">J8 • SONAR UART</text><text x="533" y="494" class="tiny" fill="#f0c77c">DNI • unsigned pins</text>
+  </g>
+  <!-- Boat bottom power / test area -->
+  <rect x="102" y="774" width="170" height="70" rx="9" class="block"/><text x="118" y="799" class="small" font-weight="700">J9 • 5V_MAIN</text><text x="118" y="818" class="tiny muted">JP_PWR removable link</text><text x="118" y="834" class="tiny muted">USB / external isolation</text>
+  <rect x="292" y="774" width="148" height="70" rx="9" class="block"/><text x="307" y="800" class="small" font-weight="700">J10 • 3V3_RF</text><text x="307" y="820" class="tiny muted">external regulator</text>
+  <rect x="459" y="774" width="193" height="70" rx="9" class="block"/><text x="474" y="800" class="small" font-weight="700">J11 • 3V3_SENSOR</text><text x="474" y="820" class="tiny muted">quiet rail / test points</text>
+  <path d="M230 317H288 M230 381H288 M230 445H288 M230 509H288 M472 352H520 M472 399H520 M472 479H520" class="trace"/>
+  <path d="M176 340V754 M572 506V755" class="trace2"/>
+  <text x="100" y="872" class="tiny muted">* Pin/header, module polarity, rails, layout and footprints require physical verification.</text>
+
+  <!-- Remote carrier -->
+  <g filter="url(#shadow)">
+    <rect x="746" y="174" width="630" height="738" rx="26" class="board"/>
+    <circle cx="776" cy="204" r="9" fill="#b2c2a8"/><circle cx="1346" cy="204" r="9" fill="#b2c2a8"/><circle cx="776" cy="882" r="9" fill="#b2c2a8"/><circle cx="1346" cy="882" r="9" fill="#b2c2a8"/>
+  </g>
+  <text x="782" y="218" class="boxtitle">REMOTE CARRIER • REMOVABLE MODULE BOARD</text>
+  <text x="782" y="241" class="tiny muted">Waveshare remains the host • 1S4P power assembly is external</text>
+  <!-- Host harness and main I2C bus -->
+  <rect x="970" y="276" width="190" height="48" rx="8" class="block"/><text x="1065" y="297" text-anchor="middle" class="small" font-weight="700">J1 • HOST HARNESS</text><text x="1065" y="314" text-anchor="middle" class="tiny muted">GND / 3V3 / SDA / SCL*</text>
+  <path d="M1065 324V370 M1065 370H890 M1065 370H1244 M1065 370V630" class="trace"/>
+  <!-- logic modules -->
+  <rect x="936" y="388" width="120" height="68" rx="9" class="block"/><text x="996" y="412" text-anchor="middle" class="small" font-weight="700">U1 • MCP</text><text x="996" y="432" text-anchor="middle" class="tiny muted">0x20 buttons</text><text x="996" y="447" text-anchor="middle" class="tiny muted">11 scanned keys</text>
+  <rect x="1084" y="388" width="120" height="68" rx="9" class="block"/><text x="1144" y="412" text-anchor="middle" class="small" font-weight="700">U2 • MCP</text><text x="1144" y="432" text-anchor="middle" class="tiny muted">0x21 OK + CE</text><text x="1144" y="447" text-anchor="middle" class="tiny muted">CE pulldown</text>
+  <rect x="1084" y="482" width="120" height="68" rx="9" class="block"/><text x="1144" y="506" text-anchor="middle" class="small" font-weight="700">U3 • ADS1115</text><text x="1144" y="527" text-anchor="middle" class="tiny muted">0x4A • 4 axes</text><text x="1144" y="542" text-anchor="middle" class="tiny muted">2 joysticks</text>
+  <!-- bridge modules -->
+  <rect x="936" y="574" width="126" height="72" rx="9" class="block"/><text x="999" y="597" text-anchor="middle" class="small" font-weight="700">J6 • SC18IS606</text><text x="999" y="617" text-anchor="middle" class="tiny muted">I²C → SPI → nRF</text><text x="999" y="633" text-anchor="middle" class="tiny muted">3V3 RF module</text>
+  <rect x="1084" y="574" width="126" height="72" rx="9" class="block"/><text x="1147" y="597" text-anchor="middle" class="small" font-weight="700">J7 • SC16IS750</text><text x="1147" y="617" text-anchor="middle" class="tiny muted">I²C → UART → E22</text><text x="1147" y="633" text-anchor="middle" class="tiny muted">bridge clock TBD</text>
+  <!-- Harness connectors -->
+  <rect x="782" y="388" width="126" height="66" rx="9" class="block"/><text x="845" y="412" text-anchor="middle" class="small" font-weight="700">J2 • LEFT STICK</text><text x="845" y="433" text-anchor="middle" class="tiny muted">5-wire / X-Y</text><text x="845" y="448" text-anchor="middle" class="tiny muted">to ADC AIN0-1</text>
+  <rect x="1218" y="388" width="126" height="66" rx="9" class="block"/><text x="1281" y="412" text-anchor="middle" class="small" font-weight="700">J3 • RIGHT STICK</text><text x="1281" y="433" text-anchor="middle" class="tiny muted">5-wire / X-Y</text><text x="1281" y="448" text-anchor="middle" class="tiny muted">to ADC AIN2-3</text>
+  <rect x="782" y="688" width="168" height="58" rx="9" class="block"/><text x="866" y="712" text-anchor="middle" class="small" font-weight="700">J4 • LEFT KEYS</text><text x="866" y="732" text-anchor="middle" class="tiny muted">Menu / Cal / Home / STOP</text>
+  <rect x="970" y="688" width="190" height="58" rx="9" class="block"/><text x="1065" y="712" text-anchor="middle" class="small" font-weight="700">J5 • RIGHT KEYS</text><text x="1065" y="732" text-anchor="middle" class="tiny muted">Hoppers / hooks / lights / speed / OK / back</text>
+  <rect x="1180" y="688" width="164" height="58" rx="9" class="block"/><text x="1262" y="712" text-anchor="middle" class="small" font-weight="700">J8 • RAILS</text><text x="1262" y="732" text-anchor="middle" class="tiny muted">SYS_5V / RF_3V3 / E22_5V</text>
+  <!-- Optional expansion and antenna keepouts -->
+  <rect x="782" y="774" width="126" height="48" rx="8" fill="#293730" stroke="#93b98c"/><text x="845" y="795" text-anchor="middle" class="small" font-weight="700">J9 • BUZZER</text><text x="845" y="812" text-anchor="middle" class="tiny muted">DNI • no GPIO</text>
+  <rect x="1218" y="774" width="126" height="48" rx="8" fill="#293730" stroke="#93b98c"/><text x="1281" y="795" text-anchor="middle" class="small" font-weight="700">J10 • EXPANSION</text><text x="1281" y="812" text-anchor="middle" class="tiny muted">DNI • no assignments</text>
+  <path d="M908 421H936 M1204 421H1218 M1056 422H1084 M1144 456V482 M999 550V574 M1144 550V574 M866 646V688 M1065 646V688 M1262 454V688" class="trace"/>
+  <path d="M794 260H930 M1195 260H1328" stroke="#c6a360" stroke-width="2" stroke-dasharray="7 5"/><text x="1060" y="263" text-anchor="middle" class="tiny muted">ANTENNA / RF KEEP-OUT — exact zones TBD</text>
+  <text x="782" y="872" class="tiny muted">* Waveshare PORT1 orientation, module footprints and rail currents require physical verification.</text>
+
+  <path d="M64 940H1376" class="rule"/>
+  <text x="64" y="972" font-size="13" font-weight="700" fill="#f0c77c">CONCEPT ONLY — not a KiCad layout or fabrication drawing.</text>
+  <text x="64" y="997" font-size="12" class="muted">Illustrative relative placement. No board dimensions, drilled holes, copper widths, footprints or antenna clearances are approved. Motor, solenoid, release-driver and transducer-power circuitry is excluded.</text>
+  <text x="64" y="1022" font-size="12" class="muted">See the separate CSV netlists and BOM candidates for signal assignments and open release gates.</text>
+</svg>

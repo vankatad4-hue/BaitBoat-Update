@@ -10,10 +10,11 @@ Both boards distribute verified low-voltage rails and signals. They do not conta
 
 ## Visual previews
 
-- [Remote isometric controller concept](../../Remote/New_Handheld_Remote/CONCEPT/REMOTE_ISOMETRIC_CARRIER_CONCEPT_R1.svg) shows the proposed front controls, display, dual sticks, antenna exits and single-piece battery bay.
-- [Remote carrier architecture concept](../../Remote/New_Handheld_Remote/CONCEPT/REMOTE_CARRIER_CONCEPT_R1.svg) shows the current 1×4 + 2×4 controls and a conceptual internal module arrangement.
+- [Boat and Remote top-side carrier shield preview](BOAT_REMOTE_CARRIER_SHIELDS_PREVIEW_R1.svg) shows illustrative module and connector placement on both boards.
+- [Remote isometric controller concept R2](../../Remote/New_Handheld_Remote/CONCEPT/REMOTE_ISOMETRIC_CARRIER_CONCEPT_R2.svg) places the dual joysticks at the top, display in the middle, and the 1×4 / 2×4 button banks below their respective sticks.
+- [Remote front and internal architecture R2](../../Remote/New_Handheld_Remote/CONCEPT/REMOTE_CARRIER_CONCEPT_R2.svg) shows the revised hand-control placement and the one-piece battery / carrier arrangement.
 - [Carrier assembly BOM candidates](CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv) lists candidate parts and unresolved selections; prices are intentionally TBD pending exact part numbers and sourcing.
-- Both drawings are presentation concepts; they do not define board dimensions, component footprints, mounting points, antenna clearance, or 3D-print-ready geometry.
+- These drawings are presentation concepts; they do not define board dimensions, component footprints, mounting points, antenna clearance, or 3D-print-ready geometry.
 
 ```mermaid
 flowchart LR
