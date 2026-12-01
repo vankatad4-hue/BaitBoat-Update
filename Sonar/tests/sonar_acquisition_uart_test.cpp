@@ -4,6 +4,7 @@
 #include "adc_capture_buffer.h"
 #include "dbt_sentence.h"
 #include "echo_profile_detector.h"
+#include "echo_profile_envelope.h"
 #include "open_echo_dbt.h"
 #include "sonar_pin_map.h"
 #include "sonar_data_protocol.h"
@@ -67,6 +68,30 @@ int main() {
   assert(found.depthCm == 1287U);
   assert(found.peakAdcRaw == 2500U);
 
+  // The display envelope uses calibrated baseline/scale inputs and preserves
+  // the strongest return in each contiguous range window. These values are
+  // synthetic until VOUT is measured on the commissioned shield.
+  std::array<uint8_t, sonar_profile::BIN_COUNT> envelope{};
+  assert(sonar_profile::buildEnvelope(capture, 1000U, 16U,
+      envelope.data()) == sonar_profile::EnvelopeStatus::OK);
+  const uint16_t peakBin = static_cast<uint16_t>(
+      (1300U * sonar_profile::BIN_COUNT) / sonar_capture::SAMPLE_CAPACITY);
+  assert(envelope[peakBin] == 94U); // (2500 - 1000) / 16, rounded.
+  assert(envelope[0] == 0U && envelope[127] == 0U);
+  assert(sonar_profile::buildEnvelope(capture, 1000U, 0U,
+      envelope.data()) == sonar_profile::EnvelopeStatus::INVALID_CALIBRATION);
+
+  std::array<uint16_t, sonar_capture::SAMPLE_CAPACITY> saturatedSamples{};
+  saturatedSamples[sonar_capture::SAMPLE_CAPACITY - 1U] =
+      sonar_capture::ADC_RAW_MAX;
+  sonar_capture::AdcCaptureBuffer saturatedCapture;
+  saturatedCapture.begin(0U);
+  assert(saturatedCapture.append(saturatedSamples.data(), saturatedSamples.size()));
+  assert(saturatedCapture.finish(1U));
+  assert(sonar_profile::buildEnvelope(saturatedCapture, 0U, 1U,
+      envelope.data()) == sonar_profile::EnvelopeStatus::OK);
+  assert(envelope[127] == 255U);
+
   // A single high sample must not qualify as a stable echo crossing.
   samples[1301] = 0U;
   sonar_capture::AdcCaptureBuffer noisy;
@@ -82,6 +107,8 @@ int main() {
   assert(!incomplete.finish(1U));
   assert(detector.detect(incomplete, config).status ==
          EchoDetectionStatus::INVALID_CAPTURE);
+  assert(sonar_profile::buildEnvelope(incomplete, 1000U, 16U,
+      envelope.data()) == sonar_profile::EnvelopeStatus::INVALID_CAPTURE);
 
   std::array<uint16_t, sonar_capture::SAMPLE_CAPACITY + 1U> tooMany{};
   sonar_capture::AdcCaptureBuffer overflow;

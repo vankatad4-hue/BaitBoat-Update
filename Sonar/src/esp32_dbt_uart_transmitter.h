@@ -8,6 +8,7 @@
 
 #include <Arduino.h>
 #include "echo_profile_detector.h"
+#include "echo_profile_envelope.h"
 #include "sonar_data_protocol.h"
 
 // Status for the compact depth-only link from sonar coprocessor to Boat.
@@ -38,6 +39,12 @@ class Esp32DbtUartTransmitter {
 
   // Send a complete 128-bin processed echo profile for Remote rendering.
   bool sendEchoProfile(uint8_t profileId, const uint8_t bins[128]);
+
+  // Reduce a valid capture with measured front-end calibration, then send it.
+  // The caller must not provide guessed baseline/scale values.
+  bool sendCapturedEchoProfile(uint8_t profileId,
+      const sonar_capture::AdcCaptureBuffer &capture, uint16_t baselineAdc,
+      uint16_t adcCountsPerOutputUnit);
 
   // Send signed centi-degrees Celsius and the sensor sample counter.
   bool sendWaterTemperature(int16_t temperatureCentiC, uint8_t sample);

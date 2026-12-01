@@ -53,6 +53,17 @@ bool Esp32DbtUartTransmitter::sendEchoProfile(uint8_t profileId,
   return sendDataFrame(sonar_data_v1::ECHO_PROFILE, profileId, bins, 128U);
 }
 
+bool Esp32DbtUartTransmitter::sendCapturedEchoProfile(
+    uint8_t profileId, const sonar_capture::AdcCaptureBuffer &capture,
+    uint16_t baselineAdc, uint16_t adcCountsPerOutputUnit) {
+  if (!ready_) return false;
+  uint8_t bins[sonar_profile::BIN_COUNT]{};
+  if (sonar_profile::buildEnvelope(capture, baselineAdc,
+          adcCountsPerOutputUnit, bins) != sonar_profile::EnvelopeStatus::OK)
+    return false;
+  return sendEchoProfile(profileId, bins);
+}
+
 bool Esp32DbtUartTransmitter::sendWaterTemperature(int16_t temperatureCentiC,
                                                     uint8_t sample) {
   const uint16_t encoded = static_cast<uint16_t>(temperatureCentiC);
