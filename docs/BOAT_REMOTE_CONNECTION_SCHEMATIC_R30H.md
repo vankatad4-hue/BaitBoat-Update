@@ -53,7 +53,7 @@ flowchart LR
 
   RNRF <-. primary nRF24 link .-> BNRF
   RE22 <-. backup E22 link .-> BE22
-  SCPU -. GPIO22 TX → Boat GPIO21 RX; common logic GND .-> BCPU
+  SCPU -. GPIO22 TX → Boat GPIO21 RX; Boat GPIO47 command/wake → Sonar GPIO17 UART RX + GPIO33 RTC wake; common logic GND .-> BCPU
 ```
 
 Dashed links identify inter-controller links or uncommissioned sonar connections. Every external wire remains subject to board-revision, pin-orientation, voltage, and power checks.
@@ -74,7 +74,7 @@ Controller candidate: ESP32-S3-DevKitC-1 with N32R16V module. The R20/R23 maps a
 | I²C `0x27` GPA0–3 / GPB0–1 | EKM014 logical requests / MDD20A DIR1–DIR2 | MCP23017 logical allocation only. `GPA0–3` map to request inputs; `GPB0–1` map to bridge directions. They are not safety feedback or proof of actuator operation. |
 | GPIO39 / GPIO40 | MDD20A PWM1 / PWM2 | Candidate PWM pins, runtime gate remains locked. They replace JTAG use on these pins. |
 | GPIO21 RX | Sonar coprocessor GPIO22 TX | One-way depth/sonar telemetry candidate. The Boat UART audit is unsigned; native USB CDC owns `Serial` in the isolated compile profile. Header location listed as J3-18 by the candidate R20 map; verify actual board and connector before wiring. |
-| GPIO47 TX | Sonar GPIO17 RX (optional return path) | Source-only candidate; not part of the signed one-way connection. Leave disconnected until a deliberate bidirectional wake/control design and header/level audit are completed. |
+| GPIO47 TX | Sonar GPIO17 command RX + GPIO33 RTC wake | Candidate shared command/wake line. Use a deliberate active-low wake pulse to GPIO33, then send UART commands to GPIO17 after the ESP32 reboots. Both fanout links and line timing remain DNI pending audit. |
 | GPIO1, 2, 41, 42; USB 19/20; console 43/44; memory/strap pins | Reserved | Do not repurpose these in this wiring plan. |
 
 ### Boat power and returns
@@ -96,7 +96,7 @@ Controller candidate: the owner's 4 MB, 40-pin classic ESP32 DevKitC V4, hosted 
 | TUSS CS | GPIO21 | Dedicated chip select. |
 | SPI SCK, MISO, MOSI | GPIO18, GPIO19, GPIO23 | Keep TUSS4470 SPI clock at or below 500 kHz; confirm shield voltage compatibility and SPI mode. |
 | UART TX to Boat | GPIO22 → Boat GPIO21 RX | One-way candidate. Measure output level and verify the actual Boat header. Shared logic ground required. |
-| UART RX from Boat | GPIO17 | Candidate only; not included in the currently documented one-way DBT wiring. Leave disconnected pending wake/sleep interface review. |
+| Boat command / wake | GPIO17 UART RX + GPIO33 RTC wake | Shared J3 input: GPIO33 wakes the classic ESP32 from deep sleep; UART commands use GPIO17 after boot. AFE power gate is controlled separately by GPIO16. Keep all links open pending pin/level/timing signoff. |
 
 Do not power the TUSS VPWR/drive path from an ESP32 GPIO or 3.3 V rail. The custom shield will use a separate, reviewed AFE supply path and TI-reference TUSS4470 power topology, but its input voltage/current and protection are still TBD from the actual transducer. Keep the high-current burst loop local to the sonar PCB and keep Wi-Fi disabled during ADC acquisition unless performance is later measured and accepted.
 
@@ -149,7 +149,7 @@ The exact packet set, full echo-profile fragmentation, measured throughput, retr
 ## 5. Unresolved interfaces and release checklist
 
 - **Water temperature:** the Lucky D+T transducer/sensor interface is not identified or mapped here. Do not connect an assumed analog or digital temperature lead until its model, pinout, voltage, and protocol are confirmed. The BMP280 is atmospheric/board sensing, not water temperature.
-- **Sonar standby/wake:** the coprocessor UART return candidate is not an approved wake line. Confirm how the sonar ESP32 and shield power rails can actually be switched or suspended before representing the software button as physically turning everything off.
+- **Sonar standby/wake:** the current proposal adds GPIO33 RTC wake and a GPIO16-controlled, default-off AFE power gate. These are unsigned candidates; physical switch selection, command timing, GPIO levels and wake behavior must be verified before the Remote button is described as actually shutting down the Sonar hardware.
 - **Remote sound:** piezo GPIO and driver are unassigned, so fish alert sound is not yet a physical wiring connection.
 - **Connectors and power:** identify exact purchased board revisions/modules, inspect pin-1 orientation, check each supply and logic voltage, verify common-ground scheme, and record connector pin numbering before building a harness.
 - **Preflight:** run the project GPIO/pin audit and I²C scan; measure rail polarity/voltage/current and UART/I²C/SPI logic levels with current-limited supplies; bench-test radios and sonar with motors/transducer power isolated; then sign off each physical gate before enabling outputs.

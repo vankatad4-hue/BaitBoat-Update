@@ -9,17 +9,20 @@ matches the command ID and requested state. Backup-radio routing is rejected.
 Missing UART configuration, an unsigned pin audit, timeout, or a mismatched ACK
 leaves the UI unconfirmed and the Sonar power action rejected.
 
-The Sonar firmware has an opt-in UART control compile profile and uses ESP32
-UART-triggered **light sleep**. The sender supplies wake edges before the
-framed request because the wake-triggering UART bytes are not retained. Wake
-and sleep code is compile-tested by the dedicated profile only when a target
-build is run; runtime UART enable remains 0.
+The current hardware/firmware proposal uses classic ESP32 **deep sleep**. Boat
+GPIO47 sends a nonblocking, 20 ms active-low pulse to the shared Sonar GPIO17
+command and GPIO33 RTC-wake line; GPIO33 wakes the ESP32, then Boat waits
+500 ms after releasing the line before sending the framed request on UART RX.
+The sleep handler lowers the GPIO16 AFE
+power-gate control before sleeping. A hardware pulldown must keep the TUSS VPWR
+and AFE logic-regulator input off while asleep. The 500 ms settle, wake pulse,
+and circuit remain candidate-only and must be measured.
 
-This is a software sleep request, not a rail disconnect. The TUSS4470 shield
-and transducer supply remain powered in light sleep. The acquisition driver is
-still disarmed, so there are currently no ADC/DMA or TUSS activity hooks to
-stop or restart. Cutting all sonar hardware power requires a verified standby
-control or a properly rated load switch and current measurements.
+This power gate is not physically implemented yet. The gate component and supply
+ratings are TBD, the firmware runtime is compile-gated, and hardware activation
+remains disabled. The acquisition driver is still disarmed, so there are no
+ADC/DMA or TUSS task hooks to stop or restart. The dedicated compile profile
+must be rebuilt after the pin and sleep-path edits; no build result is claimed.
 
 Boat GPIO21 RX and GPIO47 TX, and Sonar GPIO17 RX/GPIO22 TX, are provisional.
 All physical UART audit flags remain unsigned. Check the exact board modules,
@@ -48,9 +51,9 @@ verified. An active buzzer generally only switches its fixed pitch.
 1. Audit and sign the Boat/Sonar UART directions, signal levels and physical
    routes; then enable UART runtime and verify authenticated Remote → Boat →
    Sonar sleep/wake plus matching ACKs.
-2. Decide the TUSS4470 and transducer standby or rail-switch circuit, add the
-   required stop/restart hooks to the real acquisition driver, and measure
-   active/sleep/wake current with the shield connected.
+2. Select and review the GPIO16 default-off power switch for measured VPWR and
+   current; add the acquisition driver's stop/restart hooks and measure
+   active/deep-sleep/wake current with the shield connected.
 3. Assign R-J6 to a verified PWM-capable Remote GPIO with an appropriate
    driver, enable the audio gate, and confirm the saved fish-alarm setting
    produces one debounced tone per strong echo candidate.

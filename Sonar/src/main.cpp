@@ -23,26 +23,34 @@ static_assert(FLYTEC_SONAR_HARDWARE_ENABLED == 0,
 #endif
 static_assert(FLYTEC_SONAR_POWER_UART_ENABLED == 0 ||
               (sonar_pins::BOAT_UART_RX_AUDIT_SIGNED &&
-               sonar_pins::BOAT_UART_TX_AUDIT_SIGNED),
-              "UART sleep/wake requires both physical UART pin audits");
+               sonar_pins::BOAT_UART_TX_AUDIT_SIGNED &&
+               sonar_pins::AFE_POWER_ENABLE_AUDIT_SIGNED &&
+               sonar_pins::DEEP_SLEEP_WAKE_AUDIT_SIGNED),
+              "Sonar power control requires signed UART, AFE gate, and RTC wake pin audits");
 
 #if FLYTEC_SONAR_POWER_UART_COMPILE
 static sonar_power_v1::Parser powerParser;
 static bool sonarEnabled = true;
 
-static void enterSonarLightSleep() {
+static void enterSonarDeepSleep() {
   // The acquisition stack is currently compile-time disarmed, so there are no
-  // ADC/TUSS tasks to stop. Future sensor drivers must add their stop hook here.
+  // ADC/TUSS tasks to stop. Future drivers must stop capture and quiet TUSS first.
   Serial1.flush();
-  delay(5U); // Let the authenticated state ACK clear the UART wire before sleep.
-  // UART1 on the classic ESP32 cannot use GPIO-matrix pin routing as its
-  // light-sleep UART wake source. Wake on the RX pin's low start-bit level,
-  // then let Boat send the framed command after its wake preamble delay.
-  const gpio_num_t rxPin = static_cast<gpio_num_t>(sonar_pins::BOAT_UART_RX);
-  if (gpio_wakeup_enable(rxPin, GPIO_INTR_LOW_LEVEL) != ESP_OK) return;
-  if (esp_sleep_enable_gpio_wakeup() == ESP_OK)
-    (void)esp_light_sleep_start();
-  gpio_wakeup_disable(rxPin);
+  delay(5U); // Let the command acknowledgement clear the UART wire before sleep.
+  // Disable all TUSS rails first. A board-level pulldown independently holds
+  // the high-side switch off if the ESP32 resets or loses GPIO control.
+  const gpio_num_t afeEnable =
+      static_cast<gpio_num_t>(sonar_pins::AFE_POWER_ENABLE);
+  gpio_set_direction(afeEnable, GPIO_MODE_OUTPUT);
+  gpio_set_level(afeEnable, 0);
+
+  // Classic ESP32 deep-sleep wake must use an RTC-capable pin. GPIO33 is the
+  // active-low wake input; UART RX on GPIO17 carries commands only after boot.
+  const gpio_num_t wakePin =
+      static_cast<gpio_num_t>(sonar_pins::DEEP_SLEEP_WAKE);
+  gpio_set_direction(wakePin, GPIO_MODE_INPUT);
+  if (esp_sleep_enable_ext0_wakeup(wakePin, 0) == ESP_OK)
+    esp_deep_sleep_start();
 }
 
 static void servicePowerControl() {
@@ -56,11 +64,15 @@ static void servicePowerControl() {
     if (!powerParser.feed(static_cast<uint8_t>(input), request) ||
         request.type != sonar_power_v1::REQUEST) continue;
     sonarEnabled = request.state == sonar_power_v1::ON;
+    if (sonarEnabled && FLYTEC_SONAR_HARDWARE_ENABLED == 1) {
+      gpio_set_level(static_cast<gpio_num_t>(sonar_pins::AFE_POWER_ENABLE), 1);
+      delay(20U); // Allow the gated analog supply to settle before initialization.
+    }
     uint8_t ack[sonar_power_v1::FRAME_SIZE]{};
     if (!sonar_power_v1::encode(sonar_power_v1::ACK, request.state,
                                  request.commandId, ack)) continue;
     Serial1.write(ack, sizeof(ack));
-    if (!sonarEnabled) enterSonarLightSleep();
+    if (!sonarEnabled) enterSonarDeepSleep();
   }
 }
 #endif
@@ -73,7 +85,12 @@ void setup() {
 #if FLYTEC_SONAR_POWER_UART_COMPILE
   if (FLYTEC_SONAR_POWER_UART_ENABLED == 1 &&
       sonar_pins::BOAT_UART_RX_AUDIT_SIGNED &&
-      sonar_pins::BOAT_UART_TX_AUDIT_SIGNED) {
+      sonar_pins::BOAT_UART_TX_AUDIT_SIGNED &&
+      sonar_pins::AFE_POWER_ENABLE_AUDIT_SIGNED &&
+      sonar_pins::DEEP_SLEEP_WAKE_AUDIT_SIGNED) {
+    gpio_set_direction(static_cast<gpio_num_t>(sonar_pins::AFE_POWER_ENABLE),
+                       GPIO_MODE_OUTPUT);
+    gpio_set_level(static_cast<gpio_num_t>(sonar_pins::AFE_POWER_ENABLE), 0);
     Serial1.begin(sonar_data_v1::LINK_BAUD_RATE, SERIAL_8N1, sonar_pins::BOAT_UART_RX,
                   sonar_pins::BOAT_UART_TX);
   }

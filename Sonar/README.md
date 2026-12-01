@@ -15,10 +15,11 @@ pio run -d Sonar -e devkitc_v4_compile
 pio run -d Sonar -e devkitc_v4_adc_api_compile
 pio run -d Sonar -e devkitc_v4_spi_api_compile
 pio run -d Sonar -e devkitc_v4_uart_api_compile
+pio run -d Sonar -e devkitc_v4_power_uart_compile
 ```
 
-The ADC, SPI, and UART profiles compile their adapters but do not instantiate or
-start them. PlatformIO Upload is intentionally denied by the shared
+The ADC, SPI, UART, and power-control profiles compile their adapters but do not
+instantiate or start them. PlatformIO Upload is intentionally denied by the shared
 `Boat/tools/pio_deny_upload.py` guard.
 
 ## Candidate pins
@@ -30,6 +31,8 @@ The current implementation state and next software/hardware gates are tracked
 in [`CONTINUATION.md`](CONTINUATION.md).
 
 The current hardware proposal is one [integrated custom TUSS4470 shield](../docs/PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md), based on the TI reference design. It replaces the separately proposed Open Echo board. The [combined Boat/Remote/Sonar shield preview](../docs/PCB_DESIGN/BOAT_REMOTE_SONAR_SHIELDS_PREVIEW_R3.svg) shows the DevKitC and TUSS4470 circuitry on one PCB. This remains conceptual until the exact board, transducer and electrical interfaces are verified.
+
+The updated power/wake candidate uses GPIO16 for a default-off TUSS supply gate, GPIO33 for active-low RTC deep-sleep wake, and GPIO17 for Boat commands after startup. Boat GPIO47 is proposed to fan out to GPIO17 and GPIO33; this is not the UART wake mechanism. The pin map and all control remain unsigned and disarmed until the switch, wake pulse, connector, and level audits are complete.
 
 ### Provisional DevKitC V4 allocation
 

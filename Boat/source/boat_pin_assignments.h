@@ -8,9 +8,10 @@
 namespace boat_pins {
 constexpr int GNSS_TX=4, GNSS_RX=5, I2C_SCL=7, I2C_SDA=8;
 constexpr int NRF_CSN=9, NRF_CE=10, NRF_MOSI=11, NRF_SCK=12, NRF_MISO=13, NRF_IRQ=-1;
-// UART0 RX candidate for the separate sonar coprocessor; still unsigned.
+// UART0 RX candidate for integrated Sonar telemetry; still unsigned.
 constexpr int OPEN_ECHO_UART_RX=21;
-// Candidate reverse UART direction for power requests; board wiring is not signed.
+// Candidate command/wake TX: fans out to Sonar GPIO17 command RX and GPIO33
+// RTC wake. The shared line, boot pulse, and both endpoint audits are unsigned.
 constexpr int OPEN_ECHO_UART_TX=47;
 constexpr int E22_NRST=6, E22_AUX=14, E22_M0=15, E22_M1=16, E22_TX=17, E22_RX=18;
 constexpr int MDD_PWM1=39, MDD_PWM2=40;

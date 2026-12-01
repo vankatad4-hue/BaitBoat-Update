@@ -8,10 +8,18 @@
 #if !defined(ARDUINO_USB_CDC_ON_BOOT) || ARDUINO_USB_CDC_ON_BOOT != 1
 #error "Sonar UART0 requires native USB CDC for the diagnostic Serial console"
 #endif
+
+namespace {
+// A 20 ms active-low pulse wakes the RTC GPIO and the ESP32 then cold-boots
+// from deep sleep. Send the framed command only after a conservative settle.
+constexpr uint32_t kSonarBootSettleMs = 500U;
+constexpr uint32_t kSonarWakePulseMs = 20U;
+}
 #endif
 
 bool BoatOpenEchoUartPort::begin(bool sensorOwnerReady) {
   active_ = false;
+  wakePulseActive_ = false;
 #if BOAT_OPEN_ECHO_UART_ENABLED
   // A compile-only profile is not physical pin approval. Refuse to configure
   // UART0 unless both the sensor owner and separate GPIO audit are approved.
@@ -28,7 +36,16 @@ bool BoatOpenEchoUartPort::begin(bool sensorOwnerReady) {
 void BoatOpenEchoUartPort::poll(uint32_t now) {
 #if BOAT_OPEN_ECHO_UART_ENABLED
   if (!active_) return;
-  if (powerPending_ && !powerFrameSent_ &&
+  if (wakePulseActive_ && static_cast<int32_t>(now - wakePulseEndMs_) >= 0) {
+    // Return the shared command/wake wire to UART idle-high, then restore the
+    // UART peripheral before the post-boot command delay begins.
+    digitalWrite(BOAT_OPEN_ECHO_UART_TX_PIN, HIGH);
+    Serial0.begin(sonar_data_v1::LINK_BAUD_RATE, SERIAL_8N1,
+                  BOAT_OPEN_ECHO_UART_RX_PIN, BOAT_OPEN_ECHO_UART_TX_PIN);
+    wakePulseActive_ = false;
+    powerSendAtMs_ = now + kSonarBootSettleMs;
+  }
+  if (powerPending_ && !wakePulseActive_ && !powerFrameSent_ &&
       static_cast<int32_t>(now - powerSendAtMs_) >= 0) {
     Serial0.write(powerFrame_, sizeof(powerFrame_));
     Serial0.flush();
@@ -90,17 +107,25 @@ bool BoatOpenEchoUartPort::requestPower(uint16_t commandId, bool enabled, uint32
   if (!sonar_power_v1::encode(sonar_power_v1::REQUEST,
         enabled ? sonar_power_v1::ON : sonar_power_v1::OFF, commandId, powerFrame_))
     return false;
-  // UART wake loses its first character, so send a short 0x55 edge preamble,
-  // then send the framed idempotent request after the Sonar CPU wakes.
-  static const uint8_t wakeEdges[4] = {0x55U, 0x55U, 0x55U, 0x55U};
-  if (Serial0.write(wakeEdges, sizeof(wakeEdges)) != sizeof(wakeEdges)) return false;
-  Serial0.flush();
-  powerPending_ = true;
-  powerFrameSent_ = false;
   requestedEnabled_ = enabled;
   powerCommandId_ = commandId;
-  powerSendAtMs_ = now + 25U;
+  powerPending_ = true;
+  powerFrameSent_ = false;
   powerDeadlineMs_ = 0U;
+  if (enabled) {
+    // A held low pulse on GPIO33 wakes the classic ESP32 from deep sleep. Do
+    // this as a short nonblocking state in poll(), not as a UART start bit.
+    Serial0.flush();
+    Serial0.end();
+    pinMode(BOAT_OPEN_ECHO_UART_TX_PIN, OUTPUT);
+    digitalWrite(BOAT_OPEN_ECHO_UART_TX_PIN, LOW);
+    wakePulseEndMs_ = now + kSonarWakePulseMs;
+    wakePulseActive_ = true;
+  } else {
+    // Sonar Off is sent directly while the coprocessor is awake; it replies
+    // before disabling its AFE gate and entering deep sleep.
+    powerSendAtMs_ = now;
+  }
   return true;
 #else
   (void)commandId; (void)enabled; (void)now;

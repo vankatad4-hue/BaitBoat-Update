@@ -17,6 +17,8 @@ The sonar option estimate combines the Open Echo TUSS4470 shield (€71.19 estim
 
 **Hardware selection update (2026-12-01):** the Open Echo board option O05 is superseded and should not be purchased for the current design. The current proposal is a custom integrated ESP32/TUSS4470 shield based on TI reference circuitry; its PCB, assembly, and parts remain unpriced/TBD. The 2026-11-30 O05 amount above is retained only as a historical quote, not the current sonar hardware budget.
 
+**Sonar component price refresh (2026-12-01):** the candidate BOM now includes a EUR 4.43 planning estimate for one TUSS4470 and EUR 1.33 for one TPS7B6933QDBVRQ1 LDO, based on distributor ex-VAT pricing plus 20% Bulgarian VAT. The known U1/U2 subtotal is EUR 5.76 before shipping; it excludes passive parts, power switch, PCB/assembly, connectors, and the unverified probe. Supplier links and stock snapshot notes are in [`CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv`](PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv).
+
 The sonar ESP32 DevKitC V4 with 4 MB flash is already owned by the user, so it adds **€0 new purchase cost**. A current replacement listing is not needed for this build. The existing €736.18 base subtotal and its previous assumptions were not re-quoted in this focused sonar price refresh; use the older register’s dated vendor entries as historical planning figures, not fresh quotes.
 
 ## Register

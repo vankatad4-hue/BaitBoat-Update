@@ -91,6 +91,7 @@
   <text x="246" y="1280" text-anchor="middle" class="tiny muted">GPIO18/19/23/21 • SPI</text>
   <text x="246" y="1300" text-anchor="middle" class="tiny muted">GPIO34/35 • ADC • DNI</text>
   <text x="246" y="1320" text-anchor="middle" class="tiny muted">GPIO22/17 • Boat UART</text>
+  <text x="246" y="1340" text-anchor="middle" class="tiny muted">GPIO16 AFE EN • GPIO33 wake</text>
   <rect x="121" y="1184" width="8" height="157" rx="4" fill="#d4c38f" stroke="#ffe2a3"/><rect x="363" y="1184" width="8" height="157" rx="4" fill="#d4c38f" stroke="#ffe2a3"/>
   <text x="117" y="1274" transform="rotate(-90 117 1274)" class="tiny">P1 SOCKET</text><text x="388" y="1274" transform="rotate(90 388 1274)" class="tiny">P2 SOCKET</text>
   <!-- TUSS4470 receiver and power -->
@@ -107,12 +108,12 @@
   <!-- headers at board edges -->
   <rect x="926" y="1173" width="168" height="63" rx="8" class="block"/><text x="1010" y="1198" text-anchor="middle" class="small" font-weight="700">J1 • PROBE</text><text x="1010" y="1219" text-anchor="middle" class="tiny muted">2-wire transducer*</text>
   <rect x="926" y="1252" width="168" height="54" rx="8" class="block"/><text x="1010" y="1275" text-anchor="middle" class="small" font-weight="700">J2 • TEMP</text><text x="1010" y="1293" text-anchor="middle" class="tiny muted">GPIO35 • DNI*</text>
-  <rect x="926" y="1320" width="168" height="54" rx="8" class="block"/><text x="1010" y="1343" text-anchor="middle" class="small" font-weight="700">J3 • BOAT UART</text><text x="1010" y="1361" text-anchor="middle" class="tiny muted">GPIO22 TX / 17 RX</text>
-  <rect x="1120" y="1173" width="190" height="84" rx="8" fill="#3b3730" stroke="#d7b26c"/><text x="1215" y="1200" text-anchor="middle" class="small" font-weight="700">J4 • AFE MAIN</text><text x="1215" y="1221" text-anchor="middle" class="tiny muted">input range/current TBD</text><text x="1215" y="1241" text-anchor="middle" class="tiny muted">separate power domain</text>
+  <rect x="926" y="1320" width="168" height="54" rx="8" class="block"/><text x="1010" y="1343" text-anchor="middle" class="small" font-weight="700">J3 • UART / WAKE</text><text x="1010" y="1361" text-anchor="middle" class="tiny muted">GPIO22 TX • 17 RX / 33 wake</text>
+  <rect x="1120" y="1173" width="190" height="84" rx="8" fill="#3b3730" stroke="#d7b26c"/><text x="1215" y="1200" text-anchor="middle" class="small" font-weight="700">J4 • AFE MAIN</text><text x="1215" y="1221" text-anchor="middle" class="tiny muted">input range/current TBD</text><text x="1215" y="1241" text-anchor="middle" class="tiny muted">GPIO16 default-off gate</text>
   <rect x="1120" y="1273" width="190" height="80" rx="8" class="block"/><text x="1215" y="1299" text-anchor="middle" class="small" font-weight="700">VOUT CONDITIONER</text><text x="1215" y="1320" text-anchor="middle" class="tiny muted">GPIO34 ADC • DNI</text><text x="1215" y="1340" text-anchor="middle" class="tiny muted">scale / filter TBD</text>
   <path d="M371 1225H430 M371 1300H430 M665 1239H698 M888 1237H926 M888 1295H926 M888 1337H926 M1094 1205H1120 M1094 1298H1120" class="trace"/>
   <path d="M686 1158H900" stroke="#d7b66c" stroke-width="2" stroke-dasharray="7 5"/><text x="793" y="1153" text-anchor="middle" class="tiny muted">KEEP BURST-CURRENT LOOP LOCAL</text>
-  <text x="98" y="1394" class="tiny muted">* Lucky D+T temperature wiring and drive requirements are unknown. All analog conditioning, probe drive selection, and UART links remain DNI pending measurement.</text>
+  <text x="98" y="1394" class="tiny muted">* Probe wiring/drive remain unverified. GPIO16 gate defaults off; GPIO33 wakes the ESP32; command/UART timing remains unsigned.</text>
 
   <path d="M64 1500H1376" class="rule"/>
   <text x="64" y="1527" font-size="13" font-weight="700" fill="#f0c77c">CONCEPT ONLY — not a KiCad layout or fabrication drawing.</text>

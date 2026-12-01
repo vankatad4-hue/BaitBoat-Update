@@ -12,6 +12,16 @@ The pin map remains candidate-only; software stays disarmed until the custom
 schematic, exact DevKitC footprint, transducer drive requirements, analog levels
 and Boat UART are verified.
 
+**Sleep and power-gate update (2026-12-01):** the candidate control path now
+uses GPIO33 RTC wake for classic ESP32 deep sleep, GPIO16 for a default-off
+TUSS VPWR/AFE-LDO input switch, and GPIO17 for UART commands after boot. Boat
+GPIO47 fans out to the command UART and RTC wake input. The Boat now generates
+a nonblocking 20 ms active-low wake pulse, restores UART, then delays the framed
+request by a candidate 500 ms boot settle. This replaces earlier light-sleep/UART-wake planning. GPIOs, timing,
+switch circuitry, and wake fanout remain unsigned; runtime activation remains
+hard-disabled. KiCad is not installed here, so no native schematic/ERC or PCB
+layout/DRC exists yet.
+
 ## Latest software increment — 2026-12-01
 
 - Added `src/water_temperature_calibration.h`, a hardware-independent two-to-five-point ADC interpolation helper with no default calibration, no extrapolation, rail rejection and monotonicity checks. Synthetic cases are added to the sonar host suite; they are not Lucky-probe measurements.
@@ -177,7 +187,7 @@ echogram, or physical dual-core runtime acceptance is claimed.
   unsigned. The UART data link also remains behind physical pin audits. Remote's
   existing 128-bin telemetry/echogram path is unchanged and still awaits a
   produced profile from the Sonar board.
-- Sonar sleep is still ESP32 light sleep only. The current disarmed build has no
+- Historical note: Sonar sleep was light sleep only. The current disarmed build has no
   active acquisition drivers to stop; future commissioned drivers need explicit
   stop/restart hooks before the power command can sleep/wake the fully active
   sonar hardware. The Remote piezo output remains disabled pending its GPIO
@@ -255,13 +265,19 @@ open work; do not treat Remote standby as a sonar battery-saving mode.
 The proposed control and passive-piezo integration sequence is documented in
 [`Remote/docs/SONAR_POWER_AND_PING_ALERT_DESIGN.md`](../Remote/docs/SONAR_POWER_AND_PING_ALERT_DESIGN.md).
 
+Earlier notes below about light sleep and UART/GPIO-matrix wake describe the
+previous compile-only implementation. The active design direction is now
+deep-sleep wake on dedicated RTC GPIO33 plus a hardware-default-off AFE gate;
+those prior notes are retained as history until the compile profile and
+cross-device integration are rebuilt and reviewed.
+
 ### Latest software follow-up — 2026-11-28
 
 - Unified the Boat↔Sonar UART data/control link at 115200 baud. A 136-byte
   echo-profile frame now takes about 11.8 ms on 8N1, versus about 141.7 ms at
   9600 baud. Both endpoints still require unsigned physical pin/voltage audits;
   this baud change is compile-tested only, not measured on a cable.
-- Changed the classic ESP32 light-sleep wake trigger from UART wake to a GPIO
+- Historical implementation: changed the classic ESP32 light-sleep wake trigger from UART wake to a GPIO
   low-level trigger on the candidate RX pin. UART1 wake has classic ESP32 pin
   routing constraints, while generic GPIO wake can use the GPIO-matrix pin.
   Boat emits a `0x55` edge preamble and sends the framed request after 25 ms;

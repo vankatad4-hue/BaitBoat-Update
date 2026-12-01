@@ -101,7 +101,7 @@ flowchart LR
 
 ## Sonar ESP32 interface carrier
 
-The Open Echo board proposal is discarded. The Sonar PCB is now one integrated custom shield: the ESP32 DevKitC sockets, TI-reference-based TUSS4470 AFE/driver, analog conditioning footprints, transducer interface, temperature input, and Boat UART connector are on the same PCB. No separate Open Echo board is in the current assembly.
+The Open Echo board proposal is discarded. The Sonar PCB is now one integrated custom shield: the ESP32 DevKitC sockets, TI-reference-based TUSS4470 AFE/driver, default-off switched AFE supply, deep-sleep wake/command interface, analog conditioning footprints, transducer interface, temperature input, and Boat UART connector are on the same PCB. No separate Open Echo board is in the current assembly.
 
 | Ref | Interface | Carrier connection | Power / notes |
 |---|---|---|---|
@@ -109,9 +109,10 @@ The Open Echo board proposal is discarded. The Sonar PCB is now one integrated c
 | U1 | TUSS4470 | TI-reference-based AFE, receiver, integrated H-bridge and SPI interface | Component values follow TI design guidance but must be recalculated for the verified Lucky transducer; max SPI bit rate is 500 kHz. Maintain the datasheet VPWR/VDRV relationship, including VPWR > VDRV + 0.3 V when externally supplied. |
 | J1 | Transducer | Differential OUTA/OUTB connection | Connector/current/drive mode TBD from the actual probe; keep pulse-current loop local. |
 | J2 | Lucky D+T temperature input | GPIO35 ADC candidate through a DNI conditioner | Probe conductor, electrical type, bias and transfer curve remain unknown. |
-| J3 | Boat serial link | Sonar GPIO22 TX to Boat GPIO21 RX; optional Boat GPIO47 TX to Sonar GPIO17 RX; GND | Candidate 115200-8N1 path; keep unsigned lines DNI. |
-| J4 | AFE main input | Separate power feed to TUSS VPWR/drive network | Input voltage, current, fuse, transient protection and ground topology TBD; no transducer supply value is assumed. |
+| J3 | Boat serial / wake link | GND, Sonar GPIO22 TX to Boat GPIO21 RX, Boat GPIO47 TX to Sonar GPIO17 UART RX and GPIO33 RTC wake input | Candidate 115200-8N1 command path; active-low wake pulse on the shared command line before UART commands. Keep links DNI until timing, pin levels and reset states are audited. |
+| J4 | AFE main input | External supply to default-off high-side gate U4; switched output feeds TUSS VPWR and the local 3V3 regulator | Input voltage, current, switch device, fuse, transient protection and ground topology TBD; no transducer supply value is assumed. |
 | J5 / JP_PWR | Optional ESP32 DevKit 5V input | Regulated 5V through removable isolation link | Remove when USB powers the DevKit; prevent source contention. |
+| U4 / R_AFE_EN_PD | AFE power gate | GPIO16 through level-safe enable; hardware pulldown defaults gate off | Candidate only. Select an input-rated switch and confirm leakage, discharge, thermal/current rating and startup sequencing. |
 
 See `FLYTEC_SONAR_SHIELD_DESIGN_R1.md` for the integrated blocks, reference design, power constraints and release gates. VOUT and temperature ADC conditioning footprints default DNI. The standalone Sonar firmware remains disarmed and its compile-time GPIO candidates do not approve physical wiring.
 

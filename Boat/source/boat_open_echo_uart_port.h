@@ -23,11 +23,13 @@ private:
   bool active_ = false;
   bool powerPending_ = false;
   bool powerFrameSent_ = false;
+  bool wakePulseActive_ = false;
   bool powerResultReady_ = false;
   bool requestedEnabled_ = false;
   bool powerResultSuccess_ = false;
   uint16_t powerCommandId_ = 0U, powerResultId_ = 0U;
   uint32_t powerSendAtMs_ = 0U, powerDeadlineMs_ = 0U;
+  uint32_t wakePulseEndMs_ = 0U;
   uint8_t powerFrame_[sonar_power_v1::FRAME_SIZE]{};
   sonar_power_v1::Parser powerParser_{};
   sonar_data_v1::Parser dataParser_{};
