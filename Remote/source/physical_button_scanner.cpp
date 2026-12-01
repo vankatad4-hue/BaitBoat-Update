@@ -56,7 +56,7 @@ void physicalButtons_update(uint32_t now){
    if(i>=8&&i<=11){
     ReleaseChannel q=(ReleaseChannel)(i-8);
     if(!releaseBlocked){if(rp)releaseGuard_beginKey(q,now);else if(releaseGuard_pendingChannel()==q)releaseGuard_endKey(now);}
-   }else if(cb){if(rp&&i!=0)releaseGuard_cancel();cb(i,rp);}
+   }else if(cb){if(rp)releaseGuard_cancel();cb(i,rp);}
   }
  }
  if(rk!=confirmCandidate){confirmCandidate=rk;confirmAt=now;}
@@ -69,4 +69,5 @@ void physicalButtons_update(uint32_t now){
  if(!releases&&rk&&(stable&0x0F00U)==0x0F00U&&confirmStable&&(raw&STOP_BUTTON_MASK))releaseBlocked=false;
 }
 uint16_t physicalButtons_state(){return stable;}
+
 
