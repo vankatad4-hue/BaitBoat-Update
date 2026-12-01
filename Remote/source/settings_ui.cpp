@@ -32,6 +32,8 @@ static lv_obj_t *brightnessSwitch = nullptr;
 static lv_obj_t *themeSwitch = nullptr;
 static lv_obj_t *timeoutLabel = nullptr;
 static lv_obj_t *settingsContent = nullptr;
+static lv_obj_t *settingsCategoryButtons[6] = {};
+static uint8_t settingsCategoryButtonCount = 0;
 static lv_timer_t *wifiScanTimer = nullptr;
 static lv_timer_t *wifiConnectTimer = nullptr;
 static uint32_t wifiConnectStartedAt = 0;
@@ -62,10 +64,14 @@ static lv_obj_t *sonarDeepDepth = nullptr;
 static lv_obj_t *sonarStatus = nullptr;
 static uint16_t screenTimeoutMinutes = 5;
 
-static const lv_color_t BG = lv_color_hex(0x081522);
-static const lv_color_t PANEL = lv_color_hex(0x10243A);
-static const lv_color_t TEXT = lv_color_hex(0xFFFFFF);
-static const lv_color_t ACCENT = lv_color_hex(0x174F92);
+// GitHub-style document hierarchy: quiet graphite surfaces, restrained borders,
+// and a clear blue selection make each settings section easy to scan.
+static const lv_color_t BG = lv_color_hex(0x0D1117);
+static const lv_color_t PANEL = lv_color_hex(0x161B22);
+static const lv_color_t TEXT = lv_color_hex(0xE6EDF3);
+static const lv_color_t ACCENT = lv_color_hex(0x1F6FEB);
+static const lv_color_t BORDER = lv_color_hex(0x30363D);
+static const lv_color_t LINK = lv_color_hex(0x58A6FF);
 
 // Create a consistently styled settings label.
 static lv_obj_t *makeLabel(lv_obj_t *parent, const char *value, int x, int y)
@@ -75,6 +81,15 @@ static lv_obj_t *makeLabel(lv_obj_t *parent, const char *value, int x, int y)
     lv_obj_set_pos(label, x, y);
     lv_obj_set_style_text_color(label, TEXT, LV_PART_MAIN);
     return label;
+}
+
+// Render settings page titles like document section headings: bright, concise,
+// and visually distinct from the supporting labels below them.
+static lv_obj_t *makeSectionTitle(lv_obj_t *parent, const char *value, int x, int y)
+{
+    lv_obj_t *title = makeLabel(parent, value, x, y);
+    lv_obj_set_style_text_color(title, LINK, LV_PART_MAIN);
+    return title;
 }
 
 // Create a button with a text label and a click callback.
@@ -87,7 +102,7 @@ static lv_obj_t *makeButton(lv_obj_t *parent, const char *value, int x, int y,
     lv_obj_set_style_bg_color(button, ACCENT, LV_PART_MAIN);
     lv_obj_set_style_radius(button, 8, LV_PART_MAIN);
     lv_obj_set_style_border_width(button, 1, LV_PART_MAIN);
-    lv_obj_set_style_border_color(button, lv_color_hex(0x347FC0), LV_PART_MAIN);
+    lv_obj_set_style_border_color(button, BORDER, LV_PART_MAIN);
     lv_obj_set_style_text_color(button, TEXT, LV_PART_MAIN);
     lv_obj_t *label = lv_label_create(button);
     lv_label_set_text(label, value);
@@ -319,7 +334,7 @@ static void buildSonarSection(lv_obj_t *parent)
     sonarDisplayPreferences_set(display);
     sonarAudio_setFishAlarmEnabled(fishAlarm);
 
-    makeLabel(parent, "НАСТРОЙКИ НА СОНАРА", 12, 8);
+    makeSectionTitle(parent, "НАСТРОЙКИ НА СОНАРА", 12, 8);
     makeLabel(parent, "ДЪЛБОЧИНА / ОБРАБОТКА", 12, 38);
     makeSonarDropdown(parent, "МАКСИМАЛНА ДЪЛБОЧИНА", 65,
         "Авто\n5 m\n10 m\n20 m\n30 m\n50 m\n100 m", range, &sonarRange);
@@ -501,19 +516,20 @@ static void connectWiFiEvent(lv_event_t *event)
 
 static void buildWiFiSection(lv_obj_t *parent)
 {
-    makeLabel(parent, "ИНТЕРНЕТ ПРЕЗ ТЕЛЕФОНЕН HOTSPOT", 18, 12);
-    makeLabel(parent, "ИМЕ НА МРЕЖАТА (SSID)", 18, 52);
+    makeSectionTitle(parent, "ИНТЕРНЕТ ПРЕЗ ТЕЛЕФОНЕН HOTSPOT", 18, 12);
+    makeLabel(parent, "HOTSPOT ИЛИ ДРУГА WI-FI МРЕЖА", 18, 38);
+    makeLabel(parent, "ИМЕ НА МРЕЖАТА (SSID)", 18, 66);
     ssidArea = lv_textarea_create(parent);
-    lv_obj_set_pos(ssidArea, 18, 78);
+    lv_obj_set_pos(ssidArea, 18, 90);
     lv_obj_set_size(ssidArea, 330, 44);
     lv_textarea_set_one_line(ssidArea, true);
     lv_textarea_set_max_length(ssidArea, 32);
     lv_textarea_set_placeholder_text(ssidArea, "ВЪВЕДИ ИМЕ НА WI-FI");
     lv_obj_add_event_cb(ssidArea, textAreaFocusEvent, LV_EVENT_FOCUSED, nullptr);
 
-    makeLabel(parent, "ПАРОЛА", 18, 134);
+    makeLabel(parent, "ПАРОЛА", 18, 142);
     passwordArea = lv_textarea_create(parent);
-    lv_obj_set_pos(passwordArea, 18, 160);
+    lv_obj_set_pos(passwordArea, 18, 166);
     lv_obj_set_size(passwordArea, 330, 44);
     lv_textarea_set_one_line(passwordArea, true);
     lv_textarea_set_max_length(passwordArea, 64);
@@ -521,8 +537,8 @@ static void buildWiFiSection(lv_obj_t *parent)
     lv_textarea_set_placeholder_text(passwordArea, "ВЪВЕДИ WI-FI ПАРОЛА");
     lv_obj_add_event_cb(passwordArea, textAreaFocusEvent, LV_EVENT_FOCUSED, nullptr);
 
-    makeButton(parent, "СКАНИРАЙ", 370, 78, 120, scanWiFiEvent);
-    makeButton(parent, "СВЪРЖИ", 370, 160, 120, connectWiFiEvent);
+    makeButton(parent, "СКАНИРАЙ", 370, 90, 120, scanWiFiEvent);
+    makeButton(parent, "СВЪРЖИ", 370, 166, 120, connectWiFiEvent);
     wifiStatus = makeLabel(parent, wifiConnectActive ? "СВЪРЗВАНЕ КЪМ ТЕЛЕФОННИЯ HOTSPOT..." :
                            (WiFi.status() == WL_CONNECTED ? "HOTSPOT Е СВЪРЗАН; ИНТЕРНЕТЪТ ЗАВИСИ ОТ ТЕЛЕФОНА." :
                             (wifiHotspotEnabled ? "HOTSPOT Е ЗАПАЗЕН; ИЗЧАКВА СЕ ВРЪЗКА." : "WI-FI Е ИЗКЛЮЧЕН.")), 18, 220);
@@ -554,7 +570,7 @@ static void buildWiFiSection(lv_obj_t *parent)
 
 static void buildDisplaySection(lv_obj_t *parent)
 {
-    makeLabel(parent, "ДИСПЛЕЙ", 18, 12);
+    makeSectionTitle(parent, "ДИСПЛЕЙ", 18, 12);
     makeLabel(parent, "ПОДСВЕТКА", 18, 62);
     brightnessSwitch = lv_switch_create(parent);
     lv_obj_set_pos(brightnessSwitch, 250, 52);
@@ -572,7 +588,7 @@ static void buildDisplaySection(lv_obj_t *parent)
 
 // Build a clear placeholder for categories whose hardware integration is not yet complete.
 static void buildDiagnosticsSection(lv_obj_t *parent){
-    makeLabel(parent,"СИСТЕМНА ДИАГНОСТИКА",18,12);
+    makeSectionTitle(parent,"СИСТЕМНА ДИАГНОСТИКА",18,12);
     char text[180];
     snprintf(text,sizeof(text),"RAM: %lu B | PSRAM: %lu B",(unsigned long)ESP.getFreeHeap(),(unsigned long)ESP.getFreePsram());
     makeLabel(parent,text,18,55);
@@ -626,7 +642,7 @@ static void openCalibrationEvent(lv_event_t *event)
 }
 static void buildControlsSection(lv_obj_t *parent)
 {
-    makeLabel(parent,"СТИКОВЕ / УПРАВЛЕНИЕ",12,12);
+    makeSectionTitle(parent,"СТИКОВЕ / УПРАВЛЕНИЕ",12,12);
     controlLayoutLabel=makeLabel(parent,joystick_getLayout()==CONTROL_TANK?"СХЕМА: ТАНК":"СХЕМА: КОРМИЛО",12,54);
     makeButton(parent,"СМЕНИ СХЕМА",340,48,180,layoutSettingsEvent);
     controlOverrideLabel=makeLabel(parent,joystick_getAutopilotOverride()==OVERRIDE_TEMPORARY?"ОВЕРРАЙД: ВРЕМЕНЕН":"ОВЕРРАЙД: РЪЧЕН РЕЖИМ",12,105);
@@ -673,7 +689,7 @@ static void mapSourceCycleEvent(lv_event_t *event)
 }
 static void buildMapSection(lv_obj_t *parent)
 {
-    makeLabel(parent, "ИЗТОЧНИК НА КАРТАТА", 18, 12);
+    makeSectionTitle(parent, "ИЗТОЧНИК НА КАРТАТА", 18, 12);
     makeLabel(parent, "РЕЖИМ:", 18, 62);
     mapSourceLabel = makeLabel(parent, mapSource_modeLabel(mapSource_getMode()), 250, 62);
     mapWiFiLabel = makeLabel(parent, "HOTSPOT: ПРОВЕРКА | ИНТЕРНЕТ: ПРОВЕРКА", 18, 350);
@@ -694,6 +710,15 @@ static void categoryEvent(lv_event_t *event)
     if (lv_event_get_code(event) != LV_EVENT_CLICKED || settingsContent == nullptr)
         return;
     const char *category = static_cast<const char *>(lv_event_get_user_data(event));
+    static const char *const categoryKeys[] = {
+        "WIFI", "ДИСПЛЕЙ", "CONTROLS", "SONAR", "MAP", "SYSTEM"};
+    for (uint8_t i = 0; i < settingsCategoryButtonCount; ++i)
+    {
+        const bool selected = strcmp(category, categoryKeys[i]) == 0;
+        lv_obj_set_style_bg_color(settingsCategoryButtons[i], selected ? ACCENT : BG, LV_PART_MAIN);
+        lv_obj_set_style_border_color(settingsCategoryButtons[i], selected ? LINK : BORDER, LV_PART_MAIN);
+        lv_obj_set_style_border_width(settingsCategoryButtons[i], selected ? 2 : 1, LV_PART_MAIN);
+    }
     hideKeyboard();
     stopWiFiUiTimers(true);
     lv_obj_clean(settingsContent);
@@ -751,6 +776,13 @@ static void categoryEvent(lv_event_t *event)
 static void makeCategoryButton(lv_obj_t *parent, const char *title, const char *category, int y)
 {
     lv_obj_t *button = makeButton(parent, title, 8, y, 145, nullptr);
+    const bool selected = strcmp(category, "WIFI") == 0;
+    lv_obj_set_style_bg_color(button, selected ? ACCENT : BG, LV_PART_MAIN);
+    lv_obj_set_style_border_color(button, selected ? LINK : BORDER, LV_PART_MAIN);
+    lv_obj_set_style_border_width(button, selected ? 2 : 1, LV_PART_MAIN);
+    lv_obj_set_style_radius(button, 6, LV_PART_MAIN);
+    if (settingsCategoryButtonCount < 6)
+        settingsCategoryButtons[settingsCategoryButtonCount++] = button;
     lv_obj_add_event_cb(button, categoryEvent, LV_EVENT_CLICKED, const_cast<char *>(category));
 }
 
@@ -796,7 +828,7 @@ void settingsUI_open(lv_obj_t *returnScreen)
     lv_obj_set_style_pad_all(nav, 8, LV_PART_MAIN);
     lv_obj_set_style_radius(nav, 8, LV_PART_MAIN);
     lv_obj_set_style_border_width(nav, 1, LV_PART_MAIN);
-    lv_obj_set_style_border_color(nav, lv_color_hex(0x2366A4), LV_PART_MAIN);
+    lv_obj_set_style_border_color(nav, BORDER, LV_PART_MAIN);
 
     settingsContent = lv_obj_create(settingsScreen);
     lv_obj_set_pos(settingsContent, 188, 65);
@@ -805,7 +837,7 @@ void settingsUI_open(lv_obj_t *returnScreen)
     lv_obj_set_style_pad_all(settingsContent, 8, LV_PART_MAIN);
     lv_obj_set_style_radius(settingsContent, 8, LV_PART_MAIN);
     lv_obj_set_style_border_width(settingsContent, 1, LV_PART_MAIN);
-    lv_obj_set_style_border_color(settingsContent, lv_color_hex(0x2366A4), LV_PART_MAIN);
+    lv_obj_set_style_border_color(settingsContent, BORDER, LV_PART_MAIN);
     lv_obj_add_flag(settingsContent, LV_OBJ_FLAG_SCROLLABLE);
 
     // This first settings release opens the Wi-Fi category by default.

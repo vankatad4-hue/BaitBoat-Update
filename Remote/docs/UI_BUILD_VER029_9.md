@@ -1,6 +1,6 @@
 # Remote UI build milestone — ver029.9
 
-Updated 2026-11-20. Source-only UI milestone; compile and simulator verification are still pending.
+Updated 2026-12-01. Source-only UI milestone; compile and simulator verification are still pending.
 
 ## Screen inventory
 - **Main operating screen (800×480):** radio/battery/mode header; equal map and sonar panes; Bulgarian labels; map zoom/source/manager controls; manual, autopilot, return-home, mission, calibration and STOP controls; live joystick and safety footer.
@@ -8,7 +8,7 @@ Updated 2026-11-20. Source-only UI milestone; compile and simulator verification
 - **Sonar pane:** depth-scale labels, grid, bottom trace and illustrative fish arches. All visual traces are explicitly marked DEMO; the UI does not read sonar measurements and must not be used to infer fish/depth.
 - **Mission planner:** 16 persisted waypoint slots; set home, capture fresh GPS, select, clear, bait/hook planning flags. Selected point now shows its coordinates and computes range/bearing only while GPS fix is fresh (<2 s). Mission execution remains blocked.
 - **Joystick calibration:** calibration flow, ADC validity, endpoint/centre capture, dead-zone and neutral-required exit; safety lock preserved.
-- **Settings:** Wi-Fi, display, controls, sonar profile, map source and system sections; user-visible content localized into Bulgarian where available. Features not supported by current hardware/software are labeled as pending.
+- **Settings:** Wi-Fi, display, controls, sonar profile, map source and system sections; user-visible content localized into Bulgarian where available. Features not supported by current hardware/software are labeled as pending. The settings menu now uses a graphite, GitHub-inspired hierarchy with clear section titles and a highlighted active category; Wi-Fi explicitly supports a phone hotspot or another network and does not claim internet availability from Wi-Fi status alone.
 - **Offline Map Manager:** GPS/manual centre, 1 km area, zoom 14–19, storage estimate, coverage, staged import, validation, progress and fail-closed install.
 
 ## Sonar UI integration contract
