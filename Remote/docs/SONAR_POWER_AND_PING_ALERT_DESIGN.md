@@ -24,8 +24,8 @@ remains disabled. The acquisition driver is still disarmed, so there are no
 ADC/DMA or TUSS task hooks to stop or restart. The dedicated compile profile
 passed locally and in the latest CI run. The exact commit's Boat/Remote target
 build and Sonar host/target workflows also passed:
-[Boat/Remote build #46747950756](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46747950756) ·
-[Sonar host and target #46747950955](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46747950955).
+[Boat/Remote build #46820645744](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46820645744) ·
+[Sonar host and target #46820645715](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46820645715).
 
 Boat GPIO21 RX and GPIO47 TX, and Sonar GPIO17 RX/GPIO22 TX, are provisional.
 All physical UART audit flags remain unsigned. Check the exact board modules,

@@ -22,17 +22,18 @@ switch circuitry, and wake fanout remain unsigned; runtime activation remains
 hard-disabled. KiCad is not installed here, so no native schematic/ERC or PCB
 layout/DRC exists yet.
 
-**2026-12-02 exact-commit CI closeout:** commit `8bfb3a2eade32c6cf298ea12e1232b1963a6d373`
+**2026-12-02 exact-commit CI closeout:** commit `f44a0cb287c52be71459e63548484d4a2c5d081a`
 passed all five triggered GitHub workflows: Boat/Remote PlatformIO compile
-[#46747950756](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46747950756),
+[#46820645744](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46820645744),
 Sonar host and target profiles
-[#46747950955](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46747950955),
-Boat portable host [#46747950780](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46747950780),
-ZIP packaging [#46747950692](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46747950692),
-and source inventory [#46747951093](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46747951093).
+[#46820645715](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46820645715),
+Remote portable host [#46820645704](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46820645704),
+ZIP packaging [#46820645944](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46820645944),
+and source inventory [#46820646311](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46820646311).
 The Boat/Remote UI standby label now says deep sleep and explicitly marks AFE
-power as unverified. These are software-build results; no sonar board was
-connected or powered.
+power as unverified. The Remote target build also confirmed the warning fixes
+for UTF-8 message buffers and map-cache path sizing. These are software-build
+results; no sonar board was connected or powered.
 
 ## Latest software increment — 2026-12-01
 
