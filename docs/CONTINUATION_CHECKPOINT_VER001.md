@@ -1182,3 +1182,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Commit `fe2a340d59682e2a9d1eefde866174388d0becc1` makes `Esp32DbtUartTransmitter::sendEchoProfile()` reject null bin data and profile ID zero. This matches Boat's use of ID zero as “no profile receipt” and prevents producing a frame Boat will reject.
 - Sonar host and all six disarmed PlatformIO target profiles passed on the exact commit in [run 46919602866](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46919602866). No Sonar runtime, ADC, TUSS4470, or UART hardware was activated. The synced branch is `platformio-unified-r30h20` at `fe2a340d` before this documentation commit.
+
+### Heartbeat receipt codec contract coverage — 2026-12-02
+
+- Commit `19604c2d34f3403f51b73953482f5f4aac1e30a7` adds matching Boat and Remote codec cases for valid sonar receipt IDs/chunks, last-chunk bounds, zero-ID/nonzero-chunk rejection, out-of-range chunk rejection, and reserved-byte rejection.
+- Exact-head checks passed: Boat host [46921117304](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46921117304), Remote host [46921117543](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46921117543), Boat/Remote PlatformIO no-flash [46921117036](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46921117036), and ZIP package [46921117108](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46921117108). The Sonar code is unchanged from the prior passing host/all-six-target run [46919602866](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46919602866).
+- This verifies heartbeat wire encoding/decoding only. It does not simulate sender retry deadlines, received-radio loss, throughput, or STOP latency. The local branch and checkout are synced at `19604c2d` before the checkpoint-document commit.
