@@ -50,6 +50,9 @@ SonarDbtTransmitStatus Esp32DbtUartTransmitter::sendDetectedDepth(
 
 bool Esp32DbtUartTransmitter::sendEchoProfile(uint8_t profileId,
                                                const uint8_t bins[128]) {
+  // Boat reserves profile ID zero to mean "no outstanding profile" in its
+  // authenticated heartbeat receipt, so reject it at the Sonar source too.
+  if (profileId == 0U || !bins) return false;
   return sendDataFrame(sonar_data_v1::ECHO_PROFILE, profileId, bins, 128U);
 }
 
