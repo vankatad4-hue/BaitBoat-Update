@@ -32,6 +32,7 @@
 static_assert(REMOTE_R30H9_MARKER_GPIO == -1 && REMOTE_R30H9_GPIO_OUTPUT_SIGNED == 0,
               "Remote diagnostic marker must stay unwired and unsigned");
 #include "radio_utc_time_v1.h"
+#include "sonar_profile_ack_v1.h"
 #include <sys/time.h>
 #include <Wire.h>
 #include <esp_system.h>
@@ -76,25 +77,20 @@ static uint32_t g_lastPrimaryHeartbeat=0;
 // Latest authenticated primary sonar fragment; heartbeats repeat this tiny
 // receipt until it ages out so the Boat can safely retry lost profile chunks.
 static portMUX_TYPE g_sonarProfileAckMux=portMUX_INITIALIZER_UNLOCKED;
-static uint8_t g_sonarProfileAckId=0U,g_sonarProfileAckChunk=0U;
-static uint32_t g_sonarProfileAckAtMs=0U;
-static constexpr uint32_t SONAR_PROFILE_ACK_LIFETIME_MS=1500U;
+static sonar_profile_ack_v1::Receipt g_sonarProfileAck;
 static void sonarProfileAckRecord(uint8_t profileId,uint8_t chunk,uint32_t now){
     portENTER_CRITICAL(&g_sonarProfileAckMux);
-    g_sonarProfileAckId=profileId;g_sonarProfileAckChunk=chunk;g_sonarProfileAckAtMs=now;
+    g_sonarProfileAck.record(profileId,chunk,now);
     portEXIT_CRITICAL(&g_sonarProfileAckMux);
 }
 static void sonarProfileAckSnapshot(uint32_t now,uint8_t &profileId,uint8_t &chunk){
-    profileId=0U;chunk=0U;
     portENTER_CRITICAL(&g_sonarProfileAckMux);
-    if(g_sonarProfileAckId!=0U&&uint32_t(now-g_sonarProfileAckAtMs)<=SONAR_PROFILE_ACK_LIFETIME_MS){
-        profileId=g_sonarProfileAckId;chunk=g_sonarProfileAckChunk;
-    }
+    g_sonarProfileAck.snapshot(now,profileId,chunk);
     portEXIT_CRITICAL(&g_sonarProfileAckMux);
 }
 static void sonarProfileAckClear(){
     portENTER_CRITICAL(&g_sonarProfileAckMux);
-    g_sonarProfileAckId=0U;g_sonarProfileAckChunk=0U;g_sonarProfileAckAtMs=0U;
+    g_sonarProfileAck.clear();
     portEXIT_CRITICAL(&g_sonarProfileAckMux);
 }
 static uint32_t g_lastBackupTxMs=0,g_lastBackupTxAttemptMs=0;
