@@ -136,6 +136,13 @@ and all six disarmed target profiles passed again in
   only; no sensor, SPI, ADC, UART transmitter, Wi-Fi, or transducer drive is
   instantiated in the default firmware.
 
+## Profile receipt retry state machine — 2026-12-02
+
+- `Common/source/sonar_profile_tx_v1.h` is now the canonical stop-and-wait policy shared with staged Boat/Remote headers. Boat legacy and async radio schedulers share its 350 ms retry interval, four-transmission cap, matching active profile/chunk ACK rule, 15 s transfer expiry, and session reset behavior. It remains scheduler policy; it does not operate the sonar hardware.
+- Boat host coverage exercises wrong, stale, duplicate and premature receipts; retry timing and exhaustion; transfer expiry; each-chunk completion; reset; and millisecond wraparound. The initial CI run found a test double-poll at a retry deadline and missing `.gitignore` entries for staged copies. Both were corrected in `fab85eca`.
+- Exact-head software checks all passed on `fab85eca`: Boat host tests [#46923320110](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46923320110), Boat/Remote no-flash PlatformIO [#46923319980](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46923319980), Sonar host plus six disarmed target profiles [#46923320317](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46923320317), source inventory [#46923320221](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46923320221), and ZIP package [#46923320242](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46923320242). Local `g++` and PlatformIO were unavailable; no board or RF test was run.
+- Remaining: enable only after active acquisition produces calibrated profiles; then test lost-fragment retry, link airtime and STOP latency on the actual two-endpoint radio setup. Acquisition pins/timing/calibration and physical dual-core acceptance still require the boards and bench evidence.
+
 ## Open integration tasks
 
 1. Inspect and record the exact Shield 002 revision, Lucky wired D+T model,
