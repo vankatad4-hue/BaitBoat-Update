@@ -755,7 +755,8 @@ static void categoryEvent(lv_event_t *event)
         else lv_obj_clear_state(brightnessSwitch, LV_STATE_CHECKED);
         if (nightMode) lv_obj_add_state(themeSwitch, LV_STATE_CHECKED);
         else lv_obj_clear_state(themeSwitch, LV_STATE_CHECKED);
-        char timeoutText[96];
+        // The text is UTF-8 Bulgarian; reserve enough bytes for its full copy.
+        char timeoutText[160];
         snprintf(timeoutText, sizeof(timeoutText),
                  "ИЗКЛЮЧВАНЕ СЛЕД: %u min (настройката е запазена; затъмняването не е активно)",
                  static_cast<unsigned>(screenTimeoutMinutes));

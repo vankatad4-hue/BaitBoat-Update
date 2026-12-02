@@ -14,8 +14,10 @@ static_assert(REMOTE_SONAR_BUZZER_ENABLED == 0 || REMOTE_SONAR_BUZZER_PIN >= 0,
 
 namespace {
 bool alarmEnabled = false;
+#if REMOTE_SONAR_BUZZER_ENABLED
 bool toneActive = false;
 uint32_t toneStartedAtMs = 0U;
+#endif
 }
 
 bool sonarAudio_outputAvailable() {

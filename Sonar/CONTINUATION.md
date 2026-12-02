@@ -1,6 +1,6 @@
 # Sonar coprocessor continuation
 
-**Updated:** 2026-12-01
+**Updated:** 2026-12-02
 **Target:** owner's classic ESP32-DevKitC V4, 4 MB flash; custom integrated
 Flytec TUSS4470 shield proposal, not yet commissioned.
 
@@ -21,6 +21,18 @@ request by a candidate 500 ms boot settle. This replaces earlier light-sleep/UAR
 switch circuitry, and wake fanout remain unsigned; runtime activation remains
 hard-disabled. KiCad is not installed here, so no native schematic/ERC or PCB
 layout/DRC exists yet.
+
+**2026-12-02 exact-commit CI closeout:** commit `8bfb3a2eade32c6cf298ea12e1232b1963a6d373`
+passed all five triggered GitHub workflows: Boat/Remote PlatformIO compile
+[#46747950756](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46747950756),
+Sonar host and target profiles
+[#46747950955](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46747950955),
+Boat portable host [#46747950780](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46747950780),
+ZIP packaging [#46747950692](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46747950692),
+and source inventory [#46747951093](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46747951093).
+The Boat/Remote UI standby label now says deep sleep and explicitly marks AFE
+power as unverified. These are software-build results; no sonar board was
+connected or powered.
 
 ## Latest software increment — 2026-12-01
 

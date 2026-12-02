@@ -22,7 +22,10 @@ This power gate is not physically implemented yet. The gate component and supply
 ratings are TBD, the firmware runtime is compile-gated, and hardware activation
 remains disabled. The acquisition driver is still disarmed, so there are no
 ADC/DMA or TUSS task hooks to stop or restart. The dedicated compile profile
-must be rebuilt after the pin and sleep-path edits; no build result is claimed.
+passed locally and in the latest CI run. The exact commit's Boat/Remote target
+build and Sonar host/target workflows also passed:
+[Boat/Remote build #46747950756](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46747950756) ·
+[Sonar host and target #46747950955](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46747950955).
 
 Boat GPIO21 RX and GPIO47 TX, and Sonar GPIO17 RX/GPIO22 TX, are provisional.
 All physical UART audit flags remain unsigned. Check the exact board modules,
@@ -57,5 +60,6 @@ verified. An active buzzer generally only switches its fixed pitch.
 3. Assign R-J6 to a verified PWM-capable Remote GPIO with an appropriate
    driver, enable the audio gate, and confirm the saved fish-alarm setting
    produces one debounced tone per strong echo candidate.
-4. Build all affected PlatformIO targets and run the exact-commit host/CI
-   checks. These results are not claimed until observed and recorded.
+4. Rebuild all affected PlatformIO targets and rerun exact-commit host/CI checks
+   after subsequent code changes. Compile success does not replace physical
+   commissioning or acceptance.

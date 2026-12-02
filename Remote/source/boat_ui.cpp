@@ -605,7 +605,8 @@ static void drawSonarPlot(uint16_t width, uint16_t height)
     for (lv_obj_t *label : sonarScaleLabels)
         if (label) lv_obj_remove_flag(label, LV_OBJ_FLAG_HIDDEN);
     if (sonarViewHint) {
-        char coverage[90];
+        // Bulgarian status strings are UTF-8, so size for bytes, not glyphs.
+        char coverage[128];
         if (sonarReplayActive)
             snprintf(coverage, sizeof(coverage), "СИМУЛАЦИЯ • ПИНГОВЕ БЕЗ АЗИМУТ • ЗВУК ИЗКЛ.");
         else if (sonarTopViewDepthValid)
@@ -1353,7 +1354,7 @@ void updateBoatScreen(const BoatState &state)
         if (sonarStatus) lv_label_set_text(sonarStatus, "СИМУЛАЦИЯ • ЕХО-ПИНГОВЕ • ЗВУК ИЗКЛ.");
         if (sonarViewHint) lv_label_set_text(sonarViewHint, "DEMO: СИНТЕТИЧНИ ДАННИ • ХАРДУЕРЪТ НЕ СЕ ЧЕТЕ");
     } else if (sonarSoftwareStandby) {
-        if (sonarStatus) lv_label_set_text(sonarStatus, "SONAR ESP32 LIGHT SLEEP • SHIELD POWER NOT CUT");
+        if (sonarStatus) lv_label_set_text(sonarStatus, "SONAR ESP32 DEEP SLEEP • AFE POWER UNVERIFIED");
         if (sonarViewHint) lv_label_set_text(sonarViewHint, "STANDBY: НЯМА ОБРАБОТКА НА ПРОФИЛИ ОТ ДИСТАНЦИОННОТО");
     }
     if(weatherLabel){
@@ -1381,7 +1382,7 @@ void updateBoatScreen(const BoatState &state)
         } else if (sonarReplayActive) {
             lv_label_set_text(sonarStatus, "СИМУЛАЦИЯ • ЕХО-ПИНГОВЕ • ЗВУК ИЗКЛ.");
         } else if (sonarSoftwareStandby) {
-            lv_label_set_text(sonarStatus, "SONAR ESP32 LIGHT SLEEP • SHIELD POWER NOT CUT");
+            lv_label_set_text(sonarStatus, "SONAR ESP32 DEEP SLEEP • AFE POWER UNVERIFIED");
         } else if (sonarTopViewDepthValid) {
             if (!state.sonarEchoProfileValid) {
                 lv_label_set_text(sonarStatus, "НЯМА СВЕЖ ЕХО-ПРОФИЛ");
@@ -1637,9 +1638,9 @@ void boatUI_physicalAction(uint8_t id){
  if(id==15){if(missionUI_isOpen())missionUI_close();return;}
  if(id==0){settingsUI_open(mainScreen);return;}
  if(id==1){joystickCalibrationUI_open(mainScreen);return;}
- if(missionUI_isOpen()){
-  if(id==14)missionUI_close();return;
- }
+ // Mission planning owns its controls while open; all other physical actions
+ // are ignored until the explicit cancel path above closes the page.
+ if(missionUI_isOpen())return;
  if(lv_screen_active()!=mainScreen||mapManagerActive)return;
  switch(id){
   case 12:case 13:break; // Lights and Slow/Fast await an accepted Boat-side command interface.

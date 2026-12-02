@@ -53,8 +53,8 @@ uint32_t expectedReadCrc = 0U;
 uint8_t transactionLake = 0U;
 char activePngPath[128] = {};
 char activePngTempPath[132] = {};
-char activeMetaPath[132] = {};
-char activeMetaTempPath[136] = {};
+char activeMetaPath[136] = {};
+char activeMetaTempPath[140] = {};
 
 uint32_t crc32Update(uint32_t crc, const uint8_t *data, size_t length)
 {
@@ -89,7 +89,10 @@ bool makePaths(const online_tile_request::TileKey &key)
         return false;
 
     const String full = lakeStorage_path(relative);
-    if (!full.length() || full.length() + 5U >= sizeof(activeMetaTempPath))
+    // Keep every derived filename within its own destination buffer; the
+    // longest suffix is ".meta.tmp" on the metadata temporary path.
+    if (!full.length() || full.length() >= sizeof(activePngPath) ||
+        full.length() + 10U > sizeof(activeMetaTempPath))
         return false;
     snprintf(activePngPath, sizeof(activePngPath), "%s", full.c_str());
     snprintf(activePngTempPath, sizeof(activePngTempPath), "%s.tmp", activePngPath);
