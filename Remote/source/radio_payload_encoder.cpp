@@ -9,7 +9,8 @@ bool radio_encodeHeartbeatPayload(uint8_t flags,uint8_t build,uint8_t out[8]){
  return radio_encodeHeartbeatWithSonarAck(flags,build,0U,0U,out);
 }
 bool radio_encodeHeartbeatWithSonarAck(uint8_t flags,uint8_t build,uint8_t profileId,uint8_t chunk,uint8_t out[8]){
- if(!out)return false;clear8(out);
+ if(!out)return false;
+ clear8(out);
  if((flags&0xF0U)!=0||(profileId==0U?chunk!=0U:chunk>=sonar_profile_v1::CHUNK_COUNT))return false;
  out[0]=flags;out[1]=build;out[2]=profileId;out[3]=chunk;return true;
 }
