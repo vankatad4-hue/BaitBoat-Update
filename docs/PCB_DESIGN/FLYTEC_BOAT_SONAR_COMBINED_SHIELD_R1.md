@@ -1,0 +1,41 @@
+# Flytec combined Boat + Sonar shield — R1
+
+**Status:** concept and trial-fit preview only; not a schematic, verified fit, or fabrication design. Updated 2026-12-02.
+
+## Decision and trial envelope
+
+Combine the Boat ESP32-S3 carrier interface and independent 4 MB / 40-pin classic ESP32 Sonar coprocessor with the TUSS4470 front end on one custom PCB. Keep Remote on its own shield. The Open Echo shield is excluded; use the TUSS4470 circuit as the design reference. Keep motor drivers and solenoid drivers off this PCB.
+
+Use the historical **77 × 79 mm** carrier outline as a trial target because the owner asked to explore the old free-space dimensions. This is not a measured hull opening or a currently validated mechanical limit. Board height, mounting holes, cover clearance, connector access and antenna keepouts are unknown. Archived project notes also disagree between a 14 mm carrier envelope and approximately 30 mm compartment height; neither is treated as verified.
+
+The preview packs two DevKit modules as approximate 54 × 28 mm outlines on the left and reserves a narrow 20 mm strip for the TUSS/AFE and power interface. Classic DevKitC dimensions are available from Espressif; the exact S3 DevKit variant, connector projection, socket/keepout needs, and owner's 40-pin classic board revision still need matching to official CAD. The narrow AFE strip is a fit risk and may force a larger outline or alternate mounting arrangement.
+
+## Electrical architecture
+
+- Boat DevKitC-1 remains the Boat processor. Sonar DevKitC V4 remains an independent processor; the combined PCB is a shared carrier, not a single-CPU design.
+- TUSS4470 receive/drive circuitry, probe connector, decoupling and pulse-current loop stay together in the AFE section. Keep the high-current burst return local to TUSS and separated from both MCU/RF returns.
+- Boat GPIO47 on the S3 is 1.8 V domain per the selected N32R16V variant. Do not route directly to 3.3 V Sonar GPIO17/GPIO33. Reserve a fixed-direction dual-supply translator or a different audited Boat pin; the translator choice, default state and power sequencing need schematic review.
+- Sonar-to-Boat TX at candidate GPIO22 to Boat candidate GPIO21 remains DNI until the physical header mapping and levels are verified.
+- Lucky D+T water-temperature input is kept as an isolated, uncommitted/DNI interface. Current documents do not establish that its cable carries a digital bus or specify a protocol. The existing normalized temperature packet is only the downstream software transport.
+- Provide separated logic and TUSS supply domains, default-off AFE power control, test points, removable USB/power isolation, and edge connectors only after current, fuse, cable and connector requirements are known.
+- Combined reference designators, exact socket footprints, board stack-up, trace widths, drill pattern and edge connector locations are not yet assigned.
+
+## What software simulation can validate
+
+The LTspice behavioral model in [`simulation/`](simulation/README.md) verifies a candidate active-low wake pulse, boot-settle delay, UART start-bit width and idealized logic-level translation. Firmware host simulation can validate protocol, state machines, telemetry freshness and synthetic readings. Neither simulation can establish physical board fit, real translator behavior, sonar acquisition, sonar temperature, RF performance, thermal behavior, power integrity or actuator safety.
+
+## Next design steps
+
+1. Import the exact Espressif DevKit dimension/PCB DXFs and the user's 40-pin board outline into a real CAD project; confirm which physical board revision is owned.
+2. Capture the integrated schematic from the TUSS4470 TI reference and audited controller pin map. Use globally unique reference designators and the correct 1.8↔3.3 V Boat/Sonar logic interface.
+3. Perform ERC, footprints, 3D clearance and DRC against the 77 × 79 mm trial outline. The result only proves the modeled geometry; it cannot prove the hull opening.
+4. If the modeled assembly does not leave adequate AFE, connector and antenna clearance, enlarge the PCB or move the DevKit modules; do not compress unsafe RF or pulse-current spacing to satisfy the old envelope.
+5. Keep software-only commissioning profiles clearly labelled. Do not make a synthetic sonar or temperature reading appear live, and keep unverified power outputs fail-safe.
+
+## References
+
+- [ESP32-S3-DevKitC-1 v1.1 user guide and official dimensions source](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide_v1.1.html)
+- [ESP32-DevKitC V4 user guide and official dimensions files](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html)
+- [TI TUSS4470 datasheet](https://www.ti.com/lit/ds/symlink/tuss4470.pdf)
+- [Lucky D+T digital temperature interface status](../LUCKY_DT_DIGITAL_TEMPERATURE_R1.md)
+- [Combined carrier trial-fit preview](BOAT_SONAR_COMBINED_SHIELD_PREVIEW_R1.svg)

@@ -1,6 +1,6 @@
 # Flytec Boat, Remote and Sonar Carrier Shields — Design R1
 
-**Status:** schematic-stage design draft. Boat, Remote, and Sonar use separate carrier/interface PCBs; none is fabrication-ready. Boat and Remote carry low-voltage interfaces only. The Sonar board includes the TUSS4470 driver IC, but no external power stage or selected transducer-drive supply is released. Motor bridges, solenoid/release drivers, and their load connectors are excluded. Firmware GPIO and module interfaces remain subject to the project’s physical sign-off gates.
+**Status:** superseded architecture draft. The current owner request is one combined Boat + Sonar shield and a separate Remote shield. See [combined Boat/Sonar shield R1](FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md) and its [77 × 79 mm trial-fit preview](BOAT_SONAR_COMBINED_SHIELD_PREVIEW_R1.svg). This document's separate Boat carrier and Sonar shield descriptions are historical; neither is fabrication-ready. Motor bridges, solenoid/release drivers, and their load connectors remain excluded.
 
 ## Design intent
 
@@ -10,6 +10,7 @@ The Boat and Remote carriers distribute low-voltage rails and signals. No board 
 
 ## Visual previews
 
+- [Combined Boat + Sonar shield R1](FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md) is the current concept; its 77 × 79 mm fit has not been validated in CAD or against the hull.
 - [Boat, Remote and integrated Sonar shield preview R3](BOAT_REMOTE_SONAR_SHIELDS_PREVIEW_R3.svg) shows illustrative module/connector placement and the custom ESP32/TUSS4470 board.
 - [Remote isometric controller concept R2](../../Remote/New_Handheld_Remote/CONCEPT/REMOTE_ISOMETRIC_CARRIER_CONCEPT_R2.svg) places the dual joysticks at the top, display in the middle, and the 1×4 / 2×4 button banks below their respective sticks.
 - [Remote front and internal architecture R2](../../Remote/New_Handheld_Remote/CONCEPT/REMOTE_CARRIER_CONCEPT_R2.svg) shows the revised hand-control placement and the one-piece battery / carrier arrangement.

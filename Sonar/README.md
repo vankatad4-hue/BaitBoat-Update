@@ -30,7 +30,7 @@ The pin constants are not yet an instruction to wire the shield.
 The current implementation state and next software/hardware gates are tracked
 in [`CONTINUATION.md`](CONTINUATION.md).
 
-The current hardware proposal is one [integrated custom TUSS4470 shield](../docs/PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md), based on the TI reference design. It replaces the separately proposed Open Echo board. The [combined Boat/Remote/Sonar shield preview](../docs/PCB_DESIGN/BOAT_REMOTE_SONAR_SHIELDS_PREVIEW_R3.svg) shows the DevKitC and TUSS4470 circuitry on one PCB. This remains conceptual until the exact board, transducer and electrical interfaces are verified.
+The current hardware concept is a [combined Boat + Sonar shield](../docs/PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md): Boat ESP32-S3, Sonar ESP32 DevKitC V4 and custom TUSS4470 circuitry share one carrier, while Remote remains separate. It replaces the separate Boat-carrier/Sonar-shield drafts and excludes Open Echo. The [combined-board fit preview](../docs/PCB_DESIGN/BOAT_SONAR_COMBINED_SHIELD_PREVIEW_R1.svg) uses the historical 77 × 79 mm envelope as a trial target only. No KiCad fit, ERC, DRC or hull fit has yet been established.
 
 The updated power/wake candidate uses GPIO16 for a default-off TUSS supply gate, GPIO33 for active-low RTC deep-sleep wake, and GPIO17 for Boat commands after startup. Boat GPIO47 is proposed to fan out to GPIO17 and GPIO33; this is not the UART wake mechanism. The pin map and all control remain unsigned and disarmed until the switch, wake pulse, connector, and level audits are complete.
 
@@ -60,12 +60,14 @@ connecting the shield or Boat UART.
 
 The candidate [Lucky wired D+T transducer](https://www.luckylaker.com/products/luckylaker-sensor-718lic)
 is listed by its manufacturer as a 200 kHz, 45-degree, fish-finder-only
-transducer. The public product information does not specify a temperature
-element's wires, resistance curve, interface, or data protocol. Therefore the
-TUSS profile and water-temperature input remain disabled until the actual
-transducer documentation and wiring are available. Select the TUSS4470 receive
-and filter network from the TI reference design after the probe's impedance and
-resonance are confirmed.
+transducer. The public product information advertises water-temperature
+capability but does not document a digital output, conductor mapping, voltage
+levels, or message protocol. The existing normalized temperature frame is a
+digital transport path only; it is not a Lucky sensor driver. See the
+[Lucky D+T digital temperature interface note](../docs/LUCKY_DT_DIGITAL_TEMPERATURE_R1.md).
+Do not invent a decoder or present synthetic temperature as a live measurement.
+Select the TUSS4470 receive and filter network from the TI reference design
+after the probe's impedance and resonance are confirmed.
 
 `src/dbt_sentence.h` contains a side-effect-free integer formatter for valid
 depths in Boat's accepted range. `src/esp32_dbt_uart_transmitter.*` is a

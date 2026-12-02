@@ -1,0 +1,22 @@
+* Flytec combined Boat/Sonar logic-interface timing check.
+* Behavioral bridge only: this is not a TI SN74AXC1T45 silicon model.
+* It tests the candidate 1.8 V Boat GPIO47 command waveform translated to
+* a 3.3 V Sonar wake/UART line under an assumed 50 pF load.
+
+VCCA vcca 0 1.8
+VCCB vccb 0 3.3
+* Active-low 20 ms wake pulse, then a UART start-bit low 500 ms after release.
+VBOAT boat_cmd 0 PWL(0 1.8 1u 0 20m 0 20.001m 1.8 520m 1.8 520.000001m 0 520.008681m 0 520.008682m 1.8)
+* Idealized direction-fixed 1.8 V -> 3.3 V level translator with 30 ohm output.
+BTRAN drive 0 V=if(V(boat_cmd)>0.9,3.3,0)
+ROUT drive sonar_cmd 30
+CLOAD sonar_cmd 0 50p
+RLOAD sonar_cmd 0 100k
+
+.tran 0 521m 0 1u
+.meas tran wake_low_width TRIG V(sonar_cmd) VAL=1.65 FALL=1 TARG V(sonar_cmd) VAL=1.65 RISE=1
+.meas tran wake_release_to_uart TRIG V(sonar_cmd) VAL=1.65 RISE=1 TARG V(sonar_cmd) VAL=1.65 FALL=2
+.meas tran sonar_high_min MIN V(sonar_cmd) FROM=22m TO=519m
+.meas tran sonar_low_max MAX V(sonar_cmd) FROM=1.1m TO=19.9m
+.meas tran uart_start_bit_width TRIG V(sonar_cmd) VAL=1.65 FALL=2 TARG V(sonar_cmd) VAL=1.65 RISE=2
+.end

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="900" viewBox="0 0 1180 900" role="img" aria-labelledby="title desc">
+  <title id="title">Flytec combined Boat and Sonar shield fit trial</title>
+  <desc id="desc">Top side concept for a 77 by 79 millimetre combined shield. Boat and Sonar DevKit footprints occupy the left area. TUSS4470 analog circuitry is reserved in a narrow right-side strip. Dimensions and fit remain preliminary.</desc>
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#0a141e"/><stop offset="1" stop-color="#111d29"/></linearGradient>
+    <linearGradient id="board" x2="0" y2="1"><stop stop-color="#267763"/><stop offset="1" stop-color="#164f48"/></linearGradient>
+    <linearGradient id="mod" x2="0" y2="1"><stop stop-color="#34424d"/><stop offset="1" stop-color="#202b34"/></linearGradient>
+    <style>
+      text{font-family:Segoe UI,Arial,sans-serif;fill:#edf5f5}.title{font-size:27px;font-weight:700}.sub{font-size:15px;fill:#aebfc8}.label{font-size:13px;font-weight:700}.small{font-size:11px;fill:#c5d1d6}.tiny{font-size:9px;fill:#bbc9ce}.board{fill:url(#board);stroke:#71c4a8;stroke-width:3}.module{fill:url(#mod);stroke:#b5c5ca;stroke-width:1.5}.afe{fill:#4c3b25;stroke:#e6b958;stroke-width:2}.danger{fill:#542d2d;stroke:#e67c76;stroke-width:1.5}.conn{fill:#dec78f;stroke:#fff0c1;stroke-width:1}.keep{fill:#463a50;stroke:#c7a6dd;stroke-width:1.5;stroke-dasharray:6 4}.rule{stroke:#435562;stroke-width:1}
+    </style>
+  </defs>
+  <rect width="1180" height="900" fill="url(#bg)"/>
+  <text x="52" y="54" class="small" letter-spacing="3">FLYTEC • HARDWARE DESIGN REVIEW • R1 CONCEPT</text>
+  <text x="52" y="98" class="title">Combined Boat + Sonar shield</text>
+  <text x="52" y="127" class="sub">Two processors on one trial carrier • Remote remains separate • motor/solenoid drivers excluded</text>
+  <rect x="55" y="165" width="462" height="474" rx="13" class="board"/>
+  <text x="72" y="190" class="label">77 × 79 mm trial outline</text>
+  <text x="72" y="207" class="tiny">Historical free-space target only • hull not measured</text>
+  <!-- Boat module, approximate 54 x 28 mm scaled 5.3 px/mm -->
+  <rect x="84" y="229" width="292" height="168" rx="11" class="module"/>
+  <text x="102" y="259" class="label">BOAT ESP32-S3 DevKitC-1</text>
+  <text x="102" y="280" class="small">Approx. 48 × 28 mm PCB body</text>
+  <rect x="101" y="295" width="58" height="59" rx="5" fill="#273743" stroke="#748b96"/>
+  <text x="113" y="321" class="tiny">S3</text><text x="107" y="338" class="tiny">N32R16V</text>
+  <rect x="376" y="265" width="14" height="72" rx="3" class="conn"/>
+  <text x="394" y="292" class="tiny">USB /</text><text x="394" y="305" class="tiny">edge access</text>
+  <!-- Sonar module -->
+  <rect x="84" y="410" width="292" height="168" rx="11" class="module"/>
+  <text x="102" y="440" class="label">SONAR ESP32 DevKitC V4</text>
+  <text x="102" y="461" class="small">40-pin / 4 MB • body about 48 × 28 mm</text>
+  <rect x="101" y="477" width="58" height="59" rx="5" fill="#273743" stroke="#748b96"/>
+  <text x="110" y="503" class="tiny">ESP32</text><text x="111" y="520" class="tiny">WROOM</text>
+  <rect x="376" y="446" width="14" height="72" rx="3" class="conn"/>
+  <text x="394" y="473" class="tiny">USB /</text><text x="394" y="486" class="tiny">edge access</text>
+  <!-- narrow AFE reserved strip -->
+  <rect x="404" y="224" width="96" height="338" rx="9" class="afe"/>
+  <text x="415" y="250" class="label">TUSS4470</text>
+  <text x="415" y="269" class="small">AFE strip</text>
+  <rect x="418" y="288" width="64" height="43" rx="4" fill="#272a2e" stroke="#dab35d"/>
+  <text x="430" y="314" class="tiny">U_TUSS</text>
+  <rect x="418" y="341" width="64" height="36" rx="4" fill="#363337" stroke="#d5b477"/>
+  <text x="428" y="363" class="tiny">RX / FLT</text>
+  <rect x="418" y="389" width="64" height="44" rx="4" class="conn"/>
+  <text x="429" y="407" class="tiny" fill="#18232a">PROBE</text><text x="422" y="421" class="tiny" fill="#18232a">connector</text>
+  <rect x="418" y="447" width="64" height="40" rx="4" fill="#31573e" stroke="#8ed18e"/>
+  <text x="429" y="470" class="tiny">AFE PWR</text>
+  <text x="415" y="508" class="tiny">Tight space:</text><text x="415" y="522" class="tiny">layout risk</text>
+  <text x="415" y="543" class="tiny">pulse return local</text>
+  <!-- antenna keepout -->
+  <rect x="74" y="216" width="20" height="177" rx="5" class="keep"/>
+  <rect x="74" y="397" width="20" height="177" rx="5" class="keep"/>
+  <text x="62" y="596" class="tiny">RF keepout</text>
+  <!-- trial dimensions -->
+  <line x1="55" y1="652" x2="517" y2="652" stroke="#d6e0e3" stroke-width="1.5"/>
+  <path d="M55 646v12M517 646v12" stroke="#d6e0e3"/>
+  <text x="241" y="672" class="small">77 mm</text>
+  <line x1="535" y1="165" x2="535" y2="639" stroke="#d6e0e3" stroke-width="1.5"/>
+  <path d="M529 165h12M529 639h12" stroke="#d6e0e3"/>
+  <text x="546" y="411" class="small" transform="rotate(90 546 411)">79 mm</text>
+  <!-- electrical notes -->
+  <text x="620" y="190" class="label">Interface notes</text>
+  <line x1="620" y1="204" x2="1115" y2="204" class="rule"/>
+  <circle cx="632" cy="236" r="6" fill="#e67c76"/>
+  <text x="650" y="240" class="label">Boat GPIO47 is 1.8 V</text>
+  <text x="650" y="261" class="small">Do not connect directly to Sonar 3.3 V GPIO17/33.</text>
+  <text x="650" y="279" class="small">Reserve reviewed dual-supply level translation.</text>
+  <circle cx="632" cy="321" r="6" fill="#7bc98a"/>
+  <text x="650" y="325" class="label">Independent processors</text>
+  <text x="650" y="346" class="small">Boat controls the craft; Sonar owns TUSS acquisition.</text>
+  <text x="650" y="364" class="small">UART candidates remain isolated/DNI pending audit.</text>
+  <circle cx="632" cy="406" r="6" fill="#e6b958"/>
+  <text x="650" y="410" class="label">Lucky D+T temperature</text>
+  <text x="650" y="431" class="small">No public digital interface or pinout found.</text>
+  <text x="650" y="449" class="small">Reserve an isolated/DNI path; don't invent a decoder.</text>
+  <circle cx="632" cy="491" r="6" fill="#c7a6dd"/>
+  <text x="650" y="495" class="label">Fit is not yet demonstrated</text>
+  <text x="650" y="516" class="small">The AFE strip and antenna keepouts are crowded.</text>
+  <text x="650" y="534" class="small">Exact DevKit CAD, connector reach, mounting holes,</text>
+  <text x="650" y="552" class="small">height and hull space still need CAD/confirmation.</text>
+  <rect x="620" y="590" width="495" height="88" rx="9" class="danger"/>
+  <text x="640" y="619" class="label">Concept only — not fabrication-ready</text>
+  <text x="640" y="643" class="small">LTspice timing results validate only the behavioral model,</text>
+  <text x="640" y="661" class="small">not board fit, power integrity, sonar, or vessel operation.</text>
+  <text x="55" y="744" class="small">Need next: import manufacturer DXFs → capture combined KiCad schematic → ERC/DRC + 3D clearance → review whether 77 × 79 mm is viable.</text>
+  <text x="55" y="773" class="tiny">Historical 77 × 79 × 14 mm envelope retired for general hardware selection; reused here only as the owner's requested concept target.</text>
+  <text x="55" y="800" class="tiny">Remote hardware shield stays separate. High-current motor and solenoid drive circuits are excluded from this carrier.</text>
+</svg>

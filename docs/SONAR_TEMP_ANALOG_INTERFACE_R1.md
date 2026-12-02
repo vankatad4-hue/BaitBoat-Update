@@ -1,5 +1,7 @@
 # Sonar water-temperature analog interface — R1
 
+> Historical request superseded 2026-12-02. Current owner target and evidence are recorded in [Lucky D+T digital temperature input R1](LUCKY_DT_DIGITAL_TEMPERATURE_R1.md); the R1 ADC scaffold is not a selected or enabled Lucky sensor interface.
+
 **Status:** discovery required; no ADC runtime enabled. Updated 2026-11-30.
 
 ## Owner request
