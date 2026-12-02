@@ -8,6 +8,27 @@ int main() {
     assert(radio_decodeHeartbeatPayload(p,d) && d.heartbeatFlags==0x0F && d.buildMajor==3);
     assert(!radio_encodeHeartbeatPayload(0x10,3,p));
 
+    // The sonar receipt occupies only the assigned heartbeat bytes and must
+    // round-trip the exact profile/chunk acknowledged by the Remote.
+    assert(radio_encodeHeartbeatWithSonarAck(0x0F,3,9U,
+        sonar_profile_v1::CHUNK_COUNT-1U,p));
+    assert(p[2]==9U && p[3]==sonar_profile_v1::CHUNK_COUNT-1U && p[4]==0U);
+    assert(radio_decodeHeartbeatPayload(p,d) && d.sonarProfileAckValid &&
+        d.sonarProfileAckId==9U &&
+        d.sonarProfileAckChunk==sonar_profile_v1::CHUNK_COUNT-1U);
+    assert(!radio_encodeHeartbeatWithSonarAck(0x01,3,0U,1U,p));
+    assert(!radio_encodeHeartbeatWithSonarAck(0x01,3,9U,
+        sonar_profile_v1::CHUNK_COUNT,p));
+    assert(radio_encodeHeartbeatPayload(0x01,3,p));
+    p[2]=0U;p[3]=1U;
+    assert(!radio_decodeHeartbeatPayload(p,d)); // No ID means no chunk.
+    assert(radio_encodeHeartbeatPayload(0x01,3,p));
+    p[2]=9U;p[3]=sonar_profile_v1::CHUNK_COUNT;
+    assert(!radio_decodeHeartbeatPayload(p,d)); // Chunk must be in range.
+    assert(radio_encodeHeartbeatPayload(0x01,3,p));
+    p[4]=1U;
+    assert(!radio_decodeHeartbeatPayload(p,d)); // Remaining reserved byte.
+
     assert(radio_encodeAckPayload(RADIO_ACK_ACCEPTED,7,0x1234,1,0x05,p));
     assert(radio_decodeAckPayload(p,d) && d.commandId==0x1234 && d.commandType==7 && d.interlockFlags==5);
     assert(!radio_encodeAckPayload(0,7,0,0,0,p));
