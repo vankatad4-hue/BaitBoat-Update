@@ -244,6 +244,11 @@ jobs:
             Boat/source/radio_payload_encoder.cpp Boat/source/radio_payload_codec.cpp \
             Boat/tests/radio_payload_encoder_test.cpp -o /tmp/boat_payload_test
           /tmp/boat_payload_test
+      - name: Sonar profile receipt retry state machine
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror \
+            Boat/tests/sonar_profile_tx_v1_test.cpp -o /tmp/sonar_profile_tx_test
+          /tmp/sonar_profile_tx_test
       - name: Safety, deduplication, cross-radio and 10-second RTH policy
         run: |
           g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -I Boat/tests/stubs \

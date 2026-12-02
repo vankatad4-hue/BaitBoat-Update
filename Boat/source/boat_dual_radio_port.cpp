@@ -8,9 +8,6 @@
 // Provisional per-link FIFO dispatch budget; not a measured STOP deadline.
 static constexpr unsigned RX_FRAME_BUDGET=4;
 static constexpr uint8_t REMOTE_ID=0x01,BOAT_ID=0x02;
-static constexpr uint32_t SONAR_PROFILE_TRANSFER_TIMEOUT_MS=15000U;
-static constexpr uint32_t SONAR_PROFILE_ACK_RETRY_MS=350U;
-static constexpr uint8_t SONAR_PROFILE_MAX_TX_COUNT=4U;
 
 BoatDualRadioPort::BoatDualRadioPort()
  : nrf_(BOAT_NRF_CE_PIN,BOAT_NRF_CSN_PIN,&SPI,BOAT_NRF_CHANNEL,BOAT_NRF_SCK_PIN,BOAT_NRF_MISO_PIN,BOAT_NRF_MOSI_PIN),
@@ -85,11 +82,8 @@ bool BoatDualRadioPort::offerSonarEchoProfile(uint8_t profileId,const uint8_t bi
  // The application will offer its latest sample again after this transfer.
  if(profileId==0U||bins==nullptr)return false;
  portENTER_CRITICAL(&sonarProfileMux_);
- if(sonarProfilePending_){portEXIT_CRITICAL(&sonarProfileMux_);return false;}
+ if(!sonarProfileTx_.begin(profileId,millis())){portEXIT_CRITICAL(&sonarProfileMux_);return false;}
  memcpy(sonarProfileBins_,bins,sizeof(sonarProfileBins_));
- sonarProfileId_=profileId;sonarProfileChunk_=0U;sonarProfilePending_=true;
- sonarProfileAwaitingAck_=false;sonarProfileTxCount_=0U;sonarProfileLastTxMs_=0U;
- sonarProfileOfferedAtMs_=millis();
  portEXIT_CRITICAL(&sonarProfileMux_);return true;
 }
 bool BoatDualRadioPort::sendMissionFeedback(const MissionControlFeedback &status,uint32_t now){
@@ -178,8 +172,7 @@ void BoatDualRadioPort::resetSession(bool preserveMission){
  // authenticated session/key/epoch rollover.
  optionalDiagnostics_.reset();lastControlRxValid_=false;
  portENTER_CRITICAL(&sonarProfileMux_);
- sonarProfilePending_=false;sonarProfileChunk_=0U;sonarProfileOfferedAtMs_=0U;
- sonarProfileAwaitingAck_=false;sonarProfileTxCount_=0U;sonarProfileLastTxMs_=0U;
+ sonarProfileTx_.reset();
  portEXIT_CRITICAL(&sonarProfileMux_);
  backupStopAck_.reset();backupStatusOutbox_.reset();
  stopAck_.reset(); // Never replay a STOP ACK across session/epoch boundaries.
@@ -442,17 +435,11 @@ void BoatDualRadioPort::serviceLegacyPeriodicTx(uint32_t now){
  uint8_t profileId=0U,profileChunk=0U,profileBins[sonar_profile_v1::BIN_COUNT]{};
  bool profilePending=false;
  portENTER_CRITICAL(&sonarProfileMux_);
- if(sonarProfilePending_&&(uint32_t)(optionalNow-sonarProfileOfferedAtMs_)>SONAR_PROFILE_TRANSFER_TIMEOUT_MS){
-   sonarProfilePending_=false;sonarProfileChunk_=0U;sonarProfileAwaitingAck_=false;sonarProfileTxCount_=0U;
- }else if(sonarProfilePending_&&sonarProfileAwaitingAck_&&
-          (uint32_t)(optionalNow-sonarProfileLastTxMs_)>=SONAR_PROFILE_ACK_RETRY_MS){
-   if(sonarProfileTxCount_>=SONAR_PROFILE_MAX_TX_COUNT){
-     sonarProfilePending_=false;sonarProfileChunk_=0U;sonarProfileAwaitingAck_=false;sonarProfileTxCount_=0U;
-   }else sonarProfileAwaitingAck_=false; // Retry only this unacknowledged fragment.
- }
- profilePending=sonarProfilePending_&&!sonarProfileAwaitingAck_;
+ const auto profileState=sonarProfileTx_.poll(optionalNow);
+ profilePending=profileState==sonar_profile_tx_v1::PollResult::READY||
+                profileState==sonar_profile_tx_v1::PollResult::RETRY_READY;
  if(profilePending){
-   profileId=sonarProfileId_;profileChunk=sonarProfileChunk_;
+   profileId=sonarProfileTx_.profileId();profileChunk=sonarProfileTx_.chunkIndex();
    memcpy(profileBins,sonarProfileBins_,sizeof(profileBins));
  }
  portEXIT_CRITICAL(&sonarProfileMux_);
@@ -482,8 +469,9 @@ void BoatDualRadioPort::serviceLegacyPeriodicTx(uint32_t now){
       radio_frameSeal(profile,key_)&&sendFrame(LINK_NRF_PRIMARY,profile)){
      sonarProfileOccupiesSlot=true;
      portENTER_CRITICAL(&sonarProfileMux_);
-     if(sonarProfilePending_&&sonarProfileId_==profileId&&sonarProfileChunk_==profileChunk&&!sonarProfileAwaitingAck_){
-       sonarProfileAwaitingAck_=true;sonarProfileLastTxMs_=optionalNow;++sonarProfileTxCount_;
+     if(sonarProfileTx_.pending()&&sonarProfileTx_.profileId()==profileId&&
+        sonarProfileTx_.chunkIndex()==profileChunk){
+       sonarProfileTx_.noteTransmission(optionalNow);
      }
      portEXIT_CRITICAL(&sonarProfileMux_);
    }
@@ -658,10 +646,10 @@ void BoatDualRadioPort::completeAsyncApplication(ManagedLink link,const flytec_r
    if(!backup&&frame.type==RADIO_MSG_TELEMETRY&&
       frame.payload[0]==sonar_profile_v1::SUBTYPE){
     portENTER_CRITICAL(&sonarProfileMux_);
-    if(sonarProfilePending_&&sonarProfileId_==frame.payload[1]&&
-       sonarProfileChunk_==frame.payload[2]&&!sonarProfileAwaitingAck_&&
+    if(sonarProfileTx_.pending()&&sonarProfileTx_.profileId()==frame.payload[1]&&
+       sonarProfileTx_.chunkIndex()==frame.payload[2]&&
        result==flytec_r30h121::TxState::LocalComplete){
-     sonarProfileAwaitingAck_=true;sonarProfileLastTxMs_=now;++sonarProfileTxCount_;
+     sonarProfileTx_.noteTransmission(now);
     }
     portEXIT_CRITICAL(&sonarProfileMux_);
    }
@@ -772,18 +760,12 @@ void BoatDualRadioPort::serviceAsyncOwner(ManagedLink link,uint32_t now,bool lin
    uint32_t profileOfferedAtMs=0U;
    bool profilePending=false;
    portENTER_CRITICAL(&sonarProfileMux_);
-   if(sonarProfilePending_&&(uint32_t)(now-sonarProfileOfferedAtMs_)>SONAR_PROFILE_TRANSFER_TIMEOUT_MS){
-    sonarProfilePending_=false;sonarProfileChunk_=0U;sonarProfileAwaitingAck_=false;sonarProfileTxCount_=0U;
-   }else if(sonarProfilePending_&&sonarProfileAwaitingAck_&&
-            (uint32_t)(now-sonarProfileLastTxMs_)>=SONAR_PROFILE_ACK_RETRY_MS){
-    if(sonarProfileTxCount_>=SONAR_PROFILE_MAX_TX_COUNT){
-     sonarProfilePending_=false;sonarProfileChunk_=0U;sonarProfileAwaitingAck_=false;sonarProfileTxCount_=0U;
-    }else sonarProfileAwaitingAck_=false;
-   }
-   profilePending=sonarProfilePending_&&!sonarProfileAwaitingAck_;
+   const auto profileState=sonarProfileTx_.poll(now);
+   profilePending=profileState==sonar_profile_tx_v1::PollResult::READY||
+                  profileState==sonar_profile_tx_v1::PollResult::RETRY_READY;
    if(profilePending){
-    profileId=sonarProfileId_;profileChunk=sonarProfileChunk_;
-    profileOfferedAtMs=sonarProfileOfferedAtMs_;
+    profileId=sonarProfileTx_.profileId();profileChunk=sonarProfileTx_.chunkIndex();
+    profileOfferedAtMs=sonarProfileTx_.offeredAtMs();
     memcpy(profileBins,sonarProfileBins_,sizeof(profileBins));
    }
    portEXIT_CRITICAL(&sonarProfileMux_);
@@ -791,7 +773,8 @@ void BoatDualRadioPort::serviceAsyncOwner(ManagedLink link,uint32_t now,bool lin
     RadioFrame profile{};
     radio_frameInit(profile,RADIO_MSG_TELEMETRY,BOAT_ID,REMOTE_ID,++txSequence_,0,now,sessionEpoch_);
     const uint32_t age=uint32_t(now-profileOfferedAtMs);
-    remaining=age<=SONAR_PROFILE_TRANSFER_TIMEOUT_MS?SONAR_PROFILE_TRANSFER_TIMEOUT_MS+1U-age:0U;
+    remaining=age<=sonar_profile_tx_v1::TRANSFER_TIMEOUT_MS?
+      sonar_profile_tx_v1::TRANSFER_TIMEOUT_MS+1U-age:0U;
     const uint32_t window=boat_r30g::HEARTBEAT_GAP_END_MS+1U-gap;
     if(remaining>window)remaining=window;
     if(remaining&&sonar_profile_v1::encode(profileId,profileChunk,profileBins,profile.payload)&&
@@ -872,8 +855,7 @@ void BoatDualRadioPort::receiveCaptured(ManagedLink link,const RadioFrame &f,uin
      // previous key/session and require a new successful primary heartbeat.
      optionalDiagnostics_.reset();lastControlRxValid_=false;
      portENTER_CRITICAL(&sonarProfileMux_);
-     sonarProfilePending_=false;sonarProfileChunk_=0U;sonarProfileOfferedAtMs_=0U;
-     sonarProfileAwaitingAck_=false;sonarProfileTxCount_=0U;sonarProfileLastTxMs_=0U;
+     sonarProfileTx_.reset();
      portEXIT_CRITICAL(&sonarProfileMux_);
      backupStopAck_.reset();backupStatusOutbox_.reset();
      stopAck_.reset(); // new authenticated session invalidates prior ACK ID
@@ -920,14 +902,8 @@ void BoatDualRadioPort::receiveCaptured(ManagedLink link,const RadioFrame &f,uin
    RadioDecodedPayload heartbeat{};if(!radio_decodeHeartbeatPayload(f.payload,heartbeat))return;
    if(link==LINK_NRF_PRIMARY&&heartbeat.sonarProfileAckValid){
     portENTER_CRITICAL(&sonarProfileMux_);
-    if(sonarProfilePending_&&sonarProfileAwaitingAck_&&
-       sonarProfileId_==heartbeat.sonarProfileAckId&&
-       sonarProfileChunk_==heartbeat.sonarProfileAckChunk){
-     sonarProfileAwaitingAck_=false;sonarProfileTxCount_=0U;sonarProfileLastTxMs_=0U;
-     if(++sonarProfileChunk_>=sonar_profile_v1::CHUNK_COUNT){
-      sonarProfilePending_=false;sonarProfileChunk_=0U;
-     }
-    }
+    sonarProfileTx_.acknowledge(heartbeat.sonarProfileAckId,
+                                heartbeat.sonarProfileAckChunk,now);
     portEXIT_CRITICAL(&sonarProfileMux_);
    }
  }else if(!crossSequenceAccepted&&!(f.type==RADIO_MSG_ACTION&&f.payload[0]==CMD_EMERGENCY_STOP))return;

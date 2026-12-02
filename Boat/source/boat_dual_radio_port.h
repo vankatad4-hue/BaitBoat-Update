@@ -18,6 +18,7 @@ static_assert(BOAT_R30H9_MARKER_GPIO == -1 && BOAT_R30H9_GPIO_OUTPUT_SIGNED == 0
 #include "radio_key_store.h"
 #include "boat_radio_safety.h"
 #include "boat_home_point_record.h"
+#include "sonar_profile_tx_v1.h"
 #include "radio_payload_encoder.h"
 #include "boat_optional_diagnostic_budget.h"
 #include "boat_stop_delivery.h"
@@ -212,12 +213,7 @@ private:
     // always precede optional telemetry. Never extend command leases.
     boat_r30g::OptionalDiagnosticBudget optionalDiagnostics_{};
     uint8_t sonarProfileBins_[128]{};
-    uint8_t sonarProfileId_=0,sonarProfileChunk_=0;
-    bool sonarProfilePending_=false;
-    bool sonarProfileAwaitingAck_=false;
-    uint8_t sonarProfileTxCount_=0;
-    uint32_t sonarProfileOfferedAtMs_=0;
-    uint32_t sonarProfileLastTxMs_=0;
+    sonar_profile_tx_v1::Sender sonarProfileTx_{};
     portMUX_TYPE sonarProfileMux_=portMUX_INITIALIZER_UNLOCKED;
     uint32_t lastControlRxMs_=0;
     bool lastControlRxValid_=false;
