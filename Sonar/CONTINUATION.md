@@ -58,6 +58,20 @@ compile-verified, not yet bench-tested over radios. No active Sonar profile
 producer or physical acquisition is enabled; the DevKitC and sonar hardware
 remain uncommissioned.
 
+## Gated capture publisher — 2026-12-02
+
+Commit `4a8071a7a8a4bfd647340db20835383ceb8b4102` adds
+`Esp32DbtUartTransmitter::publishCapture()`. It accepts a complete ADC capture
+plus explicit detector timing/threshold/sound-speed and envelope baseline/scale.
+It sends DBT only for a detected depth, while a valid profile can still be sent
+when the stricter depth detector sees no echo. Profile ID zero is rejected. The
+result distinguishes detection, DBT UART status, and profile UART write; an
+accepted UART write is not a Boat receipt. Sonar host and all six disarmed target
+profiles passed in [run 46918583870](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46918583870).
+The main firmware still does not instantiate or call this API. Acquisition,
+burst synchronization and calibration must be measured before that integration
+can be enabled.
+
 ## Latest software increment — 2026-12-01
 
 - Added `src/water_temperature_calibration.h`, a hardware-independent two-to-five-point ADC interpolation helper with no default calibration, no extrapolation, rail rejection and monotonicity checks. Synthetic cases are added to the sonar host suite; they are not Lucky-probe measurements.
@@ -237,7 +251,7 @@ working tree on 2026-11-28:
 | Requested item | Current verified state | Remaining gate |
 | --- | --- | --- |
 | Active sonar acquisition runtime | Not active. `Sonar/src/main.cpp` statically requires the hardware-enable flag to remain zero. ADC DMA capture and the TUSS4470 SPI adapter are compile-gated components, not a running sonar acquisition pipeline. | Exact Shield 002 revision, transducer model/electrical data, VOUT conditioning, register profile, burst control, ADC timing and burst/sample synchronization. |
-| Full echo-profile communication | A 128-bin measured-envelope protocol and primary-link sender/reassembler are implemented. Each fragment now has a matching authenticated heartbeat receipt, bounded retry, and transfer expiry. This is display-resolution, not raw ADC capture; the Sonar-to-Boat profile producer is not connected. | Feed calibrated measured bins from Sonar into `TrackerSensorPort::publishSonarEchoProfile`, then measure real-radio airtime and loss recovery. A 5,224-sample 12-bit capture is 7,836 bytes before framing. |
+| Full echo-profile communication | A 128-bin measured-envelope protocol and primary-link sender/reassembler are implemented. Each fragment now has a matching authenticated heartbeat receipt, bounded retry, and transfer expiry. Sonar has a gated `publishCapture()` API to produce DBT and the display-resolution envelope from a complete capture with caller-supplied calibration; main firmware does not call it. | Commission TUSS burst/capture timing and analog calibration, then connect the gated publisher to the UART runtime. Measure real-radio airtime and loss recovery. A 5,224-sample 12-bit capture is 7,836 bytes before framing. |
 | Remote echogram and circle view | Remote reassembles complete profiles and renders a 64-column scrolling amplitude canvas. The current UI change overlays a compact green range-footprint circle at the echogram's upper left, with range-only peak rings and a GY-91 heading line when fresh. The 45° Lucky D+T angle is still a candidate pending exact sensor verification. A single beam has no echo azimuth, so pings are complete rings and do not claim fish direction or location. | Review the new preview and verify display scaling on Waveshare. No build has yet verified this UI edit. See [UI preview](../Remote/docs/SONAR_DISPLAY_PREVIEW.svg). |
 | Lucky D+T water-temperature interface | Still unidentified from public documentation. A candidate ADC35 input and a sensor-agnostic calibrated conversion helper are prepared, but no raw sensor driver or default calibration is enabled. Lucky's published product information does not specify the temperature-element pinout, sensor type, resistance curve, bias, or protocol. | Read the exact transducer/monitor labels and manual; identify conductor mapping; measure signal range safely; then calibrate at multiple water temperatures. Do not infer an ADC pin or thermistor from “D+T”. |
 | Dual-core runtime acceptance | Not accepted on hardware. Existing diagnostic code/build coverage checks task affinity and progress in software, but no Boat/Remote board runtime results are recorded. | Run the bench on both physical boards; record core IDs, worker progress/drop counters, radio load, STOP latency, watchdog and heap/stack behavior. |
