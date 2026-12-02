@@ -35,6 +35,29 @@ power as unverified. The Remote target build also confirmed the warning fixes
 for UTF-8 message buffers and map-cache path sizing. These are software-build
 results; no sonar board was connected or powered.
 
+## Current software update — 2026-12-02 — bounded profile receipt and retry
+
+Commit `83884f9fcfc052456dc593b81ad33c66c6e6b4c5` adds a primary-radio,
+authenticated heartbeat receipt for each sonar echo-profile fragment. The
+Remote echoes the last accepted profile ID and chunk index in heartbeat bytes
+2–3 for up to 1.5 seconds. Boat advances only after that matching receipt; if
+it is missing, Boat retries the same fragment every 350 ms, for at most four
+transmissions, and abandons the whole profile after 15 seconds. Session reset
+clears the receipt and transfer state. Backup LoRa is not used for profile
+data, and the existing higher-priority STOP/command scheduling is unchanged.
+
+Exact-head checks passed: [Boat + Remote PlatformIO builds, no flash](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46824099905),
+[Sonar host and all six target profiles](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46824099852),
+[Remote portable host checks](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46824099854),
+[source inventory](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46824099865),
+and [ZIP packaging](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46824099893).
+The first encoder commit exposed a `-Werror=misleading-indentation` failure in
+Remote host CI; commit `83884f9f` fixed it and the checks above passed. Local
+PlatformIO is unavailable in this workspace. The end-to-end retry policy is
+compile-verified, not yet bench-tested over radios. No active Sonar profile
+producer or physical acquisition is enabled; the DevKitC and sonar hardware
+remain uncommissioned.
+
 ## Latest software increment — 2026-12-01
 
 - Added `src/water_temperature_calibration.h`, a hardware-independent two-to-five-point ADC interpolation helper with no default calibration, no extrapolation, rail rejection and monotonicity checks. Synthetic cases are added to the sonar host suite; they are not Lucky-probe measurements.
@@ -214,7 +237,7 @@ working tree on 2026-11-28:
 | Requested item | Current verified state | Remaining gate |
 | --- | --- | --- |
 | Active sonar acquisition runtime | Not active. `Sonar/src/main.cpp` statically requires the hardware-enable flag to remain zero. ADC DMA capture and the TUSS4470 SPI adapter are compile-gated components, not a running sonar acquisition pipeline. | Exact Shield 002 revision, transducer model/electrical data, VOUT conditioning, register profile, burst control, ADC timing and burst/sample synchronization. |
-| Full echo-profile communication | A 128-bin measured-envelope protocol and best-effort primary-link sender/reassembler are implemented. It is display-resolution, not raw ADC capture; no ACK/retry or Sonar-to-Boat profile producer is connected. | Feed calibrated measured bins from Sonar into `TrackerSensorPort::publishSonarEchoProfile`, measure actual airtime, and decide whether reliable retry or raw-profile transport is required. A 5,224-sample 12-bit capture is 7,836 bytes before framing. |
+| Full echo-profile communication | A 128-bin measured-envelope protocol and primary-link sender/reassembler are implemented. Each fragment now has a matching authenticated heartbeat receipt, bounded retry, and transfer expiry. This is display-resolution, not raw ADC capture; the Sonar-to-Boat profile producer is not connected. | Feed calibrated measured bins from Sonar into `TrackerSensorPort::publishSonarEchoProfile`, then measure real-radio airtime and loss recovery. A 5,224-sample 12-bit capture is 7,836 bytes before framing. |
 | Remote echogram and circle view | Remote reassembles complete profiles and renders a 64-column scrolling amplitude canvas. The current UI change overlays a compact green range-footprint circle at the echogram's upper left, with range-only peak rings and a GY-91 heading line when fresh. The 45° Lucky D+T angle is still a candidate pending exact sensor verification. A single beam has no echo azimuth, so pings are complete rings and do not claim fish direction or location. | Review the new preview and verify display scaling on Waveshare. No build has yet verified this UI edit. See [UI preview](../Remote/docs/SONAR_DISPLAY_PREVIEW.svg). |
 | Lucky D+T water-temperature interface | Still unidentified from public documentation. A candidate ADC35 input and a sensor-agnostic calibrated conversion helper are prepared, but no raw sensor driver or default calibration is enabled. Lucky's published product information does not specify the temperature-element pinout, sensor type, resistance curve, bias, or protocol. | Read the exact transducer/monitor labels and manual; identify conductor mapping; measure signal range safely; then calibrate at multiple water temperatures. Do not infer an ADC pin or thermistor from “D+T”. |
 | Dual-core runtime acceptance | Not accepted on hardware. Existing diagnostic code/build coverage checks task affinity and progress in software, but no Boat/Remote board runtime results are recorded. | Run the bench on both physical boards; record core IDs, worker progress/drop counters, radio load, STOP latency, watchdog and heap/stack behavior. |
