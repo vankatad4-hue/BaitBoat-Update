@@ -72,6 +72,12 @@ The main firmware still does not instantiate or call this API. Acquisition,
 burst synchronization and calibration must be measured before that integration
 can be enabled.
 
+Follow-up commit `fe2a340d59682e2a9d1eefde866174388d0becc1` also makes the
+lower-level `sendEchoProfile()` reject reserved profile ID zero, matching the
+Boat receipt protocol even when callers bypass `publishCapture()`. Sonar host
+and all six disarmed target profiles passed again in
+[run 46919602866](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/46919602866).
+
 ## Latest software increment — 2026-12-01
 
 - Added `src/water_temperature_calibration.h`, a hardware-independent two-to-five-point ADC interpolation helper with no default calibration, no extrapolation, rail rejection and monotonicity checks. Synthetic cases are added to the sonar host suite; they are not Lucky-probe measurements.
