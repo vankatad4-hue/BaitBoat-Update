@@ -20,6 +20,14 @@ enum class SonarDbtTransmitStatus : uint8_t {
   UART_WRITE_ERROR,
 };
 
+// Result of processing one complete ADC capture. A true profile flag means
+// only that the UART accepted the framed bytes; it is not a Boat receipt.
+struct SonarCapturePublishResult {
+  EchoDetectionResult detection;
+  SonarDbtTransmitStatus depthTransmitStatus;
+  bool profileFrameWritten;
+};
+
 // Gated 115200-8N1 UART output. DBT depth still accepts only a FOUND detector
 // result so invalid captures and no-echo results cannot become stale depths.
 class Esp32DbtUartTransmitter {
@@ -44,6 +52,14 @@ class Esp32DbtUartTransmitter {
   // The caller must not provide guessed baseline/scale values.
   bool sendCapturedEchoProfile(uint8_t profileId,
       const sonar_capture::AdcCaptureBuffer &capture, uint16_t baselineAdc,
+      uint16_t adcCountsPerOutputUnit);
+
+  // Process a full capture using caller-measured timing, threshold, sound
+  // speed, baseline and envelope scale. A valid profile can still be sent
+  // when the depth threshold finds no echo; stale/invalid captures are rejected.
+  SonarCapturePublishResult publishCapture(uint8_t profileId,
+      const sonar_capture::AdcCaptureBuffer &capture,
+      const EchoDetectorConfig &detectorConfig, uint16_t baselineAdc,
       uint16_t adcCountsPerOutputUnit);
 
   // Send signed centi-degrees Celsius and the sensor sample counter.

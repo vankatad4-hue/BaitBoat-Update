@@ -64,6 +64,30 @@ bool Esp32DbtUartTransmitter::sendCapturedEchoProfile(
   return sendEchoProfile(profileId, bins);
 }
 
+SonarCapturePublishResult Esp32DbtUartTransmitter::publishCapture(
+    uint8_t profileId, const sonar_capture::AdcCaptureBuffer &capture,
+    const EchoDetectorConfig &detectorConfig, uint16_t baselineAdc,
+    uint16_t adcCountsPerOutputUnit) {
+  SonarCapturePublishResult result{
+      {EchoDetectionStatus::INVALID_CAPTURE, 0U, 0U, 0U},
+      ready_ ? SonarDbtTransmitStatus::NO_VALID_DEPTH
+             : SonarDbtTransmitStatus::NOT_READY,
+      false};
+  if (!ready_) return result;
+
+  EchoProfileDetector detector;
+  result.detection = detector.detect(capture, detectorConfig);
+  if (result.detection.status == EchoDetectionStatus::FOUND)
+    result.depthTransmitStatus = sendDetectedDepth(result.detection);
+
+  // Keep the amplitude profile useful even when the stricter depth threshold
+  // reports no echo; the Boat/Remote can display the measured envelope.
+  if (profileId != 0U)
+    result.profileFrameWritten = sendCapturedEchoProfile(profileId, capture,
+        baselineAdc, adcCountsPerOutputUnit);
+  return result;
+}
+
 bool Esp32DbtUartTransmitter::sendWaterTemperature(int16_t temperatureCentiC,
                                                     uint8_t sample) {
   const uint16_t encoded = static_cast<uint16_t>(temperatureCentiC);
