@@ -37,8 +37,7 @@ static void testRetryCadenceAndTransmissionLimit() {
     assert(sender.poll(sentAt + sonar_profile_tx_v1::ACK_RETRY_MS - 1U) ==
            PollResult::WAITING_FOR_ACK);
     if (transmission < sonar_profile_tx_v1::MAX_TRANSMISSIONS_PER_CHUNK) {
-      assert(sender.poll(sentAt + sonar_profile_tx_v1::ACK_RETRY_MS) ==
-             PollResult::RETRY_READY);
+      // Leave the due retry for the next loop iteration to claim exactly once.
       sentAt += sonar_profile_tx_v1::ACK_RETRY_MS;
     }
   }
