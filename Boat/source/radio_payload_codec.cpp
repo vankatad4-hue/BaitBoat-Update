@@ -23,8 +23,11 @@ static bool reservedZero(const uint8_t *p, uint8_t from, uint8_t toInclusive) {
 
 bool radio_decodeHeartbeatPayload(const uint8_t p[8], RadioDecodedPayload &out) {
     resetOut(out);
-    if((p[0]&0xF0U)!=0 || !reservedZero(p,2,7)) return false;
+    if((p[0]&0xF0U)!=0 || p[4]!=0 || !reservedZero(p,5,7) ||
+       (p[2]==0U ? p[3]!=0U : p[3]>=sonar_profile_v1::CHUNK_COUNT)) return false;
     out.kind=RADIO_PAYLOAD_HEARTBEAT; out.heartbeatFlags=p[0]; out.buildMajor=p[1];
+    out.sonarProfileAckId=p[2];out.sonarProfileAckChunk=p[3];
+    out.sonarProfileAckValid=p[2]!=0U;
     return true;
 }
 bool radio_decodeAckPayload(const uint8_t p[8], RadioDecodedPayload &out) {
@@ -109,7 +112,14 @@ bool radio_decodeTelemetryPayload(const uint8_t p[8], RadioDecodedPayload &out) 
 static void clearPayload(uint8_t out[8]){for(uint8_t i=0;i<8;i++)out[i]=0;}
 static void writeU16LE(uint8_t*p,uint16_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);}
 static void writeI32LE(uint8_t*p,int32_t v){uint32_t u;memcpy(&u,&v,sizeof(u));p[0]=(uint8_t)u;p[1]=(uint8_t)(u>>8);p[2]=(uint8_t)(u>>16);p[3]=(uint8_t)(u>>24);}
-bool radio_encodeHeartbeatPayload(uint8_t flags,uint8_t build,uint8_t out[8]){clearPayload(out);if((flags&0xF0U)!=0)return false;out[0]=flags;out[1]=build;return true;}
+bool radio_encodeHeartbeatPayload(uint8_t flags,uint8_t build,uint8_t out[8]){
+ return radio_encodeHeartbeatWithSonarAck(flags,build,0U,0U,out);
+}
+bool radio_encodeHeartbeatWithSonarAck(uint8_t flags,uint8_t build,uint8_t profileId,uint8_t chunk,uint8_t out[8]){
+ clearPayload(out);
+ if((flags&0xF0U)!=0||(profileId==0U?chunk!=0U:chunk>=sonar_profile_v1::CHUNK_COUNT))return false;
+ out[0]=flags;out[1]=build;out[2]=profileId;out[3]=chunk;return true;
+}
 bool radio_encodeAckPayload(uint8_t result,uint8_t type,uint16_t id,uint8_t stop,uint8_t interlocks,uint8_t out[8]){clearPayload(out);if(result>RADIO_ACK_INTERNAL_FAILURE||type<1||type>11||id==0||stop>2||(interlocks&0xF0U)!=0)return false;out[0]=0;out[1]=result;out[2]=type;writeU16LE(out+3,id);out[5]=stop;out[6]=interlocks;return true;}
 bool radio_encodeTelemetryStatusPayload(uint8_t mode,uint8_t stop,uint8_t safety,uint8_t percent,uint8_t fix,uint8_t sats,uint8_t out[8]){clearPayload(out);if(mode>4||stop>2||(safety&0x80U)!=0||(percent>100&&percent!=255))return false;out[0]=1;out[1]=mode;out[2]=stop;out[3]=safety;out[4]=percent;out[5]=fix;out[6]=sats;return true;}
 bool radio_encodeBatterySpeedPayload(uint16_t mv,uint16_t speed,uint8_t out[8]){clearPayload(out);if(speed!=0xFFFFU&&speed>10000U)return false;out[0]=2;writeU16LE(out+1,mv);writeU16LE(out+3,speed);return true;}

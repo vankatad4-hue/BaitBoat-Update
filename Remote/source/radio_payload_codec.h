@@ -40,6 +40,9 @@ struct RadioDecodedPayload {
     uint8_t subtype;
     uint8_t heartbeatFlags;
     uint8_t buildMajor;
+    uint8_t sonarProfileAckId;
+    uint8_t sonarProfileAckChunk;
+    bool sonarProfileAckValid;
     uint8_t ackResult;
     uint8_t commandType;
     uint16_t commandId;

@@ -3,6 +3,7 @@
 #include "lora_link_policy.h"
 #include "remote_backup_mission_control.h"
 #include "radio_command_codec.h"
+#include "sonar_echo_profile_v1.h"
 #include "remote_stop_delivery.h"
 // R30H-124G: Core 1 application-side STOP/heartbeat scheduling.
 // Use ONLY after authenticated session establishment. Caller owns key,
@@ -167,7 +168,8 @@ public:
  // Completion first, then STOP before heartbeat. No direct PHY calls.
  // Sequence is shared with the application's other authenticated senders.
  bool tick(uint32_t now,bool primaryReady,bool backupReady,uint8_t heartbeatFlags,
-           uint16_t& sequence,uint16_t rekeyAt,const uint8_t key[32],bool externallyRouted=false){
+           uint16_t& sequence,uint16_t rekeyAt,const uint8_t key[32],bool externallyRouted=false,
+           uint8_t sonarAckId=0U,uint8_t sonarAckChunk=0U){
   if(!owner_.worker()||!active_||!key)return false;
   // Standalone legacy host harnesses retain self-drain. Integrated owners
   // must route centrally and pass externallyRouted=true.
@@ -181,14 +183,14 @@ public:
   if(primaryReady&&!primary_.ticket&&!tx_.pending(PhyLink::Primary)){
    if(primaryStop){
     if(!primaryAttempted_||uint32_t(now-lastPrimary_)>=PrimaryGap){
-     if(!offer(PhyLink::Primary,true,now,heartbeatFlags,sequence,rekeyAt,key))return false;
+     if(!offer(PhyLink::Primary,true,now,heartbeatFlags,sequence,rekeyAt,key,0U,0U))return false;
     }
    }else if(uint32_t(now-lastPrimary_)>=PrimaryHeartbeat){
-    if(!offer(PhyLink::Primary,false,now,heartbeatFlags,sequence,rekeyAt,key))return false;
+    if(!offer(PhyLink::Primary,false,now,heartbeatFlags,sequence,rekeyAt,key,sonarAckId,sonarAckChunk))return false;
    }
   }
   if(backupReady&&!backup_.ticket&&!tx_.pending(PhyLink::Backup)&&(!backupSent_||uint32_t(now-lastBackup_)>=(backupStop?timing_.urgentGap():BackupHeartbeat))){
-   if(!offer(PhyLink::Backup,backupStop,now,heartbeatFlags,sequence,rekeyAt,key))return false;
+   if(!offer(PhyLink::Backup,backupStop,now,heartbeatFlags,sequence,rekeyAt,key,0U,0U))return false;
   }
   return true;
  }
@@ -201,7 +203,8 @@ private:
   return !tx_.take(link,now,result)||observeCompletion(result,now);
  }
  bool offer(PhyLink link,bool stop,uint32_t now,uint8_t flags,
-            uint16_t& sequence,uint16_t rekeyAt,const uint8_t key[32]){
+            uint16_t& sequence,uint16_t rekeyAt,const uint8_t key[32],
+            uint8_t sonarAckId,uint8_t sonarAckChunk){
   if(sequence>=uint16_t(rekeyAt-1)){invalidate(now);return false;}
   RadioFrame f{};
   const uint16_t next=uint16_t(sequence+1);
@@ -210,7 +213,12 @@ private:
    if(!radio_encodeCommand(c,1,2,epoch_,f,key)){invalidate(now);return false;}
   }else{
    radio_frameInit(f,RADIO_MSG_HEARTBEAT,1,2,next,0,now,epoch_);
-   f.payload[0]=flags;f.payload[1]=1;
+   const uint8_t ackId=link==PhyLink::Primary?sonarAckId:0U;
+   const uint8_t ackChunk=link==PhyLink::Primary?sonarAckChunk:0U;
+   if((flags&0xF0U)!=0U||(ackId==0U?ackChunk!=0U:ackChunk>=sonar_profile_v1::CHUNK_COUNT)){
+    invalidate(now);return false;
+   }
+   f.payload[0]=flags;f.payload[1]=1U;f.payload[2]=ackId;f.payload[3]=ackChunk;
   }
   f.flags=link==PhyLink::Backup?RADIO_FLAG_BACKUP_LINK:0;
   if(!radio_frameSeal(f,key)){invalidate(now);return false;}

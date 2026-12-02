@@ -214,7 +214,10 @@ private:
     uint8_t sonarProfileBins_[128]{};
     uint8_t sonarProfileId_=0,sonarProfileChunk_=0;
     bool sonarProfilePending_=false;
+    bool sonarProfileAwaitingAck_=false;
+    uint8_t sonarProfileTxCount_=0;
     uint32_t sonarProfileOfferedAtMs_=0;
+    uint32_t sonarProfileLastTxMs_=0;
     portMUX_TYPE sonarProfileMux_=portMUX_INITIALIZER_UNLOCKED;
     uint32_t lastControlRxMs_=0;
     bool lastControlRxValid_=false;

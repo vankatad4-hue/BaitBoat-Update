@@ -40,6 +40,9 @@ struct RadioDecodedPayload {
     uint8_t subtype;
     uint8_t heartbeatFlags;
     uint8_t buildMajor;
+    uint8_t sonarProfileAckId;
+    uint8_t sonarProfileAckChunk;
+    bool sonarProfileAckValid;
     uint8_t ackResult;
     uint8_t commandType;
     uint16_t commandId;
@@ -88,6 +91,9 @@ bool radio_decodeTelemetryPayload(const uint8_t payload[8], RadioDecodedPayload 
 // Portable little-endian payload encoders. On invalid input, zero the output
 // and return false. These encode payloads only, not authenticated RadioFrames.
 bool radio_encodeHeartbeatPayload(uint8_t flags,uint8_t buildMajor,uint8_t out[8]);
+bool radio_encodeHeartbeatWithSonarAck(uint8_t flags,uint8_t buildMajor,
+                                       uint8_t profileId,uint8_t chunkIndex,
+                                       uint8_t out[8]);
 bool radio_encodeAckPayload(uint8_t result,uint8_t commandType,uint16_t commandId,uint8_t stopState,uint8_t interlockFlags,uint8_t out[8]);
 bool radio_encodeTelemetryStatusPayload(uint8_t mode,uint8_t stopState,uint8_t safetyFlags,uint8_t batteryPercent,uint8_t gpsFixType,uint8_t satellites,uint8_t out[8]);
 bool radio_encodeBatterySpeedPayload(uint16_t millivolts,uint16_t speedCmPerSecond,uint8_t out[8]);

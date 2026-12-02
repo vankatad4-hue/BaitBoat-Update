@@ -23,8 +23,11 @@ static bool reservedZero(const uint8_t *p, uint8_t from, uint8_t toInclusive) {
 
 bool radio_decodeHeartbeatPayload(const uint8_t p[8], RadioDecodedPayload &out) {
     resetOut(out);
-    if((p[0]&0xF0U)!=0 || !reservedZero(p,2,7)) return false;
+    if((p[0]&0xF0U)!=0 || p[4]!=0 || !reservedZero(p,5,7) ||
+       (p[2]==0U ? p[3]!=0U : p[3]>=sonar_profile_v1::CHUNK_COUNT)) return false;
     out.kind=RADIO_PAYLOAD_HEARTBEAT; out.heartbeatFlags=p[0]; out.buildMajor=p[1];
+    out.sonarProfileAckId=p[2];out.sonarProfileAckChunk=p[3];
+    out.sonarProfileAckValid=p[2]!=0U;
     return true;
 }
 bool radio_decodeAckPayload(const uint8_t p[8], RadioDecodedPayload &out) {

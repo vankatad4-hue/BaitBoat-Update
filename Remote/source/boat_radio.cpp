@@ -4,6 +4,7 @@
 #include "remote_async_handshake.h"
 #include "remote_tx_router.h"
 #include "radio_payload_codec.h"
+#include "radio_payload_encoder.h"
 #include "radio_safety_diagnostic_v1.h"
 #include "radio_ack_tracker.h"
 #include "boat_telemetry.h"
@@ -72,6 +73,30 @@ static constexpr uint8_t BOAT_DEVICE_ID=0x02;
 static uint8_t g_sessionEpoch=1;
 static uint16_t g_txSequence=0;
 static uint32_t g_lastPrimaryHeartbeat=0;
+// Latest authenticated primary sonar fragment; heartbeats repeat this tiny
+// receipt until it ages out so the Boat can safely retry lost profile chunks.
+static portMUX_TYPE g_sonarProfileAckMux=portMUX_INITIALIZER_UNLOCKED;
+static uint8_t g_sonarProfileAckId=0U,g_sonarProfileAckChunk=0U;
+static uint32_t g_sonarProfileAckAtMs=0U;
+static constexpr uint32_t SONAR_PROFILE_ACK_LIFETIME_MS=1500U;
+static void sonarProfileAckRecord(uint8_t profileId,uint8_t chunk,uint32_t now){
+    portENTER_CRITICAL(&g_sonarProfileAckMux);
+    g_sonarProfileAckId=profileId;g_sonarProfileAckChunk=chunk;g_sonarProfileAckAtMs=now;
+    portEXIT_CRITICAL(&g_sonarProfileAckMux);
+}
+static void sonarProfileAckSnapshot(uint32_t now,uint8_t &profileId,uint8_t &chunk){
+    profileId=0U;chunk=0U;
+    portENTER_CRITICAL(&g_sonarProfileAckMux);
+    if(g_sonarProfileAckId!=0U&&uint32_t(now-g_sonarProfileAckAtMs)<=SONAR_PROFILE_ACK_LIFETIME_MS){
+        profileId=g_sonarProfileAckId;chunk=g_sonarProfileAckChunk;
+    }
+    portEXIT_CRITICAL(&g_sonarProfileAckMux);
+}
+static void sonarProfileAckClear(){
+    portENTER_CRITICAL(&g_sonarProfileAckMux);
+    g_sonarProfileAckId=0U;g_sonarProfileAckChunk=0U;g_sonarProfileAckAtMs=0U;
+    portEXIT_CRITICAL(&g_sonarProfileAckMux);
+}
 static uint32_t g_lastBackupTxMs=0,g_lastBackupTxAttemptMs=0;
 static bool g_backupTxSent=false,g_stopPending=false;
 static BoatCommand g_pendingStop{};
@@ -104,6 +129,7 @@ static void resetSession(uint32_t now){
         g_workerHandshake.reset(now,defer);
     }
     g_session.reset();radioSession_wipe(g_authKey,32);
+    sonarProfileAckClear();
     g_gpsUtcClock.reset(); // no stale UTC authority across auth epochs
     g_manualConfirmRequired=true;g_stopMustConfirm=true;g_manualTransitionAt=now;
     g_txSequence=0;g_stopPending=false;g_primaryStopRetry.reset();g_stopConfirmation.reset();g_backupStopConfirmation.reset();g_backupStopConfirmed=false;g_missionId=0;g_missionUpload.fail();g_missionControl.reset();g_lastStickTx=now-50U;
@@ -440,6 +466,8 @@ static bool dispatchValidatedPayload(ManagedLink link,const RadioFrame &frame,ui
             }
             if(!radio_decodeTelemetryPayload(frame.payload,decoded)) return false;
             if(!telemetryApplyRadioPayload(decoded,link==LINK_NRF_PRIMARY,now))return false;
+            if(link==LINK_NRF_PRIMARY&&decoded.kind==RADIO_PAYLOAD_SONAR_PROFILE_FRAGMENT)
+                sonarProfileAckRecord(decoded.sonarProfileId,decoded.sonarProfileChunk,now);
             if(link==LINK_LORA_BACKUP&&decoded.kind==RADIO_PAYLOAD_STATUS){
                 g_backupStopConfirmed=g_radioOwner.worker()?
                     g_workerControl.observeStopStatus(flytec_rtos::PhyLink::Backup,decoded.stopState==1,now,millis()):
@@ -555,8 +583,11 @@ void boatRadio_update() {
         if(!sessionReady()){resetSession(millis());return;}
         const uint8_t flags=(uint8_t)(1U|(g_nrfReady?2U:0U)|(g_loraConfigured?4U:0U)|
             (boatState.emergencyStopConfirmed&&boatState.emergencyStop?8U:0U));
+        uint8_t sonarAckId=0U,sonarAckChunk=0U;
+        sonarProfileAckSnapshot(millis(),sonarAckId,sonarAckChunk);
         if(!g_workerControl.tick(millis(),g_nrfReady,g_loraConfigured,flags,
-                                 g_txSequence,RadioSessionCounter::REKEY_AT,g_authKey,true)){
+                                 g_txSequence,RadioSessionCounter::REKEY_AT,g_authKey,true,
+                                 sonarAckId,sonarAckChunk)){
             resetSession(millis());return;
         }
         advanceRemoteApplication(millis());return;
@@ -624,7 +655,10 @@ static void serviceRemoteLegacyTx(uint32_t now){
         if(g_primaryStopRetry.maySendPeriodic(g_nrfReady,g_nrf.txPending())&&
            now-g_lastPrimaryHeartbeat>=100U){
             g_lastPrimaryHeartbeat=now;RadioFrame hb;radio_frameInit(hb,RADIO_MSG_HEARTBEAT,REMOTE_DEVICE_ID,BOAT_DEVICE_ID,++g_txSequence,0,now,g_sessionEpoch);
-            hb.payload[0]=(uint8_t)(1U|(g_nrfReady?2U:0U)|(g_loraConfigured?4U:0U)|(boatState.emergencyStopConfirmed&&boatState.emergencyStop?8U:0U));hb.payload[1]=1;
+            uint8_t sonarAckId=0U,sonarAckChunk=0U;
+            sonarProfileAckSnapshot(now,sonarAckId,sonarAckChunk);
+            const uint8_t flags=(uint8_t)(1U|(g_nrfReady?2U:0U)|(g_loraConfigured?4U:0U)|(boatState.emergencyStopConfirmed&&boatState.emergencyStop?8U:0U));
+            if(!radio_encodeHeartbeatWithSonarAck(flags,1U,sonarAckId,sonarAckChunk,hb.payload))return;
             if(radio_frameSeal(hb,g_authKey))g_nrf.sendFrame(hb);
         }
         // STOP is handled first. Give queued PAUSE/CANCEL the next E22 slot
