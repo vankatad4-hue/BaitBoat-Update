@@ -381,9 +381,9 @@ cross-device integration are rebuilt and reviewed.
 
 ### Lucky D+T digital-temperature request — 2026-12-02
 
-- The owner selected the Lucky D+T assembly's digital temperature output as the target source (no external DS18B20).
+- The owner selected a normalized digital water-temperature sample on the Sonar→Boat→Remote path (no external DS18B20). This is the desired software contract; available Lucky material does not prove a direct digital temperature bus from the transducer cable.
 - Added [`docs/LUCKY_DT_DIGITAL_TEMPERATURE_R1.md`](../docs/LUCKY_DT_DIGITAL_TEMPERATURE_R1.md). Existing Sonar UART framing, Boat telemetry, and Remote display already carry normalized digital centi-degree samples; source acquisition is still missing.
-- The official product listing describes a wired probe requiring a fish-finder monitor but does not document a digital bus, pinout, voltage, or message format. No safe sensor decoder can be implemented from current evidence. Synthetic frame simulation validates only downstream software and must remain distinguishable from live temperature.
+- The manufacturer documents depth and water-temperature capability for its wired DT-interface transducer, but not a temperature conductor, signal levels, waveform, frame format, or conversion curve to read it directly from the Sonar ESP32. No safe sensor decoder can be implemented from current evidence. Synthetic frame simulation validates only downstream software and must remain distinguishable from live temperature.
 - Software-only acceptance should continue with explicit missing/stale sensor states. Physical power outputs and operational claims remain limited by their existing safety and commissioning gates; simulation cannot verify those electrical or mechanical properties.
 
 ### Local PlatformIO and KiCad verification — 2026-12-03
