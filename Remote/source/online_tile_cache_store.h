@@ -36,6 +36,8 @@ bool onlineTileCache_startRead(const online_tile_request::TileKey &key);
 bool onlineTileCache_takeRead(OnlineTileCacheRead &read);
 void onlineTileCache_releaseRead(OnlineTileCacheRead &read);
 void onlineTileCache_clearFailure();
+// Remove a corrupt persisted entry after its held read has been released.
+bool onlineTileCache_invalidate(const online_tile_request::TileKey &key);
 
 // Start a chunked persistent write for one successful HTTP 200 response. Keep
 // the client result alive until writeReady() and release it afterwards.

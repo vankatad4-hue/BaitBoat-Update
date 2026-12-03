@@ -139,20 +139,34 @@ static void serviceOnlineWork(){
   // authoritative for this request, so close the read before starting a write.
   releaseOnlineRead();
   onlineDecodeFailed=false;
-  onlineWritePending=onlineTileCache_startWrite(onlineHeldResponse);
   if(!startOnlineDecode(onlineHeldResponse.pngData,onlineHeldResponse.pngSize,ONLINE_WORK_WAIT_DECODE_HTTP)){
-   onlineDecodeFailed=true;markOnlineTileError();
-   if(onlineWritePending)onlineWorkStage=ONLINE_WORK_WAIT_CACHE_WRITE;else onlineWorkFailed();
+   onlineDecodeFailed=true;onlineWorkFailed();
   }
   return;
  }
  if(onlineWorkStage==ONLINE_WORK_WAIT_DECODE_CACHE||onlineWorkStage==ONLINE_WORK_WAIT_DECODE_HTTP){
   if(!onlineTileDecode_takeResult(onlineHeldDecode))return;
-  if(onlineHeldDecode.pixels)attachOnlinePixels();else{onlineDecodeFailed=true;markOnlineTileError();}
+  const OnlineWorkStage completedStage=onlineWorkStage;
+  const bool decoded=onlineHeldDecode.pixels!=nullptr;
+  if(decoded)attachOnlinePixels();else{onlineDecodeFailed=true;markOnlineTileError();}
   onlineTileDecode_releaseResult(onlineHeldDecode);
-  if(onlineWorkStage==ONLINE_WORK_WAIT_DECODE_CACHE){releaseOnlineRead();onlineWorkStage=ONLINE_WORK_NONE;return;}
-  if(onlineWritePending)onlineWorkStage=ONLINE_WORK_WAIT_CACHE_WRITE;
-  else{releaseOnlineResponse();onlineWorkStage=ONLINE_WORK_NONE;if(onlineDecodeFailed)markOnlineTileError();}
+  if(completedStage==ONLINE_WORK_WAIT_DECODE_CACHE){
+   releaseOnlineRead();onlineWorkStage=ONLINE_WORK_NONE;
+   if(!decoded){
+    // Drop a corrupt cache entry and fetch a clean copy instead of retrying it forever.
+    (void)onlineTileCache_invalidate(onlineWorkKey);
+    startOnlineHttp(false);
+   }
+   return;
+  }
+  if(decoded){
+   // Persist only after the PNG decoder has validated every row and CRC.
+   onlineWritePending=onlineTileCache_startWrite(onlineHeldResponse);
+   if(onlineWritePending)onlineWorkStage=ONLINE_WORK_WAIT_CACHE_WRITE;
+   else{releaseOnlineResponse();onlineWorkStage=ONLINE_WORK_NONE;}
+  }else{
+   releaseOnlineResponse();onlineWorkStage=ONLINE_WORK_NONE;markOnlineTileError();
+  }
   return;
  }
  if(onlineWorkStage==ONLINE_WORK_WAIT_CACHE_WRITE){

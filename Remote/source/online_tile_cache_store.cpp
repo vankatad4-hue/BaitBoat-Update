@@ -313,6 +313,23 @@ void onlineTileCache_releaseRead(OnlineTileCacheRead &read)
         cacheState = ONLINE_TILE_CACHE_IDLE;
 }
 
+bool onlineTileCache_invalidate(const online_tile_request::TileKey &key)
+{
+    // A held read or another SD owner must finish before touching this entry.
+    if (cacheState != ONLINE_TILE_CACHE_IDLE || !lakeStorage_ready() ||
+        !noLongFileOwner() || !makePaths(key))
+        return false;
+
+    const char *paths[] = {
+        activeMetaPath, activePngPath, activeMetaTempPath, activePngTempPath
+    };
+    for (const char *path : paths) {
+        if (SD.exists(path) && !SD.remove(path))
+            return false;
+    }
+    return true;
+}
+
 bool onlineTileCache_startWrite(const OnlineTileClientResult &response)
 {
     if (cacheState != ONLINE_TILE_CACHE_IDLE || !lakeStorage_ready() || !noLongFileOwner())
