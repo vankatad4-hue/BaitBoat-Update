@@ -54,6 +54,9 @@ int main() {
     RadioDecodedPayload received{};
     assert(radio_decodeTelemetryPayload(boatFrame.payload, received));
     assert(received.kind == RADIO_PAYLOAD_SONAR_SIMULATION_FRAGMENT);
+    assert(received.sonarSimulationProfileChunk == chunk);
+    for (uint8_t i = 0; i < 5U && offset + i < sizeof(synthetic); ++i)
+      assert(received.sonarSimulationProfileBins[i] == synthetic[offset + i]);
     assert(!telemetryApplyRadioPayload(received, false, fakeNow));
     assert(telemetryApplyRadioPayload(received, true, fakeNow));
     assert(boatProfileTransfer.noteTransmission(fakeNow));
