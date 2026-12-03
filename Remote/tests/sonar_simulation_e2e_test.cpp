@@ -9,6 +9,7 @@
 #include "sonar_profile_tx_v1.h"
 #include "sonar_simulation_v1.h"
 #include <assert.h>
+#include <stdio.h>
 #include <string.h>
 
 static uint32_t fakeNow = 100U;
@@ -67,6 +68,14 @@ int main() {
   telemetryApplyToBoatState(remote, fakeNow);
   assert(remote.sonarSimulationProfileValid);
   assert(remote.sonarSimulationProfileId == profileId);
+  for (uint8_t i = 0; i < sizeof(synthetic); ++i) {
+    if (remote.sonarSimulationProfile[i] != synthetic[i]) {
+      fprintf(stderr, "simulation profile mismatch at %u: remote=%u expected=%u\n",
+          static_cast<unsigned>(i), static_cast<unsigned>(remote.sonarSimulationProfile[i]),
+          static_cast<unsigned>(synthetic[i]));
+      break;
+    }
+  }
   assert(memcmp(remote.sonarSimulationProfile, synthetic, sizeof(synthetic)) == 0);
   assert(!remote.sonarReadingValid && !remote.sonarActive);
   assert(!remote.sonarEchoProfileValid);
