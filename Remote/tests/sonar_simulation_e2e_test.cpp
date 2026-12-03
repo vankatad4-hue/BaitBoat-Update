@@ -2,6 +2,7 @@
 // payload encoder -> authenticated-transport payload boundary -> Remote decode,
 // reassembly and display-model selection. No radio, actuator, or sensor hardware.
 #include "radio_payload_codec.h"
+#include "radio_payload_encoder.h"
 #include "radio_protocol.h"
 #include "boat_telemetry.h"
 #include "sonar_display_model.h"
