@@ -1,13 +1,15 @@
 #include "boat_telemetry.h"
 #include "radio_safety_diagnostic_v1.h"
 #include "sonar_echo_profile_v1.h"
+#include "sonar_simulation_v1.h"
 #include <string.h>
 BoatTelemetry telemetry;
 static sonar_profile_v1::Reassembler sonarProfileReceiver;
+static sonar_simulation_v1::Reassembler sonarSimulationReceiver;
 static constexpr uint32_t STATUS_MAX_AGE=1500,BATTERY_MAX_AGE=5000,COORD_PAIR_MAX_GAP=500,GPS_MAX_AGE=2000,NAV_MAX_AGE=2000,SONAR_MAX_AGE=1500;
 static constexpr uint32_t SAFETY_DIAGNOSTIC_MAX_AGE_MS=6000U; // R30F 2-second nominal TX
 static bool fresh(uint32_t now,uint32_t stamp,uint32_t maxAge){return (uint32_t)(now-stamp)<=maxAge;}
-void telemetryInit(){telemetry={};telemetry.batteryPercent=-1;telemetry.stopState=2;sonarProfileReceiver.clear();}
+void telemetryInit(){telemetry={};telemetry.batteryPercent=-1;telemetry.stopState=2;sonarProfileReceiver.clear();sonarSimulationReceiver.clear();}
 void telemetryUpdate(const BoatTelemetry &d){telemetry=d;telemetry.receivedAtMs=millis();}
 bool telemetryApplyRadioPayload(const RadioDecodedPayload &p,bool primary,uint32_t now){
  switch(p.kind){
@@ -87,6 +89,24 @@ bool telemetryApplyRadioPayload(const RadioDecodedPayload &p,bool primary,uint32
    }
   }
   return true;
+ case RADIO_PAYLOAD_SONAR_SIMULATION_FRAGMENT:
+  // Simulation is accepted only from authenticated primary telemetry and
+  // retained in a display-only cache, never as a live measurement.
+  if(!primary)return false;
+  {
+   uint8_t completed[sonar_simulation_v1::BIN_COUNT]{};
+   uint8_t payload[8]={sonar_simulation_v1::SUBTYPE,p.sonarSimulationProfileId,
+       p.sonarSimulationProfileChunk,p.sonarSimulationProfileBins[0],
+       p.sonarSimulationProfileBins[1],p.sonarSimulationProfileBins[2],
+       p.sonarSimulationProfileBins[3],p.sonarSimulationProfileBins[4]};
+   if(sonarSimulationReceiver.push(payload,now,completed)){
+    memcpy(telemetry.sonarSimulationProfile,completed,sizeof(completed));
+    telemetry.sonarSimulationProfileId=p.sonarSimulationProfileId;
+    telemetry.sonarSimulationProfileReceivedAtMs=now;
+    telemetry.sonarSimulationProfileValid=true;
+   }
+  }
+  return true;
  default:return false;
  }
 }
@@ -117,6 +137,13 @@ void telemetryApplyToBoatState(BoatState &s,uint32_t now){
  s.sonarEchoProfileValid=telemetry.sonarEchoProfileValid&&fresh(now,telemetry.sonarEchoProfileReceivedAtMs,5000U);
  s.sonarEchoProfileId=s.sonarEchoProfileValid?telemetry.sonarEchoProfileId:0U;
  if(s.sonarEchoProfileValid)memcpy(s.sonarEchoProfile,telemetry.sonarEchoProfile,sizeof(s.sonarEchoProfile));
+ // This cache is for the clearly marked display preview only. It cannot set
+ // sonarReadingValid/Active, alter alarms, or feed actuator-safety fields.
+ s.sonarSimulationProfileValid=telemetry.sonarSimulationProfileValid&&
+    fresh(now,telemetry.sonarSimulationProfileReceivedAtMs,5000U);
+ s.sonarSimulationProfileId=s.sonarSimulationProfileValid?telemetry.sonarSimulationProfileId:0U;
+ if(s.sonarSimulationProfileValid)memcpy(s.sonarSimulationProfile,
+    telemetry.sonarSimulationProfile,sizeof(s.sonarSimulationProfile));
  s.motorLeftActive=statusFresh&&(telemetry.safetyFlags&(1U<<1))!=0;s.motorRightActive=statusFresh&&(telemetry.safetyFlags&(1U<<2))!=0;
  s.lowBattery=statusFresh&&(telemetry.safetyFlags&(1U<<5))!=0;
  s.criticalBattery=statusFresh&&(telemetry.safetyFlags&(1U<<7))!=0;

@@ -1,6 +1,7 @@
 #include "radio_payload_encoder.h"
 #include "radio_safety_diagnostic_v1.h"
 #include "sonar_echo_profile_v1.h"
+#include "sonar_simulation_v1.h"
 #include <string.h>
 
 static void clear8(uint8_t out[8]) { memset(out, 0, 8); }
@@ -59,6 +60,9 @@ bool radio_encodeTelemetryPayload(const RadioDecodedPayload &in, uint8_t out[8])
         if(!sonar_profile_v1::decode(out,fragment)){clear8(out);return false;}
         return true;
     }
+    case RADIO_PAYLOAD_SONAR_SIMULATION_FRAGMENT:
+        return sonar_simulation_v1::encode(in.sonarSimulationProfileId,
+            in.sonarSimulationProfileChunk,in.sonarSimulationProfileBins,out);
     case RADIO_PAYLOAD_SAFETY_DIAGNOSTIC: {
         // Only telemetry bits; never encode STOP, ACK or a command.
         radio_r30f::Diagnostic d{};

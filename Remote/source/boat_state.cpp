@@ -1,5 +1,6 @@
 
 #include "boat_state.h"
+#include <string.h>
 
 // Create the shared boat state variable.
 BoatState boatState;
@@ -26,6 +27,9 @@ void initialiseBoatState()
     boatState.sonarSample = 0;
     boatState.sonarEchoProfileValid = false;
     boatState.sonarEchoProfileId = 0;
+    boatState.sonarSimulationProfileValid = false;
+    boatState.sonarSimulationProfileId = 0;
+    memset(boatState.sonarSimulationProfile, 0, sizeof(boatState.sonarSimulationProfile));
     boatState.waterTemperatureValid = false;
     boatState.waterTemperatureCentiC = 0;
     boatState.waterTemperatureSample = 0;

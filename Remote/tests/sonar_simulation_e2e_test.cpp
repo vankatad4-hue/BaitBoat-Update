@@ -1,0 +1,83 @@
+// Deterministic host-only path: Sonar profile -> Boat stop-and-wait sender and
+// payload encoder -> authenticated-transport payload boundary -> Remote decode,
+// reassembly and display-model selection. No radio, actuator, or sensor hardware.
+#include "radio_payload_codec.h"
+#include "radio_protocol.h"
+#include "boat_telemetry.h"
+#include "sonar_display_model.h"
+#include "sonar_profile_tx_v1.h"
+#include "sonar_simulation_v1.h"
+#include <assert.h>
+#include <string.h>
+
+static uint32_t fakeNow = 100U;
+uint32_t millis() { return fakeNow; }
+
+int main() {
+  uint8_t synthetic[sonar_simulation_v1::BIN_COUNT]{};
+  uint8_t repeat[sonar_simulation_v1::BIN_COUNT]{};
+  sonar_simulation_v1::makeProfile(synthetic);
+  sonar_simulation_v1::makeProfile(repeat);
+  assert(memcmp(synthetic, repeat, sizeof(synthetic)) == 0);
+  assert(synthetic[31] >= 190U && synthetic[75] >= 190U);
+
+  telemetryInit();
+  uint8_t testKey[32]{};
+  for (uint8_t i = 0; i < sizeof(testKey); ++i) testKey[i] = static_cast<uint8_t>(i + 1U);
+  sonar_profile_tx_v1::Sender boatProfileTransfer;
+  constexpr uint8_t profileId = 0xD1U;
+  assert(boatProfileTransfer.begin(profileId, fakeNow));
+  for (uint8_t chunk = 0; chunk < sonar_simulation_v1::CHUNK_COUNT; ++chunk) {
+    assert(boatProfileTransfer.poll(fakeNow) == sonar_profile_tx_v1::PollResult::READY);
+    RadioDecodedPayload outbound{};
+    outbound.kind = RADIO_PAYLOAD_SONAR_SIMULATION_FRAGMENT;
+    outbound.sonarSimulationProfileId = boatProfileTransfer.profileId();
+    outbound.sonarSimulationProfileChunk = boatProfileTransfer.chunkIndex();
+    const uint16_t offset = static_cast<uint16_t>(chunk) * sonar_simulation_v1::BINS_PER_CHUNK;
+    for (uint8_t i = 0; i < 5U && offset + i < sizeof(synthetic); ++i)
+      outbound.sonarSimulationProfileBins[i] = synthetic[offset + i];
+
+    RadioFrame boatFrame{};
+    radio_frameInit(boatFrame, RADIO_MSG_TELEMETRY, 2U, 1U,
+        static_cast<uint16_t>(chunk + 1U), 0U, fakeNow, 7U);
+    assert(radio_encodeTelemetryPayload(outbound, boatFrame.payload));
+    assert(radio_frameSeal(boatFrame, testKey));
+    // The test transport models Remote's authenticated primary receive gate.
+    assert(boatFrame.sourceId == 2U && boatFrame.destinationId == 1U);
+    assert(boatFrame.type == RADIO_MSG_TELEMETRY && boatFrame.sessionEpoch == 7U);
+    assert(radio_frameVerify(boatFrame, testKey));
+    RadioFrame tampered = boatFrame;
+    tampered.payload[3] ^= 0x01U;
+    assert(!radio_frameVerify(tampered, testKey));
+    RadioDecodedPayload received{};
+    assert(radio_decodeTelemetryPayload(boatFrame.payload, received));
+    assert(received.kind == RADIO_PAYLOAD_SONAR_SIMULATION_FRAGMENT);
+    assert(!telemetryApplyRadioPayload(received, false, fakeNow));
+    assert(telemetryApplyRadioPayload(received, true, fakeNow));
+    assert(boatProfileTransfer.noteTransmission(fakeNow));
+    assert(boatProfileTransfer.acknowledge(profileId, chunk, fakeNow) ==
+        (chunk + 1U == sonar_simulation_v1::CHUNK_COUNT ?
+            sonar_profile_tx_v1::AckResult::PROFILE_COMPLETE :
+            sonar_profile_tx_v1::AckResult::CHUNK_ADVANCED));
+    fakeNow += 20U;
+  }
+
+  BoatState remote{};
+  telemetryApplyToBoatState(remote, fakeNow);
+  assert(remote.sonarSimulationProfileValid);
+  assert(remote.sonarSimulationProfileId == profileId);
+  assert(memcmp(remote.sonarSimulationProfile, synthetic, sizeof(synthetic)) == 0);
+  assert(!remote.sonarReadingValid && !remote.sonarActive);
+  assert(!remote.sonarEchoProfileValid);
+  assert(!remote.actuatorSafetyReady && !remote.emergencyStopConfirmed);
+
+  const sonar_display_model::ProfileView preview = sonar_display_model::select(
+      remote.sonarEchoProfileValid, remote.sonarEchoProfile, remote.sonarEchoProfileId,
+      remote.sonarSimulationProfileValid, remote.sonarSimulationProfile,
+      remote.sonarSimulationProfileId);
+  assert(preview.source == sonar_display_model::Source::Simulation);
+  assert(preview.bins == remote.sonarSimulationProfile && !preview.liveMeasurement);
+  assert(preview.depthCm == 750U && preview.rangeCm == 1500U);
+  assert(strcmp(preview.status, "SIMULATION: NOT A LIVE READING") == 0);
+  return 0;
+}

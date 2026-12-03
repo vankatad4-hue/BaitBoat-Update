@@ -1,5 +1,6 @@
 
 #include "boat_ui.h"
+#include "sonar_display_model.h"
 #include "sonar_alert_audio.h"
 #include "sonar_display_preferences.h"
 #include <Arduino.h>
@@ -430,6 +431,7 @@ static uint16_t sonarEchoPixels[SONAR_ECHO_COLUMNS * SONAR_ECHO_BINS] = {};
 static uint16_t sonarTopViewPixels[SONAR_TOP_VIEW_SIZE * SONAR_TOP_VIEW_SIZE] = {};
 static uint8_t sonarEchoCount = 0, sonarEchoNext = 0, sonarLastEchoProfileId = 0;
 static bool sonarEchoHasProfile = false;
+static bool sonarLastEchoProfileWasSimulation = false;
 static uint8_t sonarScrollCounter = 0U;
 
 static uint16_t sonarIntensityColor(uint8_t amplitude, uint8_t palette)
@@ -680,21 +682,32 @@ static void updateSonarHistory(const BoatState &state)
     const SonarDisplayPreferences preferences = sonarDisplayPreferences_get();
     bool profileAdded = false;
     bool profileCleared = false;
-    if (!state.sonarEchoProfileValid && sonarEchoHasProfile) {
+    const sonar_display_model::ProfileView profileView = sonar_display_model::select(
+        state.sonarEchoProfileValid, state.sonarEchoProfile, state.sonarEchoProfileId,
+        state.sonarSimulationProfileValid, state.sonarSimulationProfile,
+        state.sonarSimulationProfileId);
+    const bool displayProfileValid = profileView.source != sonar_display_model::Source::None;
+    const bool displayProfileIsSimulation = profileView.source == sonar_display_model::Source::Simulation;
+    const uint8_t displayProfileId = profileView.profileId;
+    const uint8_t *displayProfile = profileView.bins;
+    if (!displayProfileValid && sonarEchoHasProfile) {
         sonarEchoHasProfile = false;
         sonarEchoCount = sonarEchoNext = 0U;
         sonarLastEchoProfileId = 0U;
+        sonarLastEchoProfileWasSimulation = false;
         sonarScrollCounter = 0U;
         profileCleared = true;
     }
-    if (state.sonarEchoProfileValid &&
-        (!sonarEchoHasProfile || state.sonarEchoProfileId != sonarLastEchoProfileId)) {
+    if (displayProfileValid &&
+        (!sonarEchoHasProfile || displayProfileId != sonarLastEchoProfileId ||
+         displayProfileIsSimulation != sonarLastEchoProfileWasSimulation)) {
         const uint8_t interval = preferences.scrollSpeed == 0U ? 4U :
                                  preferences.scrollSpeed == 1U ? 2U : 1U;
         const bool retainColumn = (sonarScrollCounter++ % interval) == 0U;
-        sonarLastEchoProfileId = state.sonarEchoProfileId;
+        sonarLastEchoProfileId = displayProfileId;
+        sonarLastEchoProfileWasSimulation = displayProfileIsSimulation;
         if (retainColumn) {
-            memcpy(sonarEchoHistory[sonarEchoNext], state.sonarEchoProfile, SONAR_ECHO_BINS);
+            memcpy(sonarEchoHistory[sonarEchoNext], displayProfile, SONAR_ECHO_BINS);
             sonarEchoNext = static_cast<uint8_t>((sonarEchoNext + 1U) % SONAR_ECHO_COLUMNS);
             if (sonarEchoCount < SONAR_ECHO_COLUMNS) ++sonarEchoCount;
             sonarEchoHasProfile = true;
@@ -707,9 +720,10 @@ static void updateSonarHistory(const BoatState &state)
                      state.sonarRangeCm - 1U) / state.sonarRangeCm;
                 if (visibleBins > SONAR_ECHO_BINS) visibleBins = SONAR_ECHO_BINS;
                 for (uint8_t bin = 2U; bin + 2U < visibleBins; ++bin) {
-                    const uint8_t amplitude = state.sonarEchoProfile[bin];
-                    if (amplitude >= 190U && amplitude >= state.sonarEchoProfile[bin - 1U] &&
-                        amplitude >= state.sonarEchoProfile[bin + 1U]) {
+                    const uint8_t amplitude = displayProfile[bin];
+                    if (!displayProfileIsSimulation && amplitude >= 190U &&
+                        amplitude >= displayProfile[bin - 1U] &&
+                        amplitude >= displayProfile[bin + 1U]) {
                         sonarAudio_notifyEchoCandidate();
                         break;
                     }
@@ -1338,11 +1352,11 @@ void updateBoatScreen(const BoatState &state)
         (state.headingValid && fabsf(sonarBoatHeadingDeg - state.heading) >= 0.5f);
     sonarBoatHeadingValid = state.headingValid;
     if (sonarBoatHeadingValid) sonarBoatHeadingDeg = state.heading;
-    sonarTopViewDepthValid = sonarReplayActive ||
+    sonarTopViewDepthValid = sonarReplayActive || state.sonarSimulationProfileValid ||
         (!sonarSoftwareStandby && state.sonarReadingValid && state.sonarDepthCm > 0U);
-    sonarTopViewDepthCm = sonarReplayActive ? 750U :
+    sonarTopViewDepthCm = (sonarReplayActive || state.sonarSimulationProfileValid) ? 750U :
         (sonarTopViewDepthValid ? state.sonarDepthCm : 0U);
-    sonarTopViewRangeCm = sonarReplayActive ? 1500U : state.sonarRangeCm;
+    sonarTopViewRangeCm = (sonarReplayActive || state.sonarSimulationProfileValid) ? 1500U : state.sonarRangeCm;
     // Append each new depth summary and completed measured echo profile once.
     if (sonarReplayActive) updateSonarReplay(millis());
     else if (!sonarSoftwareStandby) updateSonarHistory(state);
@@ -1350,7 +1364,7 @@ void updateBoatScreen(const BoatState &state)
         drawSonarPlot(sonarExpanded ? 720U : 330U, sonarExpanded ? 220U : 210U);
     if (sonarPowerRequestPending) {
         if (sonarStatus) lv_label_set_text(sonarStatus, "СОНАР: ЧАКА ПОТВЪРЖДЕНИЕ ОТ КОПРОЦЕСОРА");
-    } else if (sonarReplayActive) {
+    } else if (sonarReplayActive || state.sonarSimulationProfileValid) {
         if (sonarStatus) lv_label_set_text(sonarStatus, "СИМУЛАЦИЯ • ЕХО-ПИНГОВЕ • ЗВУК ИЗКЛ.");
         if (sonarViewHint) lv_label_set_text(sonarViewHint, "DEMO: СИНТЕТИЧНИ ДАННИ • ХАРДУЕРЪТ НЕ СЕ ЧЕТЕ");
     } else if (sonarSoftwareStandby) {
@@ -1364,7 +1378,7 @@ void updateBoatScreen(const BoatState &state)
       lv_label_set_text(weatherLabel,w);
     }
     if(sonarDepthLabel){char d[48];
-      if(sonarReplayActive)snprintf(d,sizeof(d),"ДЪЛБОЧИНА  DEMO %.1f m",sonarTopViewDepthCm/100.0f);
+      if(sonarReplayActive || state.sonarSimulationProfileValid)snprintf(d,sizeof(d),"ДЪЛБОЧИНА  DEMO %.1f m",sonarTopViewDepthCm/100.0f);
       else if(sonarSoftwareStandby)snprintf(d,sizeof(d),"ДЪЛБОЧИНА  STANDBY");
       else if(state.sonarReadingValid)snprintf(d,sizeof(d),"ДЪЛБОЧИНА  %.2f m",state.sonarDepthCm/100.0f);
       else snprintf(d,sizeof(d),"ДЪЛБОЧИНА  --.- m");
@@ -1383,6 +1397,8 @@ void updateBoatScreen(const BoatState &state)
             lv_label_set_text(sonarStatus, "СИМУЛАЦИЯ • ЕХО-ПИНГОВЕ • ЗВУК ИЗКЛ.");
         } else if (sonarSoftwareStandby) {
             lv_label_set_text(sonarStatus, "SONAR ESP32 DEEP SLEEP • AFE POWER UNVERIFIED");
+        } else if (state.sonarSimulationProfileValid) {
+            lv_label_set_text(sonarStatus, "СОНАР: СИМУЛАЦИЯ • НЕ Е РЕАЛНО ИЗМЕРВАНЕ");
         } else if (sonarTopViewDepthValid) {
             if (!state.sonarEchoProfileValid) {
                 lv_label_set_text(sonarStatus, "НЯМА СВЕЖ ЕХО-ПРОФИЛ");
@@ -1400,10 +1416,10 @@ void updateBoatScreen(const BoatState &state)
             lv_label_set_text(sonarStatus, statusText);
         }
         const SonarDisplayPreferences preferences = sonarDisplayPreferences_get();
-        if (!sonarSoftwareStandby && !sonarReplayActive && sonarTopViewDepthValid && preferences.shallowAlarm &&
+        if (!sonarSoftwareStandby && !sonarReplayActive && !state.sonarSimulationProfileValid && sonarTopViewDepthValid && preferences.shallowAlarm &&
             sonarTopViewDepthCm <= static_cast<uint32_t>(preferences.shallowDepthMeters) * 100U) {
             lv_label_set_text(sonarStatus, "АЛАРМА: ПЛИТКА ВОДА");
-        } else if (!sonarSoftwareStandby && !sonarReplayActive && sonarTopViewDepthValid && preferences.deepAlarm &&
+        } else if (!sonarSoftwareStandby && !sonarReplayActive && !state.sonarSimulationProfileValid && sonarTopViewDepthValid && preferences.deepAlarm &&
                    sonarTopViewDepthCm >= static_cast<uint32_t>(preferences.deepDepthMeters) * 100U) {
             lv_label_set_text(sonarStatus, "АЛАРМА: ГОЛЯМА ДЪЛБОЧИНА");
         }

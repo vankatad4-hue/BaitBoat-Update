@@ -1,6 +1,7 @@
 #include "radio_payload_codec.h"
 #include "radio_safety_diagnostic_v1.h"
 #include "sonar_echo_profile_v1.h"
+#include "sonar_simulation_v1.h"
 #include <string.h>
 
 static uint16_t readU16LE(const uint8_t *p) {
@@ -103,6 +104,15 @@ bool radio_decodeTelemetryPayload(const uint8_t p[8], RadioDecodedPayload &out) 
         out.sonarProfileId=fragment.profileId;
         out.sonarProfileChunk=fragment.chunkIndex;
         memcpy(out.sonarProfileBins,fragment.bins,sizeof(out.sonarProfileBins));
+        return true;
+    }
+    case sonar_simulation_v1::SUBTYPE: {
+        sonar_simulation_v1::Fragment fragment{};
+        if(!sonar_simulation_v1::decode(p,fragment)){resetOut(out);return false;}
+        out.kind=RADIO_PAYLOAD_SONAR_SIMULATION_FRAGMENT;
+        out.sonarSimulationProfileId=fragment.profileId;
+        out.sonarSimulationProfileChunk=fragment.chunk;
+        memcpy(out.sonarSimulationProfileBins,fragment.bins,sizeof(out.sonarSimulationProfileBins));
         return true;
     }
     default: resetOut(out); return false;

@@ -36,6 +36,12 @@ int main(){
  assert(tx.take(p,4,out)&&out.stop&&out.commandId==9&&out.outcome==A::Outcome::NrfAck);
  assert(out.kind==A::Kind::Stop&&out.messageType==RADIO_MSG_ACTION&&out.epoch==1&&out.createdMs==2&&out.lifetimeMs==100);
  assert(gate.stopped()&&!tx.take(p,4,out));
+ // The pre-STOP motion may still be physically present in the ordinary
+ // mailbox, but its generation is stale and must never reach the PHY.
+ const auto startsAfterStop=d.starts;
+ assert(service.tick(h,p,gate,&Driver::start,&d,4));
+ assert(d.starts==startsAfterStop);
+ assert(tx.submit(p,frame(p,10,false),4,100,4,t)==A::Submit::Denied);
  assert(service.tick(h,b,gate,&Driver::start,&d,4));
  assert(h.offerCompletion(b,TxCompletion{d.last.ticket,d.last.generation,b,false,TxEvidence::LocalReady}));
  assert(tx.take(b,5,out)&&out.stop&&out.commandId==9&&out.outcome==A::Outcome::LocalReady);

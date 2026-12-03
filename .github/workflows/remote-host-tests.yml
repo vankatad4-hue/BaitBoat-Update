@@ -153,6 +153,15 @@ jobs:
           g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -IRemote/source \
             Remote/tests/sonar_profile_ack_v1_test.cpp -o /tmp/remote_sonar_profile_ack
           /tmp/remote_sonar_profile_ack
+      - name: Deterministic sonar simulation Boat-to-Remote display path
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror \
+            -IRemote/tests/stubs -Itests/r30h20_stubs -IBoat/source -IRemote/source -ICommon/source \
+            Boat/source/radio_protocol.cpp Boat/source/radio_payload_encoder.cpp \
+            Remote/source/radio_payload_codec.cpp \
+            Remote/source/boat_telemetry.cpp Remote/source/boat_state.cpp \
+            Remote/tests/sonar_simulation_e2e_test.cpp -lcrypto -o /tmp/sonar_simulation_e2e
+          /tmp/sonar_simulation_e2e
       - name: R30F Remote diagnostic codec and read-only telemetry isolation
         run: |
           cmp Boat/source/radio_safety_diagnostic_v1.h Remote/source/radio_safety_diagnostic_v1.h

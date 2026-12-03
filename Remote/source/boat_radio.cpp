@@ -464,6 +464,9 @@ static bool dispatchValidatedPayload(ManagedLink link,const RadioFrame &frame,ui
             if(!telemetryApplyRadioPayload(decoded,link==LINK_NRF_PRIMARY,now))return false;
             if(link==LINK_NRF_PRIMARY&&decoded.kind==RADIO_PAYLOAD_SONAR_PROFILE_FRAGMENT)
                 sonarProfileAckRecord(decoded.sonarProfileId,decoded.sonarProfileChunk,now);
+            if(link==LINK_NRF_PRIMARY&&decoded.kind==RADIO_PAYLOAD_SONAR_SIMULATION_FRAGMENT)
+                sonarProfileAckRecord(decoded.sonarSimulationProfileId,
+                    decoded.sonarSimulationProfileChunk,now);
             if(link==LINK_LORA_BACKUP&&decoded.kind==RADIO_PAYLOAD_STATUS){
                 g_backupStopConfirmed=g_radioOwner.worker()?
                     g_workerControl.observeStopStatus(flytec_rtos::PhyLink::Backup,decoded.stopState==1,now,millis()):
