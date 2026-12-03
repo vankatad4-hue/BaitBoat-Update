@@ -8,6 +8,7 @@
 #include "open_echo_dbt.h"
 #include "sonar_pin_map.h"
 #include "sonar_data_protocol.h"
+#include "sonar_power_protocol.h"
 #include "water_temperature_calibration.h"
 
 int main() {
@@ -165,6 +166,49 @@ int main() {
   assert(frameReady && dataFrame.type == sonar_data_v1::ECHO_PROFILE);
   assert(dataFrame.sequence == 42U && dataFrame.length == sizeof(bins));
   for (uint8_t i = 0U; i < 128U; ++i) assert(dataFrame.payload[i] == bins[i]);
+
+  // Sleep/wake control uses a distinct fixed-size frame on the shared UART.
+  // Test framing only; GPIO pulse and deep-sleep behavior require the audited
+  // Boat/Sonar wiring and remain compile-disabled in production profiles.
+  uint8_t powerBytes[sonar_power_v1::FRAME_SIZE]{};
+  assert(sonar_power_v1::encode(sonar_power_v1::REQUEST, sonar_power_v1::OFF,
+      0x1234U, powerBytes));
+  sonar_power_v1::Parser powerParser;
+  sonar_power_v1::Frame powerFrame{};
+  bool powerReady = false;
+  for (uint8_t i = 0U; i < sizeof(powerBytes); ++i)
+    powerReady = powerParser.feed(powerBytes[i], powerFrame) || powerReady;
+  assert(powerReady && powerFrame.type == sonar_power_v1::REQUEST &&
+         powerFrame.state == sonar_power_v1::OFF && powerFrame.commandId == 0x1234U);
+
+  assert(sonar_power_v1::encode(sonar_power_v1::ACK, sonar_power_v1::ON,
+      0x4321U, powerBytes));
+  powerParser.reset();
+  powerReady = false;
+  for (uint8_t i = 0U; i < sizeof(powerBytes); ++i)
+    powerReady = powerParser.feed(powerBytes[i], powerFrame) || powerReady;
+  assert(powerReady && powerFrame.type == sonar_power_v1::ACK &&
+         powerFrame.state == sonar_power_v1::ON && powerFrame.commandId == 0x4321U);
+
+  powerBytes[sonar_power_v1::FRAME_SIZE - 1U] ^= 0x01U;
+  powerParser.reset();
+  powerReady = false;
+  for (uint8_t i = 0U; i < sizeof(powerBytes); ++i)
+    powerReady = powerParser.feed(powerBytes[i], powerFrame) || powerReady;
+  assert(!powerReady && !powerParser.pending());
+
+  // A repeated magic byte must resync instead of consuming the next frame.
+  powerParser.reset();
+  assert(!powerParser.feed(sonar_power_v1::MAGIC0, powerFrame));
+  assert(!powerParser.feed(sonar_power_v1::MAGIC0, powerFrame));
+  assert(powerParser.pending()); // the second 0xA5 is retained as a new prefix
+  assert(sonar_power_v1::encode(sonar_power_v1::REQUEST, sonar_power_v1::ON,
+      0x0001U, powerBytes));
+  powerReady = false;
+  for (uint8_t i = 1U; i < sizeof(powerBytes); ++i)
+    powerReady = powerParser.feed(powerBytes[i], powerFrame) || powerReady;
+  assert(powerReady && powerFrame.commandId == 1U &&
+         powerFrame.type == sonar_power_v1::REQUEST && powerFrame.state == sonar_power_v1::ON);
 
   // Temperature uses signed centi-degrees and a separate sample counter.
   const uint8_t temperaturePayload[3] = {0xFCU, 0x18U, 9U}; // -10.00 C
