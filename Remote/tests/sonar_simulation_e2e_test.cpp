@@ -22,12 +22,32 @@ int main() {
   sonar_simulation_v1::makeProfile(repeat);
   assert(memcmp(synthetic, repeat, sizeof(synthetic)) == 0);
   assert(synthetic[31] >= 190U && synthetic[75] >= 190U);
+  constexpr uint8_t profileId = 0xD1U;
+
+  // The bounded receiver must tolerate delayed/reordered fragments, but it
+  // must reject nonzero padding beyond the final profile bin.
+  sonar_simulation_v1::Reassembler reorderedReceiver;
+  uint8_t reorderedProfile[sonar_simulation_v1::BIN_COUNT]{};
+  for (int chunk = sonar_simulation_v1::CHUNK_COUNT - 1; chunk >= 0; --chunk) {
+    uint8_t fragment[8]{};
+    assert(sonar_simulation_v1::encode(profileId, static_cast<uint8_t>(chunk),
+        synthetic, fragment));
+    const bool complete = reorderedReceiver.push(fragment, fakeNow++, reorderedProfile);
+    assert(complete == (chunk == 0));
+  }
+  assert(memcmp(reorderedProfile, synthetic, sizeof(synthetic)) == 0);
+  uint8_t malformedFinal[8]{};
+  sonar_simulation_v1::Fragment decodedFinal{};
+  assert(sonar_simulation_v1::encode(profileId,
+      static_cast<uint8_t>(sonar_simulation_v1::CHUNK_COUNT - 1U), synthetic,
+      malformedFinal));
+  malformedFinal[6] = 1U; // final chunk carries only bins 125..127
+  assert(!sonar_simulation_v1::decode(malformedFinal, decodedFinal));
 
   telemetryInit();
   uint8_t testKey[32]{};
   for (uint8_t i = 0; i < sizeof(testKey); ++i) testKey[i] = static_cast<uint8_t>(i + 1U);
   sonar_profile_tx_v1::Sender boatProfileTransfer;
-  constexpr uint8_t profileId = 0xD1U;
   assert(boatProfileTransfer.begin(profileId, fakeNow));
   for (uint8_t chunk = 0; chunk < sonar_simulation_v1::CHUNK_COUNT; ++chunk) {
     assert(boatProfileTransfer.poll(fakeNow) == sonar_profile_tx_v1::PollResult::READY);
@@ -92,5 +112,25 @@ int main() {
   assert(preview.bins == remote.sonarSimulationProfile && !preview.liveMeasurement);
   assert(preview.depthCm == 750U && preview.rangeCm == 1500U);
   assert(strcmp(preview.status, "SIMULATION: NOT A LIVE READING") == 0);
+
+  // Synthetic telemetry expires independently of measured depth validity.
+  const uint32_t receivedAt = telemetry.sonarSimulationProfileReceivedAtMs;
+  BoatState boundary{};
+  telemetryApplyToBoatState(boundary, receivedAt + 5000U);
+  assert(boundary.sonarSimulationProfileValid);
+  BoatState expired{};
+  telemetryApplyToBoatState(expired, receivedAt + 5001U);
+  assert(!expired.sonarSimulationProfileValid);
+  assert(!expired.sonarReadingValid && !expired.sonarEchoProfileValid);
+
+  // If real measured bins are available, the preview must never hide them.
+  uint8_t measured[sonar_simulation_v1::BIN_COUNT]{};
+  measured[10] = 123U;
+  const sonar_display_model::ProfileView livePreferred =
+      sonar_display_model::select(true, measured, 0x22U, true,
+          remote.sonarSimulationProfile, remote.sonarSimulationProfileId);
+  assert(livePreferred.source == sonar_display_model::Source::Measured);
+  assert(livePreferred.bins == measured && livePreferred.liveMeasurement);
+  assert(livePreferred.profileId == 0x22U);
   return 0;
 }
