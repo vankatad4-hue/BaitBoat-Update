@@ -28,21 +28,25 @@ inline void makeProfile(uint8_t profile[BIN_COUNT]) {
     profile[i] = static_cast<uint8_t>(94U + ((i * 7U) % 18U));
 }
 
-inline bool encode(uint8_t profileId, uint8_t chunk,
-                   const uint8_t profile[BIN_COUNT], uint8_t payload[8]) {
+struct Fragment { uint8_t profileId; uint8_t chunk; uint8_t bins[BINS_PER_CHUNK]; };
+inline bool decode(const uint8_t payload[8], Fragment &fragment);
+
+inline bool encodeFragment(uint8_t profileId, uint8_t chunk,
+                           const uint8_t bins[BINS_PER_CHUNK], uint8_t payload[8]) {
   if (!payload) return false;
   memset(payload, 0, 8U);
-  if (!profile || profileId == 0U || chunk >= CHUNK_COUNT) return false;
+  if (!bins || profileId == 0U || chunk >= CHUNK_COUNT) return false;
   payload[0] = SUBTYPE;
   payload[1] = profileId;
   payload[2] = chunk;
   const uint16_t offset = static_cast<uint16_t>(chunk) * BINS_PER_CHUNK;
-  for (uint8_t i = 0; i < BINS_PER_CHUNK && offset + i < BIN_COUNT; ++i)
-    payload[3U + i] = profile[offset + i];
+  const uint8_t count = static_cast<uint8_t>(BIN_COUNT - offset < BINS_PER_CHUNK
+      ? BIN_COUNT - offset : BINS_PER_CHUNK);
+  for (uint8_t i = 0; i < count; ++i) payload[3U + i] = bins[i];
+  Fragment fragment{};
+  if (!decode(payload, fragment)) { memset(payload, 0, 8U); return false; }
   return true;
 }
-
-struct Fragment { uint8_t profileId; uint8_t chunk; uint8_t bins[BINS_PER_CHUNK]; };
 
 inline bool decode(const uint8_t payload[8], Fragment &fragment) {
   if (!payload || payload[0] != SUBTYPE || payload[1] == 0U || payload[2] >= CHUNK_COUNT)
@@ -56,6 +60,20 @@ inline bool decode(const uint8_t payload[8], Fragment &fragment) {
   fragment.chunk = payload[2];
   memcpy(fragment.bins, payload + 3U, BINS_PER_CHUNK);
   return true;
+}
+
+// Select one five-bin slice from a complete profile for the radio encoder.
+inline bool encode(uint8_t profileId, uint8_t chunk,
+                   const uint8_t profile[BIN_COUNT], uint8_t payload[8]) {
+  if (!profile || chunk >= CHUNK_COUNT) {
+    if (payload) memset(payload, 0, 8U);
+    return false;
+  }
+  uint8_t bins[BINS_PER_CHUNK]{};
+  const uint16_t offset = static_cast<uint16_t>(chunk) * BINS_PER_CHUNK;
+  for (uint8_t i = 0; i < BINS_PER_CHUNK && offset + i < BIN_COUNT; ++i)
+    bins[i] = profile[offset + i];
+  return encodeFragment(profileId, chunk, bins, payload);
 }
 
 // Out-of-order bounded assembly for DEMO profiles. It has no connection to

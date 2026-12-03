@@ -61,7 +61,7 @@ bool radio_encodeTelemetryPayload(const RadioDecodedPayload &in, uint8_t out[8])
         return true;
     }
     case RADIO_PAYLOAD_SONAR_SIMULATION_FRAGMENT:
-        return sonar_simulation_v1::encode(in.sonarSimulationProfileId,
+        return sonar_simulation_v1::encodeFragment(in.sonarSimulationProfileId,
             in.sonarSimulationProfileChunk,in.sonarSimulationProfileBins,out);
     case RADIO_PAYLOAD_SAFETY_DIAGNOSTIC: {
         // Only telemetry bits; never encode STOP, ACK or a command.
