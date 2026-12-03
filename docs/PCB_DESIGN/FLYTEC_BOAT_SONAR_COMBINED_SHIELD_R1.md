@@ -1,6 +1,6 @@
 # Flytec combined Boat + Sonar shield — R1
 
-**Status:** concept and trial-fit preview only; not a schematic, verified fit, or fabrication design. Updated 2026-12-02.
+**Status:** concept and trial-fit preview only; not a schematic, verified fit, or fabrication design. Updated 2026-12-03.
 
 ## Decision and trial envelope
 
@@ -14,8 +14,9 @@ The preview packs two DevKit modules as approximate 54 × 28 mm outlines on the 
 
 - Boat DevKitC-1 remains the Boat processor. Sonar DevKitC V4 remains an independent processor; the combined PCB is a shared carrier, not a single-CPU design.
 - TUSS4470 receive/drive circuitry, probe connector, decoupling and pulse-current loop stay together in the AFE section. Keep the high-current burst return local to TUSS and separated from both MCU/RF returns.
-- Boat GPIO47 on the S3 is 1.8 V domain per the selected N32R16V variant. Do not route directly to 3.3 V Sonar GPIO17/GPIO33. Reserve a fixed-direction dual-supply translator or a different audited Boat pin; the translator choice, default state and power sequencing need schematic review.
-- Sonar-to-Boat TX at candidate GPIO22 to Boat candidate GPIO21 remains DNI until the physical header mapping and levels are verified.
+- Boat GPIO47 on the S3 is a 1.8 V-domain candidate per the selected N32R16V variant. Do not route it directly to the Sonar ESP32's 3.3 V GPIO17/GPIO33. Route the command/wake return through a fixed-direction dual-supply translator or select a separately audited Boat pin; translator choice, default state, and power sequencing need schematic review.
+- Sonar-to-Boat TX at candidate GPIO22 to Boat candidate GPIO21 is the separate candidate 3.3 V TTL data leg at 115200-8N1. Keep it DNI until the physical header mapping and levels are verified.
+- J3 is Flytec's internal Boat↔Sonar UART/wake harness, not the Lucky probe interface. No RS-232 line driver or RS-485 differential transceiver is included because no such Lucky monitor/probe output is documented.
 - Lucky D+T water-temperature input is kept as an isolated, uncommitted/DNI interface. Current documents do not establish that its cable carries a digital bus or specify a protocol. The existing normalized temperature packet is only the downstream software transport.
 - Provide separated logic and TUSS supply domains, default-off AFE power control, test points, removable USB/power isolation, and edge connectors only after current, fuse, cable and connector requirements are known.
 - Combined reference designators, exact socket footprints, board stack-up, trace widths, drill pattern and edge connector locations are not yet assigned.

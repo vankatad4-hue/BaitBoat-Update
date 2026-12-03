@@ -18,6 +18,20 @@ The manufacturer describes its [718LIC wired D+T](https://www.luckylaker.com/pro
 
 The owner's selected design target is a normalized digital temperature sample on the existing Sonar → Boat → Remote data path. Treat that as the firmware contract only; it does not prove that the transducer emits a standalone digital temperature output. The signal may require processing by a compatible Lucky monitor, and no direct-probe acquisition driver should be enabled until that interface is documented for the exact hardware.
 
+## RS-232 / RS-485 assessment — 2026-12-03
+
+Neither interface can currently be assumed for this probe:
+
+| Candidate link | What the project/manufacturer material establishes | Status |
+| --- | --- | --- |
+| Lucky transducer cable → compatible fish-finder monitor | The manufacturer describes a wired acoustic transducer; its D+T label means depth plus temperature capability. No RS-232, RS-485, NMEA, pinout, voltage, or serial framing is published. | Proprietary/unknown transducer interface; do not connect it to ESP32 UART pins. |
+| Lucky monitor → Flytec controller | The reviewed FF718LIC-T listing/manual describes the monitor and display functions, but no host data-output port or serial protocol is documented. | No usable monitor data interface identified. |
+| Sonar ESP32 → Boat controller | This is Flytec's own candidate UART link: 115200-8N1 with a framed project protocol. Candidate Sonar GPIO22 TX connects to Boat GPIO21 RX; hardware and pin-level audits remain unsigned. | Separate from the Lucky transducer link; it does not imply RS-232 or RS-485. |
+
+RS-232 is single-ended bipolar signaling and would require a suitable RS-232 line transceiver before an ESP32 UART. RS-485 is differential and would require an RS-485 transceiver, direction control or an auto-direction part, bus bias/termination as appropriate, and a documented protocol. No such Lucky interface or transceiver is present in the current Sonar design. Do not select either transceiver or add termination from a guess.
+
+To reopen this branch, identify the exact transducer and compatible monitor model and obtain a manufacturer pinout/data-output specification. If a monitor output is confirmed, select the matching physical transceiver from its voltage/electrical standard and implement that monitor's documented data format. If only the transducer cable is available, a safe analog/digital sensing design needs its exact cable pinout and signal specification first.
+
 Therefore, do not invent a UART, I²C, 1-Wire, or other decoder for the probe. A software simulator can validate the normalized frame and downstream Boat/Remote behavior with synthetic values, but cannot establish that the Lucky unit emits such values or determine its wiring. A live digital-source driver needs a documented matching monitor/module output or a captured, electrically safe protocol trace from the exact assembly.
 
 ## Operational acceptance policy

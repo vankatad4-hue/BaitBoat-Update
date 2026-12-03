@@ -386,6 +386,12 @@ cross-device integration are rebuilt and reviewed.
 - The manufacturer documents depth and water-temperature capability for its wired DT-interface transducer, but not a temperature conductor, signal levels, waveform, frame format, or conversion curve to read it directly from the Sonar ESP32. No safe sensor decoder can be implemented from current evidence. Synthetic frame simulation validates only downstream software and must remain distinguishable from live temperature.
 - Software-only acceptance should continue with explicit missing/stale sensor states. Physical power outputs and operational claims remain limited by their existing safety and commissioning gates; simulation cannot verify those electrical or mechanical properties.
 
+### Lucky D+T RS-232 / RS-485 interface review — 2026-12-03
+
+- No manufacturer material reviewed identifies RS-232, RS-485, NMEA, a serial connector, or a digital pinout for the wired 718LIC D+T transducer or FF718LIC-T monitor. The product listing describes a cable transducer that must work with a fish-finder monitor; D+T establishes depth/temperature capability, not a serial electrical standard.
+- Flytec's 115200-8N1 Sonar-to-Boat UART is a distinct, project-defined candidate link on Sonar GPIO22 TX / Boat GPIO21 RX. It is not the transducer interface and has not passed physical level/pin audits. No RS-232/485 transceiver is in the current Sonar design.
+- Do not connect the Lucky cable to ESP32 UART/ADC pins or choose a line transceiver until the exact monitor/probe has a documented output, pinout, and electrical standard. See [`docs/LUCKY_DT_DIGITAL_TEMPERATURE_R1.md`](../docs/LUCKY_DT_DIGITAL_TEMPERATURE_R1.md).
+
 ### Local PlatformIO and KiCad verification — 2026-12-03
 
 - Installed PlatformIO Core 6.2.0 and KiCad 10.0.8 in the local workspace environment. Local Boat `boat_n32r16v_diagnostic` and Remote `remote_waveshare_43_diagnostic` builds passed. Remote used 68.5% configured RAM and 53.2% configured flash; Boat used 8.5% RAM and 12.2% configured flash. These are build-profile estimates, not measured hardware capacity or runtime behavior.

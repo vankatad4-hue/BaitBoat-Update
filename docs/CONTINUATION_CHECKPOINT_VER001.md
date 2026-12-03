@@ -1235,3 +1235,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Manufacturer materials confirm the wired DT-interface transducer supports both depth and water-temperature measurement, but do not document a direct digital output, conductor mapping, signal level, waveform, framing, or temperature conversion for a third-party ESP32. See [LUCKYLAKER 718LIC product info](https://www.luckylaker.com/products/luckylaker-sensor-718lic), [D+T transducer listing](https://www.luckylaker.com/products/luckylaker-sensor-1108), [wired/DT interface explanation](https://www.luckylaker.com/pages/wireless-sonar-vs-wired-sonar), and the [official manual download page](https://www.luckysonar.com/pages/lucky-download).
 - The selected firmware contract remains a normalized digital sample over Sonar→Boat→Remote. Do not equate that contract with a proven digital output on the transducer cable; exact acquisition remains unimplemented pending documentation for the exact probe/monitor interface.
+
+### Lucky D+T RS-232 / RS-485 review — 2026-12-03
+
+- No reviewed manufacturer source documents RS-232, RS-485, NMEA, a serial port, or connector pinout for the wired 718LIC D+T transducer or FF718LIC-T monitor. The Lucky cable transducer is specified to work with a fish-finder monitor; its D+T capability does not identify an electrical transport standard.
+- The Sonar GPIO22 TX → Boat GPIO21 RX 115200-8N1 link is Flytec's separate, unsigned UART data path. It is not a Lucky-probe serial interface. Current Sonar shield notes have no RS-232/RS-485 transceiver.
+- Next evidence needed: exact transducer and compatible monitor model plus manufacturer documentation for an output port, pinout, voltage, and protocol. Do not wire the probe directly to ESP32 UART/ADC or select RS transceiver hardware by assumption. See [`docs/LUCKY_DT_DIGITAL_TEMPERATURE_R1.md`](LUCKY_DT_DIGITAL_TEMPERATURE_R1.md).
