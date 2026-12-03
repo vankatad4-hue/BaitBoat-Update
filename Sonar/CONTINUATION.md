@@ -1,13 +1,13 @@
 # Sonar coprocessor continuation
 
-**Updated:** 2026-12-02
-**Target:** owner's classic ESP32-DevKitC V4, 4 MB flash; custom integrated
-Flytec TUSS4470 shield proposal, not yet commissioned.
+**Updated:** 2026-12-03
+**Target:** owner's 4 MB, 40-pin classic ESP32 DevKit clone (exact manufacturer
+revision unresolved); custom Flytec TUSS4470 carrier concept, not commissioned.
 
 **Hardware decision update:** Open Echo Shield 002 is discarded for this project.
-The current PCB proposal integrates the TUSS4470 reference circuit with the
-ESP32 DevKitC and interfaces from one custom board. See
-[`docs/PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md`](../docs/PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md).
+The current PCB proposal combines Boat and Sonar controllers plus TUSS4470 on
+one custom carrier. Remote remains separate. See
+[`docs/PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md`](../docs/PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md).
 The pin map remains candidate-only; software stays disarmed until the custom
 schematic, exact DevKitC footprint, transducer drive requirements, analog levels
 and Boat UART are verified.
@@ -19,8 +19,9 @@ GPIO47 fans out to the command UART and RTC wake input. The Boat now generates
 a nonblocking 20 ms active-low wake pulse, restores UART, then delays the framed
 request by a candidate 500 ms boot settle. This replaces earlier light-sleep/UART-wake planning. GPIOs, timing,
 switch circuitry, and wake fanout remain unsigned; runtime activation remains
-hard-disabled. KiCad is not installed here, so no native schematic/ERC or PCB
-layout/DRC exists yet.
+hard-disabled. KiCad 10.0.8 is now installed. A nominal mechanical fit shell
+exists, but there is still no electrical schematic/ERC, real component-footprint
+board, RF/antenna check or fabrication DRC.
 
 **2026-12-02 exact-commit CI closeout:** commit `f44a0cb287c52be71459e63548484d4a2c5d081a`
 passed all five triggered GitHub workflows: Boat/Remote PlatformIO compile
@@ -384,3 +385,10 @@ cross-device integration are rebuilt and reviewed.
 - Added [`docs/LUCKY_DT_DIGITAL_TEMPERATURE_R1.md`](../docs/LUCKY_DT_DIGITAL_TEMPERATURE_R1.md). Existing Sonar UART framing, Boat telemetry, and Remote display already carry normalized digital centi-degree samples; source acquisition is still missing.
 - The official product listing describes a wired probe requiring a fish-finder monitor but does not document a digital bus, pinout, voltage, or message format. No safe sensor decoder can be implemented from current evidence. Synthetic frame simulation validates only downstream software and must remain distinguishable from live temperature.
 - Software-only acceptance should continue with explicit missing/stale sensor states. Physical power outputs and operational claims remain limited by their existing safety and commissioning gates; simulation cannot verify those electrical or mechanical properties.
+
+### Local PlatformIO and KiCad verification — 2026-12-03
+
+- Installed PlatformIO Core 6.2.0 and KiCad 10.0.8 in the local workspace environment. Local Boat `boat_n32r16v_diagnostic` and Remote `remote_waveshare_43_diagnostic` builds passed. Remote used 68.5% configured RAM and 53.2% configured flash; Boat used 8.5% RAM and 12.2% configured flash. These are build-profile estimates, not measured hardware capacity or runtime behavior.
+- All six Sonar profiles passed locally: `devkitc_v4_compile`, `devkitc_v4_adc_api_compile`, `devkitc_v4_spi_api_compile`, `devkitc_v4_uart_api_compile`, `devkitc_v4_power_uart_compile`, and `devkitc_v4_temp_adc_api_compile`. The main Sonar profile used 6.7% RAM and 20.2% configured flash. All builds were no-flash; upload remains denied, acquisition adapters remain gated, and no board was attached.
+- The first clean Remote dependency build compiled hundreds of LVGL/display-panel objects and took about 15 minutes. A second cached Remote build returned success in 49.6 seconds. Sonar first profile took about 77 seconds; later profile results are from the same local build loop.
+- KiCad shell-model geometry assertions and CLI DRC returned zero violations for the placeholder board file. This is not an electrical DRC or footprint fit: the owner's exact 40-pin board remains unidentified, and the official Espressif DevKitC V4 is a 38-pin model. See [`docs/PCB_DESIGN/combined_fit_trial/README.md`](../docs/PCB_DESIGN/combined_fit_trial/README.md).

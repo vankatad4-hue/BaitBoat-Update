@@ -1,6 +1,6 @@
 # Flytec Boat, Remote and Sonar Carrier Shields — Design R1
 
-**Status:** superseded architecture draft. The current owner request is one combined Boat + Sonar shield and a separate Remote shield. See [combined Boat/Sonar shield R1](FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md) and its [77 × 79 mm trial-fit preview](BOAT_SONAR_COMBINED_SHIELD_PREVIEW_R1.svg). This document's separate Boat carrier and Sonar shield descriptions are historical; neither is fabrication-ready. Motor bridges, solenoid/release drivers, and their load connectors remain excluded.
+**Status:** superseded architecture draft. The current owner request is one combined Boat + Sonar shield and a separate Remote shield. See [combined Boat/Sonar shield R1](FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md), its [concept preview](BOAT_SONAR_COMBINED_SHIELD_PREVIEW_R1.svg), and the [KiCad nominal fit trial](combined_fit_trial/README.md). The trial geometry fits the requested envelope on placeholder outlines but does not validate the owner's 40-pin clone or hull. This document's separate Boat carrier and Sonar shield descriptions are historical; neither is fabrication-ready. Motor bridges, solenoid/release drivers, and their load connectors remain excluded.
 
 ## Design intent
 
