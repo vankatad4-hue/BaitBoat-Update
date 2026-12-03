@@ -1,9 +1,10 @@
 # Flytec map source catalogue — ver001
 
-This catalogue separates data that can be prepared for offline use from online
-tile services. Recheck the linked provider terms before each new integration;
-service policies may change. The boat firmware does not download data from the
-sources listed here.
+This catalogue separates desktop-prepared offline packs from live online tile
+services. Standard OSM raster tiles are used only for the current Remote's
+viewport-driven online display; they are not an offline-pack source. Recheck
+the linked provider terms before future changes because service policies may
+change.
 
 ## Approved for the desktop offline-pack workflow
 
@@ -21,11 +22,13 @@ and [OSM attribution guidance](https://osmfoundation.org/wiki/Attribution_Guidel
 
 | Source | Permitted use in this project | Restriction |
 | --- | --- | --- |
-| `tile.openstreetmap.org` standard raster tiles | Not integrated. A future online viewer would need a clear application User-Agent, visible attribution, compliant HTTP caching, and request rates that respect the service. | Do not bulk-download, prefetch, or use this service to create SD/offline packs. The OSM Foundation provides no SLA for this tile service. |
+| `tile.openstreetmap.org` standard raster tiles | Live viewport-only display in Remote; not an offline-pack source. The client uses an identifying User-Agent, visible attribution, HTTPS, and response-cache policy. | Do not bulk-download, prefetch, or use this service to create SD/offline packs. The OSM Foundation provides no SLA for this tile service. |
 
 See the current [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
-The Remote does not currently meet the online client requirements, so ONLINE
-continues to report unavailable and AUTO uses only a verified SD pack.
+Remote's ONLINE mode uses this service for visible tiles only. AUTO falls back
+to SD when hotspot, valid GPS UTC, internet reachability, or the online worker
+is unavailable. Device-level network, cache, memory, and rendering acceptance
+is still open.
 
 ## Pack metadata contract
 
@@ -36,6 +39,15 @@ an HTTPS URL on `openstreetmap.org/copyright`. The timestamp records pack build
 time, not the source extract's update date.
 
 ## Online-source review — 2026-11-30
+
+**Current implementation status — 2026-12-03:** the Remote now has an
+asynchronous OSM HTTPS client, visible-viewport tile scheduling, PSRAM PNG
+decoding to RGB565, persistent SD cache policy, and visible OSM attribution.
+The selectable AUTO/ONLINE/OFFLINE source mode is connected to that renderer.
+ONLINE is gated on Wi-Fi, valid GPS UTC for TLS, a successful internet probe,
+and running client/decoder workers. A tile is persisted only after full PNG
+decode/CRC validation. These source/build checks do not replace device testing
+with the phone hotspot, PSRAM, SD card, and display.
 
 - OpenStreetMap standard raster tiles at `https://tile.openstreetmap.org/{z}/{x}/{y}.png` are a no-API-key option for tiles the user is viewing. The Remote must identify itself with a stable application User-Agent, show visible attribution, honor cache headers (or retain each tile for at least seven days when it cannot interpret them), and avoid bulk download or prefetch. The official [OSM Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) is authoritative and may change.
 - OpenFreeMap's public service is free and requires no registration or API key, but it serves vector tiles and styles, not raster tiles. It is not a drop-in source for the current Remote renderer, which accepts 256×256 RGB565 tiles. A native vector renderer would need to consume MapLibre style JSON, protobuf vector tiles, glyphs and sprites. See the [official OpenFreeMap service page](https://openfreemap.org/) and [official repository limitations](https://github.com/hyperknot/openfreemap/blob/main/README.md).

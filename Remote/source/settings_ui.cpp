@@ -697,11 +697,11 @@ static void buildMapSection(lv_obj_t *parent)
     if (mapStatusTimer) lv_timer_del(mapStatusTimer);
     mapStatusTimer = lv_timer_create(refreshMapConnectivityStatus, 2000, nullptr);
     makeButton(parent, "AUTO / ONLINE / OFFLINE", 18, 105, 310, mapSourceCycleEvent);
-    makeLabel(parent, "AUTO ИЗПОЛЗВА ONLINE ПРИ НАЛИЧНОСТ; ИНАЧЕ SD.", 18, 165);
-    makeLabel(parent, "ONLINE Е ОПЦИЯ, НО НЕ Е ИНТЕГРИРАН.", 18, 198);
-    makeLabel(parent, "OFFLINE ИЗПОЛЗВА САМО SD КАРТИ.", 18, 231);
-    makeLabel(parent, "ИНТЕРНЕТЪТ ПРЕЗ HOTSPOT ЗАВИСИ ОТ ТЕЛЕФОНА.", 18, 275);
-    makeLabel(parent, "GOOGLE API КЛЮЧ, ПЛАЩАНЕ И РЕНДЕРЕР НЕ СА НАСТРОЕНИ.", 18, 310);
+    makeLabel(parent, "AUTO ИЗПОЛЗВА OSM ПРЕЗ ИНТЕРНЕТ; ИНАЧЕ SD.", 18, 165);
+    makeLabel(parent, "ONLINE ИЗИСКВА WI-FI, GPS UTC, ИНТЕРНЕТ И TLS.", 18, 198);
+    makeLabel(parent, "OFFLINE ИЗПОЛЗВА ПАКЕТ ОТ SD КАРТА.", 18, 231);
+    makeLabel(parent, "OSM ПЛОЧКИ: БЕЗ API КЛЮЧ; АТРИБУЦИЯ Е ВЪРХУ КАРТАТА.", 18, 275);
+    makeLabel(parent, "ИНТЕРНЕТ ПРЕЗ ТЕЛЕФОННИЯ HOTSPOT ЗАВИСИ ОТ ТЕЛЕФОНА.", 18, 310);
 }
 
 // Switch the right-hand settings panel when a category is selected.

@@ -3,7 +3,7 @@
 
 #include <Arduino.h>
 
-// User preference for map source; online imagery is not integrated yet.
+// Persisted AUTO/ONLINE/OFFLINE choice for OSM Internet tiles or SD map packs.
 enum MapSourceMode : uint8_t {
     MAP_SOURCE_AUTO = 0,
     MAP_SOURCE_ONLINE = 1,
