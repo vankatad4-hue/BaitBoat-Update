@@ -62,55 +62,7 @@ int main() {
   for (uint8_t byte:wire)
     if (rx.feed(byte,101U,power,received,data)==ReceiveKind::LIGHT) ++count;
   assert(count==1U && received.commandId==42U);
-  assert(rx.feed('
-  const uint32_t start=UINT32_MAX-500U;
-  assert(tx.begin(42U,true,start));
-  assert(!tx.begin(43U,false,start));
-  assert(!tx.observe({REPLY,ON,42U,APPLIED},start+1U));
-  assert(tx.markSent(start+520U));
-  assert(!tx.observe({REPLY,ON,42U,APPLIED},start+510U));
-  assert(!tx.observe({REPLY,ON,43U,APPLIED},start+600U));
-  assert(!tx.observe({REPLY,OFF,42U,APPLIED},start+601U));
-  assert(tx.observe({REPLY,ON,42U,APPLIED},start+602U));
-  assert(!tx.observe({REPLY,ON,42U,APPLIED},start+603U));
-  uint16_t id=0; Outcome outcome=Outcome::NONE;
-  assert(tx.take(id,outcome) && id==42U && outcome==Outcome::APPLIED);
-  assert(tx.begin(43U,false,100U));
-  assert(tx.markSent(101U));
-  assert(tx.observe({REPLY,OFF,43U,REJECTED},102U));
-  assert(tx.take(id,outcome) && outcome==Outcome::REJECTED);
-  assert(tx.begin(44U,false,200U));
-  assert(tx.markSent(201U));
-  assert(!tx.observe({REPLY,OFF,44U,APPLIED},2200U));
-  assert(tx.take(id,outcome) && outcome==Outcome::UNKNOWN);
-  assert(tx.begin(45U,true,300U)); tx.invalidate();
-  assert(!tx.markSent(301U));
-  assert(tx.take(id,outcome) && outcome==Outcome::UNKNOWN);
-  assert(tx.begin(46U,true,400U)); assert(!tx.markSent(2400U));
-  assert(tx.take(id,outcome) && outcome==Outcome::UNKNOWN);
-
-  Services services;
-  assert(!services.mayDeepSleep(true,true,false));
-  services.setLightEvidence(LightState::OFF);
-  assert(services.mayDeepSleep(true,true,false));
-  services.setSonarRequested(true);
-  assert(!services.mayDeepSleep(true,true,false));
-  services.setLightEvidence(LightState::ON);
-  assert(services.sonarRequested());
-  services.setSonarRequested(false);
-  assert(!services.sonarRequested() && services.lights()==LightState::ON);
-  assert(!services.mayDeepSleep(true,true,false));
-  services.setLightEvidence(LightState::OFF);
-  assert(!services.mayDeepSleep(false,true,false));
-  assert(!services.mayDeepSleep(true,false,false));
-  assert(!services.mayDeepSleep(true,true,true));
-  assert(services.mayDeepSleep(true,true,false));
-  services.setLightEvidence(LightState::UNKNOWN);
-  assert(!services.mayDeepSleep(true,true,false));
-  services.reset();
-  assert(!services.sonarRequested() && services.lights()==LightState::UNKNOWN);
-}
-,102U,power,received,data)==ReceiveKind::ASCII);
+  assert(rx.feed(0x24U,102U,power,received,data)==ReceiveKind::ASCII);
 
   Transaction tx;
   const uint32_t start=UINT32_MAX-500U;

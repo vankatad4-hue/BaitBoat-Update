@@ -1315,3 +1315,7 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Verified prior 13da4b2 Sonar protocol host test and six target profiles passed ([CI](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47304244312)). Integrated exclusive binary/DBT receive ownership, light request/wake adapter with mutual exclusion, and compile-gated Sonar request handler and sleep policy. Added nested-frame regression. Both lighting runtime gates remain hard zero; no RF command selected/active. No fresh compile or physical test claimed.
 - Driver candidate: one external DFRobot DFR0457 (Farnell BG 2946078, €3.36 ex VAT) for two compatible lamps together; bare LEDs need individual current limiting. Master specification Rev 1.3, PCB design, priced BOM candidate addendum and Sonar checkpoint updated; lamp characteristics, driver default-off and supply/fuse, EMI and actual sleep/wake still unverified.
 - Next: verify current CI including Boat sonar UART compile profile where available; implement primary authenticated RF command and session/STOP cancellation with correlated result, then Remote button/status. Do not activate GPIO4 until audited. Official releases unchanged.
+
+### Lights regression repair — 2026-12-04
+
+- New Sonar host CI run 47305169001 failed to compile only the added nested-frame test: the ASCII dollar-character insertion duplicated the test tail and left an unterminated literal. Restored a single test body and used numeric ASCII 0x24. No production code change in this repair; recheck fresh CI before reporting success.
