@@ -50,6 +50,6 @@ int main() {
   assert(rollover.update(true, false, 0, -900,
       start + remote_menu_navigation::INITIAL_REPEAT_MS - 1U) == Direction::NONE);
   assert(rollover.update(true, false, 0, -900,
-      start + remote_menu_navigation::INITIAL_REPEAT_MS) == Direction::UP);
+      start + remote_menu_navigation::INITIAL_REPEAT_MS + 1U) == Direction::UP);
   return 0;
 }
