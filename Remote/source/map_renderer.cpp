@@ -4,6 +4,7 @@
 #include "offline_map.h"
 #include "map_projection.h"
 #include "map_source.h"
+#include "map_auto_tile_fallback.h"
 #include "lake_storage.h"
 #include "online_tile_cache_store.h"
 #include "online_tile_client.h"
@@ -20,7 +21,7 @@
 static constexpr uint8_t TILE_GRID_WIDTH=4,TILE_GRID_HEIGHT=4;
 static constexpr uint8_t TILE_SLOTS=TILE_GRID_WIDTH*TILE_GRID_HEIGHT;
 static constexpr uint8_t MIN_ZOOM=5,MAX_ZOOM=19;
-struct TileSlot { int32_t x,y; uint8_t z; OfflineMapStyle style; uint16_t *pixels; lv_image_dsc_t dsc; lv_obj_t *image; bool valid,readError; uint32_t retryAt; int32_t rotation10; };
+struct TileSlot { int32_t x,y; uint8_t z; OfflineMapStyle style; uint16_t *pixels; lv_image_dsc_t dsc; lv_obj_t *image; bool valid,readError,onlinePixels,fallbackAttempted; uint32_t retryAt; int32_t rotation10; };
 static TileSlot tiles[TILE_SLOTS]={};
 static TileSlot *pendingTile=nullptr;
 enum OnlineWorkStage : uint8_t { ONLINE_WORK_NONE,ONLINE_WORK_CACHE_READ,ONLINE_WORK_WAIT_HTTP,ONLINE_WORK_WAIT_DECODE_CACHE,ONLINE_WORK_WAIT_DECODE_HTTP,ONLINE_WORK_WAIT_CACHE_WRITE };
@@ -33,6 +34,7 @@ static bool onlineWritePending=false;
 static bool onlineDecodeFailed=false;
 static lv_obj_t *view=nullptr,*boat=nullptr,*home=nullptr,*wps[16]={},*route=nullptr,*zoomText=nullptr,*attributionLabel=nullptr,*mapStatusLabel=nullptr;
 static lv_point_precise_t routePoints[2];
+static uint8_t visibleOnlineSources=0U; // bit 0: online pixels, bit 1: offline fallback
 static uint8_t zoomLevel=15; static OfflineMapStyle mapStyle=OFFLINE_MAP_STREET;
 static double centerLat=0,centerLon=0; static bool haveCenter=false,followBoat=true;
 static double viewHeadingDeg=0.0; // Zero keeps north-up until fresh compass heading is available.
@@ -58,7 +60,7 @@ static bool offlineSourceSelected(){
  return true;
 }
 static void hideTile(TileSlot &t){if(t.image)lv_obj_add_flag(t.image,LV_OBJ_FLAG_HIDDEN);}
-static void releaseTile(TileSlot &t){if(pendingTile==&t){offlineMap_cancelTile();pendingTile=nullptr;}if(t.image&&t.pixels){lv_image_set_src(t.image,nullptr);lv_image_cache_drop(&t.dsc);}if(t.pixels)offlineMap_freeTile(t.pixels);t.pixels=nullptr;t.valid=false;t.readError=false;}
+static void releaseTile(TileSlot &t){if(pendingTile==&t){offlineMap_cancelTile();pendingTile=nullptr;}if(t.image&&t.pixels){lv_image_set_src(t.image,nullptr);lv_image_cache_drop(&t.dsc);}if(t.pixels)offlineMap_freeTile(t.pixels);t.pixels=nullptr;t.valid=false;t.readError=false;t.onlinePixels=false;t.fallbackAttempted=false;}
 // Parent deletion owns the image widgets; detach sources before freeing their buffers.
 static void viewportDeleted(lv_event_t *e){
  if(lv_event_get_target_obj(e)!=view)return;
@@ -82,6 +84,8 @@ static void stepTile(){
  if(result<0){t.readError=true;return;}
  t.readError=false;
  t.pixels=buf;
+ t.onlinePixels=false;
+ if(t.fallbackAttempted)t.retryAt=millis();
  memset(&t.dsc,0,sizeof(t.dsc));t.dsc.header.magic=LV_IMAGE_HEADER_MAGIC;t.dsc.header.stride=OFFLINE_MAP_TILE_SIZE*2;t.dsc.header.cf=LV_COLOR_FORMAT_RGB565;t.dsc.header.w=OFFLINE_MAP_TILE_SIZE;t.dsc.header.h=OFFLINE_MAP_TILE_SIZE;t.dsc.data_size=OFFLINE_MAP_TILE_BYTES;t.dsc.data=(const uint8_t*)buf;
  lv_image_set_src(t.image,&t.dsc);
 }
@@ -106,7 +110,7 @@ static void attachOnlinePixels(){
   if(!t.valid||t.z!=onlineWorkKey.zoom||static_cast<uint32_t>(t.x)!=onlineWorkKey.x||static_cast<uint32_t>(t.y)!=onlineWorkKey.y)continue;
   if(t.image&&t.pixels){lv_image_set_src(t.image,nullptr);lv_image_cache_drop(&t.dsc);}
   if(t.pixels)offlineMap_freeTile(t.pixels);
-  t.pixels=onlineHeldDecode.pixels;onlineHeldDecode.pixels=nullptr;t.readError=false;t.retryAt=millis()+30000U;
+  t.pixels=onlineHeldDecode.pixels;onlineHeldDecode.pixels=nullptr;t.readError=false;t.onlinePixels=true;t.retryAt=millis()+30000U;
   memset(&t.dsc,0,sizeof(t.dsc));t.dsc.header.magic=LV_IMAGE_HEADER_MAGIC;t.dsc.header.stride=256U*2U;t.dsc.header.cf=LV_COLOR_FORMAT_RGB565;t.dsc.header.w=256;t.dsc.header.h=256;t.dsc.data_size=256U*256U*2U;t.dsc.data=(const uint8_t*)t.pixels;
   lv_image_set_src(t.image,&t.dsc);break;
  }
@@ -182,8 +186,22 @@ static bool beginOnlineWork(const online_tile_request::TileKey &key){
  else return false;
  return onlineWorkStage!=ONLINE_WORK_NONE;
 }
+static void loadOfflineFallback(TileSlot &t,int32_t x,int32_t y,uint8_t z){
+ if(pendingTile)return;
+ releaseTile(t);t.x=x;t.y=y;t.z=z;t.style=mapStyle;t.valid=true;t.fallbackAttempted=true;t.retryAt=0U;
+ if(offlineMap_startTile(mapStyle,z,(uint32_t)x,(uint32_t)y))pendingTile=&t;
+ else{t.readError=true;t.retryAt=millis()+5000U;}
+}
 static void drawOnlineTiles(){
  if(!view)return;
+ visibleOnlineSources=0U;
+ // AUTO may have started a local fallback read before the operator selected
+ // explicit ONLINE. Do not let that read publish pixels after the mode switch.
+ if(mapSource_getMode()!=MAP_SOURCE_AUTO){
+  if(pendingTile)releaseTile(*pendingTile);
+  for(auto &t:tiles)if(!t.onlinePixels&&(t.pixels||t.fallbackAttempted))releaseTile(t);
+ }
+ if(pendingTile)stepTile();
  if(!haveCenter){for(auto &t:tiles)hideTile(t);setMapStatus("WAITING FOR GPS / HOME");return;}
  const MapWorldPixel c=mapProjection_toWorldPixel(centerLat,centerLon,zoomLevel);
  double minX=0,maxX=0,minY=0,maxY=0;
@@ -193,17 +211,16 @@ static void drawOnlineTiles(){
   if(!corner){minX=maxX=offset.x;minY=maxY=offset.y;}else{minX=fmin(minX,offset.x);maxX=fmax(maxX,offset.x);minY=fmin(minY,offset.y);maxY=fmax(maxY,offset.y);}
  }
  const int32_t firstX=(int32_t)floor((c.x+minX)/256.0),firstY=(int32_t)floor((c.y+minY)/256.0),lastX=(int32_t)floor((c.x+maxX)/256.0),lastY=(int32_t)floor((c.y+maxY)/256.0),n=(1L<<zoomLevel);
- const int32_t rotation=headingRotation10();bool visibleMissing=false,visibleTile=false;
+ const int32_t rotation=headingRotation10();bool visibleMissing=false;
  for(int dy=0;dy<TILE_GRID_HEIGHT;dy++)for(int dx=0;dx<TILE_GRID_WIDTH;dx++){
   const uint8_t idx=(uint8_t)(dy*TILE_GRID_WIDTH+dx);TileSlot &t=tiles[idx];
   const int32_t displayX=firstX+dx,ty=firstY+dy;
   if(displayX>lastX||ty>lastY||ty<0||ty>=n){hideTile(t);if(onlineWorkStage==ONLINE_WORK_NONE)releaseTile(t);continue;}
   const uint32_t tx=(uint32_t)((displayX%n+n)%n);
   if(!t.valid||t.x!=(int32_t)tx||t.y!=ty||t.z!=zoomLevel||t.style!=mapStyle){releaseTile(t);t.x=(int32_t)tx;t.y=ty;t.z=zoomLevel;t.style=mapStyle;t.valid=true;t.retryAt=0U;}
-  if(t.pixels){const double dxWorld=(displayX+0.5)*256.0-c.x,dyWorld=(ty+0.5)*256.0-c.y;const MapWorldPixel screen=mapProjection_screenOffsetToWorld(dxWorld,dyWorld,-viewHeadingDeg);lv_obj_set_pos(t.image,(int)round(viewW/2.0+screen.x-128.0),(int)round(viewH/2.0+screen.y-128.0));if(t.rotation10!=rotation){lv_image_set_rotation(t.image,rotation);t.rotation10=rotation;}lv_obj_remove_flag(t.image,LV_OBJ_FLAG_HIDDEN);visibleTile=true;}
-  else{hideTile(t);visibleMissing=true;if((int32_t)(millis()-t.retryAt)>=0&&onlineWorkStage==ONLINE_WORK_NONE){online_tile_request::TileKey key={zoomLevel,tx,(uint32_t)ty};beginOnlineWork(key);}}
+  if(t.pixels){const double dxWorld=(displayX+0.5)*256.0-c.x,dyWorld=(ty+0.5)*256.0-c.y;const MapWorldPixel screen=mapProjection_screenOffsetToWorld(dxWorld,dyWorld,-viewHeadingDeg);lv_obj_set_pos(t.image,(int)round(viewW/2.0+screen.x-128.0),(int)round(viewH/2.0+screen.y-128.0));if(t.rotation10!=rotation){lv_image_set_rotation(t.image,rotation);t.rotation10=rotation;}lv_obj_remove_flag(t.image,LV_OBJ_FLAG_HIDDEN);if(t.onlinePixels)visibleOnlineSources|=1U;else{visibleOnlineSources|=2U;visibleMissing=true;if((int32_t)(millis()-t.retryAt)>=0&&onlineWorkStage==ONLINE_WORK_NONE&&!pendingTile){online_tile_request::TileKey key={zoomLevel,tx,(uint32_t)ty};beginOnlineWork(key);}}}
+  else{hideTile(t);visibleMissing=true;const bool covered=offlineMap_hasMapData()&&offlineMap_tileCovered(zoomLevel,tx,(uint32_t)ty);if(map_auto_tile_fallback::shouldLoadOfflineFallback(mapSource_getMode(),true,false,covered,t.fallbackAttempted)&&!pendingTile){loadOfflineFallback(t,(int32_t)tx,ty,zoomLevel);}else if((int32_t)(millis()-t.retryAt)>=0&&onlineWorkStage==ONLINE_WORK_NONE&&!pendingTile){online_tile_request::TileKey key={zoomLevel,tx,(uint32_t)ty};beginOnlineWork(key);}}
  }
- if(attributionLabel&&visibleTile){lv_label_set_text(attributionLabel,"© OpenStreetMap contributors · openstreetmap.org/copyright");lv_obj_set_size(attributionLabel,viewW,20);lv_obj_set_pos(attributionLabel,0,viewH-20);lv_obj_remove_flag(attributionLabel,LV_OBJ_FLAG_HIDDEN);}else if(attributionLabel)lv_obj_add_flag(attributionLabel,LV_OBJ_FLAG_HIDDEN);
  if(onlineWorkStage==ONLINE_WORK_NONE&&visibleMissing&&!onlineNetworkReady())setMapStatus(mapSource_onlineUnavailableReason());
  else if(onlineWorkStage==ONLINE_WORK_NONE&&visibleMissing)setMapStatus("LOADING ONLINE MAP TILES");
  else setMapStatus(nullptr);
@@ -215,6 +232,9 @@ static void drawTiles()
  // source or connectivity drops, so no worker slot or cache buffer stays owned.
  serviceOnlineWork();
  if(!offlineSourceSelected()){drawOnlineTiles();return;}
+ // Once AUTO falls back, or OFFLINE is selected explicitly, discard last
+ // online pixels so the chosen source and its attribution stay consistent.
+ for(auto &t:tiles)if(t.onlinePixels)releaseTile(t);
  if(!offlineMap_hasMapData()){for(auto&t:tiles){hideTile(t);releaseTile(t);}setMapStatus("NO OFFLINE MAP INSTALLED");return;}
  if(!haveCenter){if(pendingTile)releaseTile(*pendingTile);for(auto&t:tiles)hideTile(t);setMapStatus("WAITING FOR GPS / HOME");return;}
  const MapWorldPixel c=mapProjection_toWorldPixel(centerLat,centerLon,zoomLevel);
@@ -307,11 +327,15 @@ void mapRenderer_update(bool gpsValid,float boatLat,float boatLon,bool headingVa
  if(followBoat)haveCenter=false;viewW=lv_obj_get_width(view);viewH=lv_obj_get_height(view);bool validCenter=gpsValid;if(!followBoat&&haveCenter){}else if(validCenter){centerLat=boatLat;centerLon=boatLon;haveCenter=true;}else if(homeValid){centerLat=homeLat;centerLon=homeLon;haveCenter=true;}else{for(uint8_t i=0;i<16;i++)if(waypoints&&waypoints[i].valid){centerLat=waypoints[i].lat;centerLon=waypoints[i].lon;haveCenter=true;break;}}
  if(headingChanged){const int32_t rotation=headingRotation10();for(auto &t:tiles)if(t.image&&t.pixels){lv_image_set_rotation(t.image,rotation);t.rotation10=rotation;}}
  drawTiles();
- if(attributionLabel&&offlineSourceSelected()){
+ if(attributionLabel){
   char attribution[128]={0};
-  if(offlineMap_getAttribution(attribution,sizeof(attribution))){
-   lv_label_set_text(attributionLabel,attribution);lv_obj_set_size(attributionLabel,viewW,20);lv_obj_set_pos(attributionLabel,0,viewH-20);lv_obj_remove_flag(attributionLabel,LV_OBJ_FLAG_HIDDEN);
-  }else lv_obj_add_flag(attributionLabel,LV_OBJ_FLAG_HIDDEN);
+  if(offlineSourceSelected())offlineMap_getAttribution(attribution,sizeof(attribution));
+  else if(visibleOnlineSources&1U){
+   snprintf(attribution,sizeof(attribution),"© OpenStreetMap contributors · openstreetmap.org/copyright");
+   if(visibleOnlineSources&2U){char offlineAttribution[96]={0};if(offlineMap_getAttribution(offlineAttribution,sizeof(offlineAttribution))){size_t used=strlen(attribution);snprintf(attribution+used,sizeof(attribution)-used," · offline: %.80s",offlineAttribution);}}
+  }else if(visibleOnlineSources&2U)offlineMap_getAttribution(attribution,sizeof(attribution));
+  if(attribution[0]){lv_label_set_text(attributionLabel,attribution);lv_obj_set_size(attributionLabel,viewW,20);lv_obj_set_pos(attributionLabel,0,viewH-20);lv_obj_remove_flag(attributionLabel,LV_OBJ_FLAG_HIDDEN);}
+  else lv_obj_add_flag(attributionLabel,LV_OBJ_FLAG_HIDDEN);
  }
  if(gpsValid){int x,y;if(projectPoint(boatLat,boatLon,x,y)){lv_obj_set_pos(boat,x-10,y-12);lv_obj_remove_flag(boat,LV_OBJ_FLAG_HIDDEN);}else lv_obj_add_flag(boat,LV_OBJ_FLAG_HIDDEN);}else lv_obj_add_flag(boat,LV_OBJ_FLAG_HIDDEN);
  if(homeValid){int x,y;if(projectPoint(homeLat,homeLon,x,y)){lv_obj_set_pos(home,x-6,y-8);lv_obj_remove_flag(home,LV_OBJ_FLAG_HIDDEN);}else lv_obj_add_flag(home,LV_OBJ_FLAG_HIDDEN);}else lv_obj_add_flag(home,LV_OBJ_FLAG_HIDDEN);

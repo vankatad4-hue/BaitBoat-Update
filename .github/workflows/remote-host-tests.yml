@@ -167,6 +167,11 @@ jobs:
           g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -IRemote/source \
             Remote/tests/menu_joystick_navigation_test.cpp -o /tmp/menu_joystick_navigation
           /tmp/menu_joystick_navigation
+      - name: AUTO map fallback source policy
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -IRemote/tests/stubs -IRemote/source \
+            Remote/tests/map_auto_tile_fallback_test.cpp -o /tmp/map_auto_tile_fallback
+          /tmp/map_auto_tile_fallback
       - name: R30F Remote diagnostic codec and read-only telemetry isolation
         run: |
           cmp Boat/source/radio_safety_diagnostic_v1.h Remote/source/radio_safety_diagnostic_v1.h
