@@ -1,6 +1,7 @@
 
 #include "joystick.h"
 #include "centre_sampler.h"
+#include "manual_speed_profile.h"
 
 #include "boat_commands.h"
 #include "boat_radio.h"
@@ -26,6 +27,7 @@ static const uint32_t COMMAND_INTERVAL_MS = 50;
 static JoystickReadCallback readCallback = nullptr;
 
 static ControlLayout selectedLayout = CONTROL_TANK;
+static remote_manual_speed::Profile manualSpeed;
 
 static AutopilotOverride selectedOverride =
     OVERRIDE_TEMPORARY;
@@ -336,8 +338,9 @@ void joystick_begin()
     uiNavigationActive = false;
     uiHandbackNeutralRequired = false;
 
-    // Reset command timing.
+    // Reset command timing and restore the existing full-range boot default.
     lastCommandTime = 0;
+    manualSpeed.reset();
 
     // Load persisted settings; invalid calibration remains fail-closed.
     loadCalibrationNvs();
@@ -356,6 +359,9 @@ void joystick_setReadCallback(JoystickReadCallback callback)
     // Store the function that reads physical joystick axes.
     readCallback = callback;
 }
+
+void joystick_requestSpeedToggle() { manualSpeed.requestToggle(); }
+bool joystick_speedSlow() { return manualSpeed.slow(); }
 
 void joystick_setUiNavigationActive(bool active)
 {
@@ -694,6 +700,8 @@ JoystickValues joystick_getValues()
 
 void joystick_update()
 {
+    // Never queue a speed change across an invalid sample, menu or STOP gate.
+    const bool speedChangeRequested = manualSpeed.takeRequest();
     if (!boatState.emergencyStop || !boatState.emergencyStopConfirmed) {
         failCentre(); endpointCapture=false;
     }
@@ -806,6 +814,16 @@ void joystick_update()
         return;
     }
     if(!temporary&&!boatRadio_manualModeConfirmed()){manualArmed=false;return;}
+    // A speed change is local only, after fresh neutral input and confirmed
+    // primary manual status with no reported active motors. Require a new
+    // neutral arming sample and do not transmit motion on the changing tick.
+    if (manualSpeed.toggleIfAllowed(speedChangeRequested,
+            !temporary && snapshot.neutral && boatRadio_primaryConnected() &&
+            boatState.radioActiveLink == RADIO_UI_NRF_PRIMARY &&
+            !boatState.motorLeftActive && !boatState.motorRightActive)) {
+        manualArmed = false;
+        return;
+    }
     if(temporary){
         manualArmed=false;
         if(!snapshot.neutral)overrideMoved=true;
@@ -865,6 +883,11 @@ void joystick_update()
         leftMotor = constrain(leftMotor, -1000, 1000);
         rightMotor = constrain(rightMotor, -1000, 1000);
     }
+
+    // Apply the same signed local scale to both manually driven paths, after
+    // mixing; autonomous mission/RTH motor generation is not changed.
+    leftMotor = manualSpeed.scale(leftMotor);
+    rightMotor = manualSpeed.scale(rightMotor);
 
     // Failed transmission requires a fresh neutral sample before retrying motion.
     if(temporary){boatRadio_sendMissionSticks(leftMotor,rightMotor,snapshot.neutral);return;}

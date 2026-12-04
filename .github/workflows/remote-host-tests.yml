@@ -167,6 +167,10 @@ jobs:
           g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -IRemote/source \
             Remote/tests/menu_joystick_navigation_test.cpp -o /tmp/menu_joystick_navigation
           /tmp/menu_joystick_navigation
+      - name: Manual speed profile request and signed scaling
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -IRemote/source Remote/tests/manual_speed_profile_test.cpp -o /tmp/manual_speed_profile
+          /tmp/manual_speed_profile
       - name: AUTO map fallback source policy
         run: |
           g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -IRemote/tests/stubs -IRemote/source \

@@ -111,6 +111,11 @@ void joystick_setLayout(ControlLayout layout);
 
 ControlLayout joystick_getLayout();
 
+// Request a local stick-output speed profile toggle. The next valid joystick
+// update accepts it only in confirmed neutral manual operation; otherwise drops it.
+void joystick_requestSpeedToggle();
+bool joystick_speedSlow();
+
 void joystick_setAutopilotOverride(AutopilotOverride behaviour);
 
 AutopilotOverride joystick_getAutopilotOverride();

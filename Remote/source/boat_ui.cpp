@@ -1619,7 +1619,7 @@ void updateBoatScreen(const BoatState &state)
         case MODE_MANUAL:
             lv_label_set_text(
                 modeLabel,
-                "РЕЖИМ: РЪЧЕН"
+                joystick_speedSlow() ? "РЪЧЕН / БАВНО" : "РЪЧЕН / БЪРЗО"
             );
             break;
 
@@ -1814,7 +1814,8 @@ void boatUI_physicalAction(uint8_t id){
  if(missionUI_isOpen())return;
  if(lv_screen_active()!=mainScreen||mapManagerActive)return;
  switch(id){
-  case 12:case 13:break; // Lights and Slow/Fast await an accepted Boat-side command interface.
+  case 12:break; // Lights remain inactive until the Boat output is reviewed.
+  case 13:if(!boatUI_joystickNavigationActive())joystick_requestSpeedToggle();break;
   default:break;
  }
 }

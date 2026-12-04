@@ -9,7 +9,7 @@
 | Left side, top → bottom | Menu; Calibration; Home / Return Home; dedicated STOP | — |
 | Right row 1 | Left hopper | Right hopper |
 | Right row 2 | Left hook | Right hook |
-| Right row 3 | Lights (reserved until boat light output exists) | Speed: Slow / Fast profile request (reserved until Boat accepts a safe speed command) |
+| Right row 3 | Lights (reserved until boat light output exists) | Speed: local Slow / Fast stick profile (physical acceptance pending) |
 | Right row 4 | OK / confirm | Back / cancel |
 
 STOP has one unambiguous immediate action. Back cancels the current UI/release gesture; it does not replace STOP. OK remains a separate MCP input for the staged release gesture. Touch input remains active on every touchscreen page.
@@ -25,7 +25,7 @@ STOP has one unambiguous immediate action. Back cancels the current UI/release g
 | Right Hopper L/R | 8/9 | MCP23017 0x20 GPB0/GPB1 | First two guarded release channels |
 | Right Hook L/R | 10/11 | MCP23017 0x20 GPB2/GPB3 | Next two guarded release channels |
 | Right Lights | 12 | MCP23017 0x20 GPB4 | Inactive; firmware callback is a no-op until a verified Boat output and command contract exist |
-| Right Speed | 13 | MCP23017 0x20 GPB5 | Inactive; firmware callback is a no-op until a safe, acknowledged Boat speed-profile contract exists |
+| Right Speed | 13 | MCP23017 0x20 GPB5 | Local signed stick scaling; no new Boat command or electrical output. Toggle requires neutral, confirmed primary manual status and inactive motor reports. Physical acceptance pending. |
 | Right Back | 14 | MCP23017 0x20 GPB6 | Back/cancel; also cancels a pending staged release |
 | Right OK | 15 | MCP23017 0x21 GPA4 | Separate second-stage release confirmation and focused-menu Select |
 | Power | — | Separate power circuit | Remote power; not scanned by MCU |
