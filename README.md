@@ -7,7 +7,8 @@ This repository contains the Boat controller, handheld Remote, firmware, hardwar
 - [Boat firmware and hardware](Boat/README.md)
 - [Remote firmware and hardware](Remote/README.md)
 - [Project revision and updates](PROJECT_REVISION_AND_UPDATES.md)
-- [Active continuation checkpoint](docs/CONTINUATION_CHECKPOINT_VER001.md)
+- [Master project specification — what we are building](docs/MASTER_PROJECT_SPECIFICATION.md)
+- [Active continuation checkpoint — where we are](docs/CONTINUATION_CHECKPOINT_VER001.md)
 - [Project progress review](docs/PROJECT_PROGRESS_REVIEW_R1.md)
 
 ## Development setup
