@@ -162,6 +162,11 @@ jobs:
             Remote/source/boat_telemetry.cpp Remote/source/boat_state.cpp \
             Remote/tests/sonar_simulation_e2e_test.cpp -lcrypto -o /tmp/sonar_simulation_e2e
           /tmp/sonar_simulation_e2e
+      - name: Left-stick menu navigation and neutral handback policy
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -IRemote/source \
+            Remote/tests/menu_joystick_navigation_test.cpp -o /tmp/menu_joystick_navigation
+          /tmp/menu_joystick_navigation
       - name: R30F Remote diagnostic codec and read-only telemetry isolation
         run: |
           cmp Boat/source/radio_safety_diagnostic_v1.h Remote/source/radio_safety_diagnostic_v1.h

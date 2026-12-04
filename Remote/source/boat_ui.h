@@ -2,6 +2,7 @@
 #define BOAT_UI_H
 
 #include <lvgl.h>
+#include <stdint.h>
 #include "boat_state.h"
 
 // Initialise and create the main remote-control screen.
@@ -25,4 +26,10 @@ typedef void (*StopCallback)();
 void boatUI_setStopCallback(StopCallback callback);
 
 void boatUI_physicalAction(uint8_t id);
+
+// Joystick navigation is active only on menu screens; the main control screen
+// keeps its normal propulsion mapping and touchscreen behavior.
+bool boatUI_joystickNavigationActive();
+void boatUI_updateJoystickNavigation(uint32_t nowMs);
+void boatUI_refreshMenuNavigationGroup();
 #endif

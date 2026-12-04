@@ -191,12 +191,17 @@ void loop()
     // Poll physical controls with debounce; actuator release remains fail-closed.
     physicalButtons_update(nowMs);
 
-    // Read sticks and process control only when every safety gate passes.
+    // Menus own the sticks while open. Closing a menu requires a fresh neutral
+    // all-axis handback before propulsion input can arm again.
+    joystick_setUiNavigationActive(boatUI_joystickNavigationActive());
+
+    // Read sticks and process either menu navigation or safety-gated control.
     joystick_update();
 
     // Service LVGL from one place only: the display adapter uses loop-based scheduling.
     if (displayPort_isReady())
     {
+        boatUI_updateJoystickNavigation(millis());
         // Service LVGL from the display adapter.
         displayPort_loop();
         mapManagerUI_tick();

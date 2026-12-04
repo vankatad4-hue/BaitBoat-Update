@@ -20,6 +20,7 @@
 #include "map_source.h"
 #include "ui_sd_status.h"
 #include "map_manager_ui.h"
+#include "menu_joystick_navigation.h"
 #include <math.h>
 // --------------------------------------------------
 // SCREEN DIMENSIONS
@@ -95,8 +96,106 @@ static const char *diagnosticReasonBulgarian(uint8_t code){
 static bool mapExpanded = false;   // Map full-screen state.
 static bool sonarExpanded = false; // Sonar full-screen state.
 static bool mapManagerActive = false; // Avoid map reads while import replaces SD files.
+static lv_group_t *menuNavigationGroup = nullptr;
+static lv_indev_t *menuNavigationIndev = nullptr;
+static lv_obj_t *menuNavigationRoot = nullptr;
+static remote_menu_navigation::Policy menuNavigationPolicy;
+static uint32_t menuNavigationQueuedKey = LV_KEY_ENTER;
+static uint32_t menuNavigationLastKey = LV_KEY_ENTER;
+static bool menuNavigationKeyPending = false;
 
 static StopCallback stopCallback = nullptr;
+
+static void menuNavigationRead(lv_indev_t *, lv_indev_data_t *data)
+{
+    data->continue_reading = false;
+    if (menuNavigationKeyPending) {
+        menuNavigationLastKey = menuNavigationQueuedKey;
+        data->key = menuNavigationQueuedKey;
+        data->state = LV_INDEV_STATE_PRESSED;
+        menuNavigationKeyPending = false;
+    } else {
+        data->key = menuNavigationLastKey;
+        data->state = LV_INDEV_STATE_RELEASED;
+    }
+}
+
+// Add visible, enabled controls in creation order. The individual screens
+// create their controls top-to-bottom, so group traversal matches the layout.
+static void addMenuFocusableTree(lv_obj_t *object, lv_group_t *group,
+                                lv_obj_t *preserve, lv_obj_t *&first,
+                                bool &preserveFound)
+{
+    if (!object || lv_obj_is_hidden(object)) return;
+    if (lv_obj_is_clickable(object) && !lv_obj_is_disabled(object)) {
+        lv_group_add_obj(group, object);
+        if (!first) first = object;
+        if (object == preserve) preserveFound = true;
+    }
+    const uint32_t childCount = lv_obj_get_child_count(object);
+    for (uint32_t i = 0U; i < childCount; ++i)
+        addMenuFocusableTree(lv_obj_get_child(object, static_cast<int32_t>(i)),
+                             group, preserve, first, preserveFound);
+}
+
+static lv_obj_t *currentMenuNavigationRoot()
+{
+    if (mapManagerActive) return mapManagerUI_root();
+    const lv_obj_t *active = lv_screen_active();
+    if (!active || active == mainScreen || active == startupScreen ||
+        joystickCalibrationUI_isOpen()) return nullptr;
+    return const_cast<lv_obj_t *>(active);
+}
+
+static void ensureMenuNavigationGroup(lv_obj_t *root)
+{
+    if (!root) return;
+    if (menuNavigationGroup && menuNavigationRoot == root) return;
+
+    lv_obj_t *preserve = menuNavigationGroup
+        ? lv_group_get_focused(menuNavigationGroup) : nullptr;
+    lv_group_t *next = lv_group_create();
+    if (!next) return;
+    lv_group_set_wrap(next, true);
+    lv_obj_t *first = nullptr;
+    bool preserveFound = false;
+    addMenuFocusableTree(root, next, preserve, first, preserveFound);
+    if (preserveFound) lv_group_focus_obj(preserve);
+    else if (first) lv_group_focus_obj(first);
+
+    if (!menuNavigationIndev) {
+        menuNavigationIndev = lv_indev_create();
+        if (menuNavigationIndev) {
+            lv_indev_set_type(menuNavigationIndev, LV_INDEV_TYPE_KEYPAD);
+            lv_indev_set_read_cb(menuNavigationIndev, menuNavigationRead);
+        }
+    }
+    if (menuNavigationIndev) lv_indev_set_group(menuNavigationIndev, next);
+    lv_group_t *old = menuNavigationGroup;
+    menuNavigationGroup = next;
+    menuNavigationRoot = root;
+    menuNavigationPolicy.requireNeutral();
+    if (old) lv_group_delete(old);
+}
+
+static void clearMenuNavigationGroup()
+{
+    if (menuNavigationIndev) lv_indev_set_group(menuNavigationIndev, nullptr);
+    if (menuNavigationGroup) lv_group_delete(menuNavigationGroup);
+    menuNavigationGroup = nullptr;
+    menuNavigationRoot = nullptr;
+    menuNavigationKeyPending = false;
+}
+
+static void queueMenuNavigationKey(uint32_t key)
+{
+    lv_obj_t *root = currentMenuNavigationRoot();
+    if (!root) return;
+    ensureMenuNavigationGroup(root);
+    if (!menuNavigationGroup || !lv_group_get_focused(menuNavigationGroup)) return;
+    menuNavigationQueuedKey = key;
+    menuNavigationKeyPending = true;
+}
 
 // --------------------------------------------------
 // COLOURS
@@ -1641,6 +1740,55 @@ static void openReleaseStatus(){
  updateReleaseStatus(nullptr);releaseStatusTimer=lv_timer_create(updateReleaseStatus,250,nullptr);
  lv_screen_load(releaseStatusScreen);
 }
+
+bool boatUI_joystickNavigationActive()
+{
+    return currentMenuNavigationRoot() != nullptr;
+}
+
+void boatUI_refreshMenuNavigationGroup()
+{
+    // Settings can replace its right-hand category controls without changing
+    // the active LVGL screen. Rebuild on the next loop while preserving focus
+    // whenever the currently focused object still exists.
+    menuNavigationRoot = nullptr;
+}
+
+void boatUI_updateJoystickNavigation(uint32_t nowMs)
+{
+    lv_obj_t *root = currentMenuNavigationRoot();
+    const bool active = root != nullptr;
+    menuNavigationPolicy.setActive(active);
+    if (!active) {
+        if (menuNavigationGroup || menuNavigationRoot) clearMenuNavigationGroup();
+        return;
+    }
+    ensureMenuNavigationGroup(root);
+    if (!menuNavigationGroup) return;
+
+    const JoystickSnapshot input = joystick_getSnapshot();
+    const remote_menu_navigation::Direction direction = menuNavigationPolicy.update(
+        input.readingsValid, input.neutral, input.values.leftX, input.values.leftY,
+        nowMs);
+    switch (direction) {
+        case remote_menu_navigation::Direction::UP:
+            lv_group_focus_prev(menuNavigationGroup);
+            break;
+        case remote_menu_navigation::Direction::DOWN:
+            lv_group_focus_next(menuNavigationGroup);
+            break;
+        case remote_menu_navigation::Direction::LEFT:
+            lv_group_send_data(menuNavigationGroup, LV_KEY_LEFT);
+            break;
+        case remote_menu_navigation::Direction::RIGHT:
+            lv_group_send_data(menuNavigationGroup, LV_KEY_RIGHT);
+            break;
+        case remote_menu_navigation::Direction::NONE:
+        default:
+            break;
+    }
+}
+
 void boatUI_physicalAction(uint8_t id){
  if(!mainScreen)return;
  if(id==14){
@@ -1651,7 +1799,14 @@ void boatUI_physicalAction(uint8_t id){
   if(mapExpanded)toggleMapPanel();else if(sonarExpanded)toggleSonarPanel();
   return;
  }
- if(id==15){if(missionUI_isOpen())missionUI_close();return;}
+ if(id==15){
+  if(boatUI_joystickNavigationActive()){
+   queueMenuNavigationKey(LV_KEY_ENTER);
+   return;
+  }
+  if(missionUI_isOpen())missionUI_close();
+  return;
+ }
  if(id==0){settingsUI_open(mainScreen);return;}
  if(id==1){joystickCalibrationUI_open(mainScreen);return;}
  // Mission planning owns its controls while open; all other physical actions

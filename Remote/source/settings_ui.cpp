@@ -13,6 +13,7 @@
 #include "internet_probe.h"
 #include "boat_state.h"
 #include "boat_radio.h"
+#include "boat_ui.h"
 #include "lake_storage.h"
 #include "radio_key_store.h"
 
@@ -147,6 +148,7 @@ static void hideKeyboard()
         lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
     }
     if(keyboardLanguage)lv_obj_add_flag(keyboardLanguage,LV_OBJ_FLAG_HIDDEN);
+    boatUI_refreshMenuNavigationGroup();
 }
 
 // Show the LVGL virtual keyboard for the focused Wi-Fi text field.
@@ -157,6 +159,7 @@ static void textAreaFocusEvent(lv_event_t *event)
     lv_keyboard_set_textarea(keyboard, lv_event_get_target_obj(event));
     lv_obj_remove_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
     if(keyboardLanguage){lv_obj_remove_flag(keyboardLanguage,LV_OBJ_FLAG_HIDDEN);lv_obj_move_foreground(keyboardLanguage);}
+    boatUI_refreshMenuNavigationGroup();
 
 }
 
@@ -771,6 +774,7 @@ static void categoryEvent(lv_event_t *event)
         buildMapSection(settingsContent);
     else
         buildDiagnosticsSection(settingsContent);
+    boatUI_refreshMenuNavigationGroup();
 }
 
 // Create a navigation button and associate its settings category.

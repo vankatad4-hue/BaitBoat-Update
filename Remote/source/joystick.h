@@ -147,6 +147,10 @@ JoystickSnapshot joystick_getSnapshot();
 // Process joystick readings and, when safe, send motor commands.
 void joystick_update();
 
+// Let a non-main-screen menu own the sticks. Leaving menu mode requires an
+// all-axis neutral sample before any new motor command may be generated.
+void joystick_setUiNavigationActive(bool active);
+
 // Check whether the joysticks are neutral.
 bool joystick_isNeutral();
 

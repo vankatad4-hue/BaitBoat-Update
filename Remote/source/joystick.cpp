@@ -65,6 +65,8 @@ static bool manualArmed = false;
 static bool manualModeRequested = false;
 static bool overrideMoved=false;
 static uint32_t lastResumeAttempt=0;
+static bool uiNavigationActive = false;
+static bool uiHandbackNeutralRequired = false;
 
 // Persistent control settings and validated joystick calibration (ESP32 NVS).
 static Preferences joystickPrefs;
@@ -331,6 +333,8 @@ void joystick_begin()
     // Reset autopilot override flags.
     manualArmed = false;
     manualModeRequested = false;
+    uiNavigationActive = false;
+    uiHandbackNeutralRequired = false;
 
     // Reset command timing.
     lastCommandTime = 0;
@@ -351,6 +355,15 @@ void joystick_setReadCallback(JoystickReadCallback callback)
 {
     // Store the function that reads physical joystick axes.
     readCallback = callback;
+}
+
+void joystick_setUiNavigationActive(bool active)
+{
+    if (uiNavigationActive == active) return;
+    uiNavigationActive = active;
+    manualArmed = false;
+    manualModeRequested = false;
+    if (!active) uiHandbackNeutralRequired = true;
 }
 
 // --------------------------------------------------
@@ -743,10 +756,35 @@ void joystick_update()
     {
         updateEndpointCapture(raw);
     }
+    const auto missionPhase=boatRadio_missionPhase();
+
+    // A visible menu takes the sticks away from propulsion. Keep sending
+    // neutral mission-stick evidence in every phase so a menu cannot retain a
+    // previous override command or starve a prepared mission's neutral lease.
+    if (uiNavigationActive)
+    {
+        manualArmed = false;
+        manualModeRequested = false;
+        if (!calibrationMode && calibrationValid && snapshot.readingsValid)
+            boatRadio_sendMissionSticks(0, 0, snapshot.neutral);
+        return;
+    }
+
+    // A menu may close while a stick is still held. Require all four axes to
+    // return to their calibrated neutral positions before restoring controls.
+    if (uiHandbackNeutralRequired)
+    {
+        if (!snapshot.neutral)
+        {
+            manualArmed = false;
+            return;
+        }
+        uiHandbackNeutralRequired = false;
+        manualArmed = false;
+    }
 
     // --------------------------------------------------
     // Send neutral evidence while stopped/prepared, never a motor command.
-    const auto missionPhase=boatRadio_missionPhase();
     if(!calibrationMode&&calibrationValid&&snapshot.readingsValid&&missionPhase!=MC_OVERRIDE_ACTIVE)
         boatRadio_sendMissionSticks(0,0,snapshot.neutral);
     // SAFETY GATES
