@@ -15,7 +15,7 @@ bool radio_encodeHeartbeatWithSonarAck(uint8_t flags,uint8_t build,uint8_t profi
  if((flags&0xF0U)!=0||(profileId==0U?chunk!=0U:chunk>=sonar_profile_v1::CHUNK_COUNT))return false;
  out[0]=flags;out[1]=build;out[2]=profileId;out[3]=chunk;return true;
 }
-bool radio_encodeAckPayload(uint8_t result,uint8_t type,uint16_t id,uint8_t stop,uint8_t interlocks,uint8_t out[8]){if(!out)return false;clear8(out);if(result>RADIO_ACK_INTERNAL_FAILURE||type<1||type>11||id==0||stop>2||(interlocks&0xF0U)!=0)return false;out[0]=0;out[1]=result;out[2]=type;put16(out+3,id);out[5]=stop;out[6]=interlocks;return true;}
+bool radio_encodeAckPayload(uint8_t result,uint8_t type,uint16_t id,uint8_t stop,uint8_t interlocks,uint8_t out[8]){if(!out)return false;clear8(out);if(result>RADIO_ACK_INTERNAL_FAILURE||type<1||type>12||id==0||stop>2||(interlocks&0xF0U)!=0)return false;out[0]=0;out[1]=result;out[2]=type;put16(out+3,id);out[5]=stop;out[6]=interlocks;return true;}
 bool radio_encodeTelemetryPayload(const RadioDecodedPayload &in,uint8_t out[8]){if(!out)return false;clear8(out);switch(in.kind){
 case RADIO_PAYLOAD_STATUS:if(in.boatMode>4||in.stopState>2||(in.safetyFlags&0x80U)!=0||(in.batteryPercent>100&&in.batteryPercent!=255))return false;out[0]=1;out[1]=in.boatMode;out[2]=in.stopState;out[3]=in.safetyFlags;out[4]=in.batteryPercent;out[5]=in.gpsFixType;out[6]=in.satellites;return true;
 case RADIO_PAYLOAD_BATTERY_SPEED:if(in.speedCmPerSecond!=0xFFFFU&&in.speedCmPerSecond>10000U)return false;out[0]=2;put16(out+1,in.batteryMillivolts);put16(out+3,in.speedCmPerSecond);return true;

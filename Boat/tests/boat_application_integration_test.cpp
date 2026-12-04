@@ -96,6 +96,8 @@ int main(){
  r.primary=true;request(r,CMD_CLEAR_STOP,id++);at(a,fakeNow+1);assert(r.acks.back().success);
  // Sonar power changes are primary-only and stay pending until the matching
  // coprocessor result arrives; a mismatched UART ACK cannot complete them.
+ request(r,CMD_LIGHTS_SET,499);at(a,fakeNow+1);
+ assert(r.acks.back().id==499&&!r.acks.back().success); // no adapter: reject closed
  const unsigned priorSonarRequests=sonarRequestCount;
  requestSonarPower(r,500,true);at(a,fakeNow+1);
  assert(sonarRequestCount==priorSonarRequests+1&&sonarRequestedId==500&&sonarRequestedEnabled);

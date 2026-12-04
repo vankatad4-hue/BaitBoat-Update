@@ -189,3 +189,19 @@ bool boatCommands_releaseHopperLeft(){ return sendIndependentRelease(CMD_RELEASE
 bool boatCommands_releaseHopperRight(){ return sendIndependentRelease(CMD_RELEASE_HOPPER_RIGHT); }
 bool boatCommands_releaseHookLeft(){ return sendIndependentRelease(CMD_RELEASE_HOOK_LEFT); }
 bool boatCommands_releaseHookRight(){ return sendIndependentRelease(CMD_RELEASE_HOOK_RIGHT); }
+
+bool boatCommands_setLights(bool enabled, uint16_t *commandId)
+{
+    if (!REMOTE_LIGHT_COMMAND_ENABLED || !commandId || !boatRadio_primaryConnected() ||
+        !boatRadio_manualModeConfirmed() || boatState.mode!=MODE_MANUAL ||
+        boatState.radioActiveLink!=RADIO_UI_NRF_PRIMARY || !boatState.radioConnected ||
+        !boatState.emergencyStopConfirmed || boatState.emergencyStop ||
+        boatState.failsafeActive || !boatState.actuatorSafetyReady) return false;
+    BoatCommand command{};
+    command.type=CMD_LIGHTS_SET;
+    command.mode=MODE_MANUAL;
+    command.activate=enabled;
+    if (!sendCommand(command)) return false;
+    *commandId=static_cast<uint16_t>(command.commandId);
+    return true;
+}

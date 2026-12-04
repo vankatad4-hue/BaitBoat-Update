@@ -59,7 +59,7 @@ class Parser {
     if (bytes_[2] != VERSION || (bytes_[3] != REQUEST && bytes_[3] != ACK) ||
         bytes_[4] > ON || id == 0U || checksum(bytes_ + 2U, 5U) != bytes_[7])
       return false;
-    out = {bytes_[3], bytes_[4], id};
+    out.type=bytes_[3]; out.state=bytes_[4]; out.commandId=id;
     return true;
   }
  private:

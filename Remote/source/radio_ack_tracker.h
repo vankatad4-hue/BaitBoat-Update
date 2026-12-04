@@ -27,6 +27,7 @@ public:
     bool begin(uint16_t commandId,uint8_t commandType,uint8_t requestedMode,uint32_t nowMs,uint16_t timeoutMs=2000);
     bool observe(const RadioDecodedPayload &ack,RadioAckLink link,uint8_t sessionEpoch,uint32_t nowMs);
     void update(uint32_t nowMs);
+    void forgetWaiting(uint16_t id);
     bool get(uint16_t commandId,RadioCommandAckRecord &out) const;
     uint8_t pendingCount() const;
 private:

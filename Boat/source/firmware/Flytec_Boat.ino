@@ -98,6 +98,11 @@ void setup(){
   application.setSonarPowerLink(
    [](uint16_t id,bool enabled,uint32_t now){return sonarUart.requestPower(id,enabled,now);},
    [](uint16_t &id,bool &success){return sonarUart.takePowerResult(id,success);});
+  application.setLightLink(
+   [](uint16_t id,bool enabled,uint32_t now){return sonarUart.requestLights(id,enabled,now);},
+   [](uint16_t &id,sonar_light_v1::Outcome &out){return sonarUart.takeLightResult(id,out);},
+   [](){sonarUart.invalidateLights();uint16_t id=0;sonar_light_v1::Outcome out{};
+        (void)sonarUart.takeLightResult(id,out);});
  }
  #endif
  // No physical stationary/STOP sensor validation exists yet, so leave

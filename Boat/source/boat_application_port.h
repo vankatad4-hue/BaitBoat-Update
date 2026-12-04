@@ -2,6 +2,7 @@
 #include "boat_hardware_supervisor.h"
 #include "boat_output_off_feedback_guard.h"
 #include "boat_dual_radio_port.h"
+#include "sonar_power_protocol.h"
 // Current modular Boat uses ready-made ESP32-S3-DevKitC-1-N32R16V,
 // MDD20A, EKM014 and
 // existing ready-made power and actuator modules with removable harnesses.
@@ -28,6 +29,11 @@ public:
  // power requests. A null callback keeps the radio command fail-closed.
  void setSonarPowerLink(BoatSonarPowerRequest request, BoatSonarPowerResult result) {
   sonarPowerRequest_=request; sonarPowerResult_=result;
+ }
+ void setLightLink(BoatSonarPowerRequest request,
+                   bool (*result)(uint16_t &,sonar_light_v1::Outcome &),
+                   void (*cancel)()) {
+  lightRequest_=request; lightResult_=result; lightCancel_=cancel;
  }
  void tick();
 private:
@@ -59,6 +65,15 @@ private:
  BoatSonarPowerRequest sonarPowerRequest_=nullptr;
  BoatSonarPowerResult sonarPowerResult_=nullptr;
  BoatCommand manualRelease_{};
+ bool lightPending_=false;
+ BoatCommand lightCommand_{};
+ uint32_t lightGeneration_=0U,lightStartedAt_=0U;
+ BoatSonarPowerRequest lightRequest_=nullptr;
+ bool (*lightResult_)(uint16_t &,sonar_light_v1::Outcome &)=nullptr;
+ void (*lightCancel_)()=nullptr;
+ bool startLights(const BoatCommand &cmd,ManagedLink link,uint32_t now);
+ void serviceLights(uint32_t now);
+ void cancelLights();
  void serviceSonarPower(uint32_t now);
  bool startSonarPower(const BoatCommand &cmd,ManagedLink link);
  void finishManual(bool success);

@@ -33,7 +33,7 @@ bool radio_decodeHeartbeatPayload(const uint8_t p[8], RadioDecodedPayload &out) 
 }
 bool radio_decodeAckPayload(const uint8_t p[8], RadioDecodedPayload &out) {
     resetOut(out);
-    if(p[0]!=0 || p[1]>RADIO_ACK_INTERNAL_FAILURE || p[2]<1 || p[2]>11 ||
+    if(p[0]!=0 || p[1]>RADIO_ACK_INTERNAL_FAILURE || p[2]<1 || p[2]>12 ||
        p[5]>2 || (p[6]&0xF0U)!=0 || p[7]!=0) return false;
     out.kind=RADIO_PAYLOAD_ACK; out.subtype=0; out.ackResult=p[1]; out.commandType=p[2];
     out.commandId=readU16LE(p+3); out.stopState=p[5]; out.interlockFlags=p[6];
@@ -130,7 +130,7 @@ bool radio_encodeHeartbeatWithSonarAck(uint8_t flags,uint8_t build,uint8_t profi
  if((flags&0xF0U)!=0||(profileId==0U?chunk!=0U:chunk>=sonar_profile_v1::CHUNK_COUNT))return false;
  out[0]=flags;out[1]=build;out[2]=profileId;out[3]=chunk;return true;
 }
-bool radio_encodeAckPayload(uint8_t result,uint8_t type,uint16_t id,uint8_t stop,uint8_t interlocks,uint8_t out[8]){clearPayload(out);if(result>RADIO_ACK_INTERNAL_FAILURE||type<1||type>11||id==0||stop>2||(interlocks&0xF0U)!=0)return false;out[0]=0;out[1]=result;out[2]=type;writeU16LE(out+3,id);out[5]=stop;out[6]=interlocks;return true;}
+bool radio_encodeAckPayload(uint8_t result,uint8_t type,uint16_t id,uint8_t stop,uint8_t interlocks,uint8_t out[8]){clearPayload(out);if(result>RADIO_ACK_INTERNAL_FAILURE||type<1||type>12||id==0||stop>2||(interlocks&0xF0U)!=0)return false;out[0]=0;out[1]=result;out[2]=type;writeU16LE(out+3,id);out[5]=stop;out[6]=interlocks;return true;}
 bool radio_encodeTelemetryStatusPayload(uint8_t mode,uint8_t stop,uint8_t safety,uint8_t percent,uint8_t fix,uint8_t sats,uint8_t out[8]){clearPayload(out);if(mode>4||stop>2||(safety&0x80U)!=0||(percent>100&&percent!=255))return false;out[0]=1;out[1]=mode;out[2]=stop;out[3]=safety;out[4]=percent;out[5]=fix;out[6]=sats;return true;}
 bool radio_encodeBatterySpeedPayload(uint16_t mv,uint16_t speed,uint8_t out[8]){clearPayload(out);if(speed!=0xFFFFU&&speed>10000U)return false;out[0]=2;writeU16LE(out+1,mv);writeU16LE(out+3,speed);return true;}
 bool radio_encodeLatitudePayload(uint8_t sample,int32_t lat,uint16_t accuracy,uint8_t out[8]){clearPayload(out);if(lat < -900000000L||lat>900000000L)return false;out[0]=3;out[1]=sample;writeI32LE(out+2,lat);writeU16LE(out+6,accuracy);return true;}

@@ -91,6 +91,41 @@ void BoatApplicationPort::serviceSonarPower(uint32_t now){
   sonarPowerPending_=false;sonarPowerCommand_={};
  }
 }
+bool BoatApplicationPort::startLights(const BoatCommand &cmd,ManagedLink link,uint32_t now){
+ const auto phase=radio_.missionPhase();
+ const bool manual=phase==MC_IDLE||phase==MC_COMPLETE||phase==MC_ABORTED;
+ if(cmd.type!=CMD_LIGHTS_SET||link!=LINK_NRF_PRIMARY||!attached_||!manual||
+    executor_.stopped()||driverFaultLatched_||!radio_.primaryFresh(now)||
+    radio_.failsafeReturnHomeActive()||radio_.detachedReturnActive()||
+    lightPending_||!lightRequest_||!lightResult_||!lightCancel_||
+    cmd.mode!=MODE_MANUAL||cmd.leftMotor||cmd.rightMotor||!static_cast<uint16_t>(cmd.commandId))
+   return false;
+ if(!lightRequest_(static_cast<uint16_t>(cmd.commandId),cmd.activate,now))return false;
+ lightPending_=true;lightCommand_=cmd;lightGeneration_=radio_.sessionGeneration();
+ lightStartedAt_=now;return true;
+}
+void BoatApplicationPort::cancelLights(){
+ if(!lightPending_)return;
+ if(lightCancel_)lightCancel_();
+ // Cancel confirmation, not a claim that an already written GPIO reverted.
+ radio_.completeApplicationAction(lightCommand_,lightGeneration_,false,2,0,LINK_NRF_PRIMARY);
+ lightPending_=false;lightCommand_={};
+}
+void BoatApplicationPort::serviceLights(uint32_t now){
+ if(!lightPending_)return;
+ const auto phase=radio_.missionPhase();
+ const bool manual=phase==MC_IDLE||phase==MC_COMPLETE||phase==MC_ABORTED;
+ if(!manual||executor_.stopped()||driverFaultLatched_||
+    !radio_.primaryFresh(now)||radio_.failsafeReturnHomeActive()||radio_.detachedReturnActive()||
+    lightGeneration_!=radio_.sessionGeneration()||
+    uint32_t(now-lightStartedAt_)>=2300U){cancelLights();return;}
+ uint16_t id=0;sonar_light_v1::Outcome result=sonar_light_v1::Outcome::NONE;
+ if(lightResult_(id,result)&&id==lightCommand_.commandId){
+  radio_.completeApplicationAction(lightCommand_,lightGeneration_,
+    result==sonar_light_v1::Outcome::APPLIED,2,0,LINK_NRF_PRIMARY);
+  lightPending_=false;lightCommand_={};
+ }
+}
 void BoatApplicationPort::fault(){
  // In a fault path a same-tick pre-STOP sensor sample CANNOT confirm a
  // newly commanded physical STOP. Return an error/UNKNOWN to any pending
@@ -105,6 +140,7 @@ void BoatApplicationPort::fault(){
   driver_.disable();
   outputOffFeedback_.commandedDisable(millis());
  }
+ cancelLights();
 }
 void BoatApplicationPort::tick(){
  // Diagnostic default: poll and discard, never simulate a physical input.
@@ -112,6 +148,10 @@ void BoatApplicationPort::tick(){
   radio_.update();serviceSonarPower(millis());
   BoatCommand cmd{};bool duplicate=false;ManagedLink link=LINK_NONE;
   while(radio_.takeCommand(cmd,duplicate,link)){
+   if(cmd.type==CMD_LIGHTS_SET){
+    if(!duplicate)radio_.completeApplicationAction(cmd,radio_.sessionGeneration(),false,2,0,link);
+    continue;
+   }
    if(cmd.type!=CMD_SONAR_POWER)continue;
    if(duplicate)continue;
    if(!startSonarPower(cmd,link))
@@ -204,6 +244,10 @@ void BoatApplicationPort::tick(){
   }
   if(cmd.type==CMD_EMERGENCY_STOP){fault();return;}
   if(duplicate)continue;
+  if(cmd.type==CMD_LIGHTS_SET){
+   if(!startLights(cmd,link,millis()))radio_.completeApplicationAction(cmd,radio_.sessionGeneration(),false,2,0,link);
+   continue;
+  }
   if(cmd.type==CMD_CLEAR_STOP){
    // Remote clear-STOP API checks calibrated neutral sticks; local driver
    // independently confirms stationary propulsion and all interlocks.
@@ -237,6 +281,7 @@ void BoatApplicationPort::tick(){
   }
  }
  serviceSonarPower(millis());
+ serviceLights(millis());
  in=boatHardware_inputs(sample_,millis(),executor_.stopped());
  in.primaryFresh=radio_.primaryFresh(millis());in.backupFresh=radio_.backupFresh(millis());
  in.autonomousRth=radio_.failsafeReturnHomeActive();

@@ -29,5 +29,12 @@ int main(){
     assert(!t.observe(ack(106,11,RADIO_ACK_EXECUTED),RADIO_ACK_LINK_BACKUP,17,2));
     assert(t.observe(ack(106,11,RADIO_ACK_EXECUTED),RADIO_ACK_LINK_PRIMARY,17,3));
     assert(t.begin(107,4,0,2,100)); assert(!t.begin(107,4,0,3,100));
+    assert(t.begin(108,12,0,10,100));
+    assert(!t.observe(ack(108,12,RADIO_ACK_EXECUTED),RADIO_ACK_LINK_BACKUP,17,11));
+    assert(!t.observe(ack(108,12,RADIO_ACK_EXECUTED),RADIO_ACK_LINK_PRIMARY,16,11));
+    assert(t.observe(ack(108,12,RADIO_ACK_EXECUTED),RADIO_ACK_LINK_PRIMARY,17,11));
+    assert(t.begin(109,12,0,12,100));t.forgetWaiting(109);
+    assert(!t.get(109,r));
+    assert(!t.begin(110,13,0,12,100));
     return 0;
 }

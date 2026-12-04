@@ -40,5 +40,17 @@ int main() {
   c.type=CMD_HOOK_RELEASE; c.activate=true;
   assert(radio_encodeCommand(c,1,2,9,f,key));
   assert(!radio_decodeCommand(f,1,2,200,2500,false,out,key)); // legacy combined release forbidden
+  c.type=CMD_LIGHTS_SET;c.mode=MODE_MANUAL;c.leftMotor=c.rightMotor=0;c.activate=true;
+  assert(radio_encodeCommand(c,1,2,9,f,key));
+  assert(f.type==RADIO_MSG_ACTION && f.payload[0]==12);
+  assert(!radio_decodeCommand(f,1,2,200,2500,true,out,key));
+  assert(radio_decodeCommand(f,1,2,200,2500,false,out,key) && out.activate);
+  c.activate=false;
+  assert(radio_encodeCommand(c,1,2,9,f,key));
+  assert(radio_decodeCommand(f,1,2,200,2500,false,out,key) && !out.activate);
+  f.type=RADIO_MSG_CONTROL;assert(!radio_decodeCommand(f,1,2,200,2500,false,out,key));
+  f.type=RADIO_MSG_ACTION;f.payload[2]=1;assert(!radio_decodeCommand(f,1,2,200,2500,false,out,key));
+  c.leftMotor=1;assert(!radio_encodeCommand(c,1,2,9,f,key));
+  c.leftMotor=0;c.commandId=0;assert(!radio_encodeCommand(c,1,2,9,f,key));
   return 0;
 }

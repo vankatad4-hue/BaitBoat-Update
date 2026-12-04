@@ -34,6 +34,9 @@ int main() {
     assert(!radio_encodeAckPayload(0,7,0,0,0,p));
     assert(radio_encodeAckPayload(0,11,1,0,0,p));
     assert(radio_decodeAckPayload(p,d) && d.commandType==11 && d.commandId==1);
+    assert(radio_encodeAckPayload(0,12,1,0,0,p));
+    assert(radio_decodeAckPayload(p,d) && d.commandType==12 && d.commandId==1);
+    assert(!radio_encodeAckPayload(0,13,1,0,0,p));
     assert(!radio_encodeAckPayload(8,7,1,0,0,p));
     assert(!radio_encodeAckPayload(0,7,1,3,0,p));
     assert(!radio_encodeAckPayload(0,7,1,0,0x80,p));

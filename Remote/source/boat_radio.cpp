@@ -309,6 +309,18 @@ bool boatRadio_sendCommand(const BoatCommand &command) {
     if(command.type!=CMD_EMERGENCY_STOP&&command.type!=CMD_SONAR_POWER&&g_stopMustConfirm)return false;
     const uint32_t now=millis();
     bool queued=false;
+    if(command.type==CMD_LIGHTS_SET){
+        // Reserve correlation before transmission; no LoRa fallback.
+        if(!REMOTE_LIGHT_COMMAND_ENABLED || !sessionReady() ||
+           !boatRadio_primaryConnected() || !boatRadio_manualModeConfirmed() ||
+           boatState.emergencyStop || !boatState.emergencyStopConfirmed ||
+           boatState.failsafeActive || !boatState.actuatorSafetyReady) return false;
+        const uint16_t id=static_cast<uint16_t>(command.commandId);
+        if(!g_ackTracker.begin(id,CMD_LIGHTS_SET,MODE_MANUAL,now,4000U))return false;
+        queued=radioSendTransport(LINK_NRF_PRIMARY,command);
+        if(!queued)g_ackTracker.forgetWaiting(id);
+        return queued;
+    }
     if(command.type==CMD_EMERGENCY_STOP&&sessionReady()){
         bool primary=false;
         if(g_nrfReady){

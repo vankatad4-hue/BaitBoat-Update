@@ -1319,3 +1319,10 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 ### Lights regression repair — 2026-12-04
 
 - New Sonar host CI run 47305169001 failed to compile only the added nested-frame test: the ASCII dollar-character insertion duplicated the test tail and left an unterminated literal. Restored a single test body and used numeric ASCII 0x24. No production code change in this repair; recheck fresh CI before reporting success.
+
+### Auxiliary Lights authenticated RF and Remote indicator candidate — 2026-12-04
+
+- Corrected nested-frame Sonar host and all six target checks passed (47305401629); prior adapter revision 4d5b613 Boat/Remote compile and host tests passed. Previous protocol revision 13da4b2 workflows all passed.
+- Reserved wire command CMD_LIGHTS_SET=12 with explicit desired state, zero motor bytes, primary-only action frame and ACK type 12. Preserved STOP scheduling; no backup permission. Added pre-admission Remote ACK reservation, Boat application callback and correlated result/cancellation on STOP, link loss, mission change or session generation change. Cancellation means unknown outcome, not physical OFF.
+- Connected Remote button 12 to a compile-only request/status path; Bulgarian footer distinguishes disabled, pending, last correlated ON/OFF ACK and unknown. Unknown state requires explicit OFF first. No command is emitted because REMOTE_LIGHT_COMMAND_ENABLED=false, Boat UART light gate is hard zero and Sonar GPIO4 gate is hard zero. Actual lost-link/RTH light behavior still requires owner review; ACK is not optical/current feedback.
+- Extended existing codec/ACK/application regressions. All new code remains unverified until exact-revision CI; no new local/physical test pass claimed. Next verify CI and fix regressions, add simulated application result/cancellation coverage, complete driver electrical audit and physical acceptance. No official release change.

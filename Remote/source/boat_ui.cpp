@@ -69,6 +69,42 @@ static lv_obj_t *sonarTitle;       // Sonar panel title.
 
 static lv_obj_t *stopButton;       // Emergency stop button.
 static lv_obj_t *inputStatusLabel;  // Live joystick read/calibration state in footer.
+static lv_obj_t *lightStatusLabel=nullptr;
+static uint16_t lightCommandId=0U;
+static uint32_t lightCommandAt=0U;
+static bool lightPending=false,lightKnown=false,lightRequestedOn=false;
+static bool lightControlReady(){
+ return REMOTE_LIGHT_COMMAND_ENABLED && boatRadio_primaryConnected() &&
+     boatRadio_manualModeConfirmed() && boatState.radioConnected &&
+     boatState.radioActiveLink==RADIO_UI_NRF_PRIMARY && boatState.mode==MODE_MANUAL &&
+     boatState.emergencyStopConfirmed && !boatState.emergencyStop &&
+     !boatState.failsafeActive && boatState.actuatorSafetyReady;
+}
+static void requestLightAction(){
+ if(!lightControlReady()||lightPending)return;
+ const bool desired=lightKnown ? !lightRequestedOn : false; // unknown: establish OFF first
+ const uint32_t started=millis();
+ uint16_t id=0U;
+ if(!boatCommands_setLights(desired,&id)){lightKnown=false;return;}
+ lightCommandId=id;lightCommandAt=started;lightRequestedOn=desired;
+ lightPending=true;lightKnown=false;
+}
+static void refreshLightStatus(){
+ if(!lightStatusLabel)return;
+ if(!lightControlReady()){lightPending=lightKnown=false;lightCommandId=0U;}
+ RadioCommandAckRecord ack{};
+ const bool matching=lightCommandId && boatRadio_getCommandAck(lightCommandId,ack) &&
+     ack.commandType==CMD_LIGHTS_SET && uint32_t(ack.createdAtMs-lightCommandAt)<=50U;
+ if(lightPending){
+  if(!matching||uint32_t(millis()-lightCommandAt)>=4000U){lightPending=false;lightKnown=false;}
+  else if(ack.state==RADIO_CMD_ACK_EXECUTED){lightPending=false;lightKnown=true;}
+  else if(ack.state==RADIO_CMD_ACK_DUPLICATE||ack.state==RADIO_CMD_ACK_REJECTED||
+          ack.state==RADIO_CMD_ACK_TIMEOUT){lightPending=false;lightKnown=false;}
+ }else if(lightKnown&&(!matching||ack.state!=RADIO_CMD_ACK_EXECUTED))lightKnown=false;
+ lv_label_set_text(lightStatusLabel,!REMOTE_LIGHT_COMMAND_ENABLED ? "СВЕТЛИНИ: НЕАКТИВНИ" :
+   lightPending ? "СВЕТЛИНИ: ЧАКА ACK" : !lightKnown ? "СВЕТЛИНИ: НЕИЗВЕСТНО" :
+   lightRequestedOn ? "СВЕТЛИНИ: ON (ACK)" : "СВЕТЛИНИ: OFF (ACK)");
+}
 static lv_obj_t *safetyStatusLabel; // Live STOP/interlock state in footer.
 static lv_obj_t *diagnosticStatusLabel; // R30F unverified Boat diagnostics; NEVER a safety permission.
 
@@ -1127,6 +1163,9 @@ static void createFooter()
     inputStatusLabel = createLabel(footerPanel, "СТИКОВЕ: НЕСЪПРОВЕРЕНИ", 15, 4);
     lv_obj_set_width(inputStatusLabel, 380);
     lv_label_set_long_mode(inputStatusLabel, LV_LABEL_LONG_DOT);
+    lightStatusLabel=createLabel(footerPanel,"СВЕТЛИНИ: НЕАКТИВНИ",15,24);
+    lv_obj_set_width(lightStatusLabel,380);
+    lv_label_set_long_mode(lightStatusLabel,LV_LABEL_LONG_DOT);
     safetyStatusLabel = createLabel(footerPanel, "STOP: НЕИЗВЕСТНО", 410, 4);
     lv_obj_set_width(safetyStatusLabel, 380);
     lv_label_set_long_mode(safetyStatusLabel, LV_LABEL_LONG_DOT);
@@ -1645,6 +1684,7 @@ void updateBoatScreen(const BoatState &state)
     else if (!input.calibrationValid) snprintf(inputText,sizeof(inputText),"СТИКОВЕ: КАЛИБРИРАЙ  RAW %d/%d %d/%d",input.raw.leftX,input.raw.leftY,input.raw.rightX,input.raw.rightY);
     else snprintf(inputText,sizeof(inputText),"СТИКОВЕ L %d,%d  R %d,%d  %s",input.values.leftX,input.values.leftY,input.values.rightX,input.values.rightY,input.neutral?"НЕУТРАЛНИ":"АКТИВНИ");
     if (inputStatusLabel) lv_label_set_text(inputStatusLabel,inputText);
+    refreshLightStatus();
     char safetyText[128];
     const char *stopText = boatRadio_backupStopConfirmed() && !state.emergencyStopConfirmed ? "LoRa STOP" : state.emergencyStop ? (state.emergencyStopConfirmed ? "ПОТВЪРДИ" : "ЗАКЛЮЧЕН?") : (state.emergencyStopConfirmed ? "ИЗЧИСТЕН" : "UNKNOWN");
     const bool batteryMid=percentFresh&&telemetry.batteryPercent<=50&&!state.lowBattery;
@@ -1814,7 +1854,7 @@ void boatUI_physicalAction(uint8_t id){
  if(missionUI_isOpen())return;
  if(lv_screen_active()!=mainScreen||mapManagerActive)return;
  switch(id){
-  case 12:break; // Lights remain inactive until the Boat output is reviewed.
+  case 12:if(!boatUI_joystickNavigationActive())requestLightAction();break;
   case 13:if(!boatUI_joystickNavigationActive())joystick_requestSpeedToggle();break;
   default:break;
  }
