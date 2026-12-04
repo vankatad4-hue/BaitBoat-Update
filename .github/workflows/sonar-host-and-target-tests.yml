@@ -57,6 +57,10 @@ jobs:
           -o /tmp/sonar_acquisition_uart_test
       - name: Verify ADC acquisition and Boat UART sentence behavior
         run: /tmp/sonar_acquisition_uart_test
+      - name: Auxiliary light framing, request correlation and independent sleep policy
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -ICommon/source Sonar/tests/sonar_light_contract_test.cpp -o /tmp/sonar_light_contract
+          /tmp/sonar_light_contract
 
   sonar-platformio-targets:
     runs-on: ubuntu-latest

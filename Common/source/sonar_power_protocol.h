@@ -66,3 +66,172 @@ class Parser {
   uint8_t used_ = 0U;
 };
 } // namespace sonar_power_v1
+
+// Auxiliary lighting candidate: independent of the legacy sonar power command.
+// Codec only: no GPIO, radio command ID, or live UART binding authorized.
+namespace sonar_light_v1 {
+constexpr uint8_t MAGIC0=0xD6U, MAGIC1=0x6DU, VERSION=1U, FRAME_SIZE=10U;
+constexpr uint8_t REQUEST=1U, REPLY=2U, OFF=0U, ON=1U;
+constexpr uint8_t DESIRED=0U, APPLIED=1U, REJECTED=2U, UNKNOWN=3U;
+constexpr uint32_t REQUEST_TIMEOUT_MS=2000U; // provisional, includes wake
+
+struct Frame {
+  uint8_t type;
+  uint8_t state; // requested state, not measured lamp state
+  uint16_t commandId;
+  uint8_t result;
+};
+
+inline bool valid(const Frame &f) {
+  return f.commandId != 0U && f.state <= ON &&
+      ((f.type == REQUEST && f.result == DESIRED) ||
+       (f.type == REPLY && f.result >= APPLIED && f.result <= UNKNOWN));
+}
+inline uint16_t crc16(const uint8_t *p, uint8_t n) {
+  uint16_t crc=0xFFFFU;
+  for (uint8_t i=0U; i<n; ++i) {
+    crc ^= static_cast<uint16_t>(p[i]) << 8U;
+    for (uint8_t bit=0U; bit<8U; ++bit)
+      crc=static_cast<uint16_t>((crc & 0x8000U) ? (crc << 1U)^0x1021U : crc << 1U);
+  }
+  return crc;
+}
+inline bool encode(const Frame &f, uint8_t out[FRAME_SIZE]) {
+  if (!out || !valid(f)) return false;
+  out[0]=MAGIC0; out[1]=MAGIC1; out[2]=VERSION; out[3]=f.type;
+  out[4]=f.state; out[5]=static_cast<uint8_t>(f.commandId);
+  out[6]=static_cast<uint8_t>(f.commandId >> 8U); out[7]=f.result;
+  const uint16_t crc=crc16(out+2U,6U);
+  out[8]=static_cast<uint8_t>(crc >> 8U); out[9]=static_cast<uint8_t>(crc);
+  return true;
+}
+class Parser {
+ public:
+  void reset() { used_=0U; }
+  bool pending() const { return used_!=0U; }
+  bool feed(uint8_t byte, Frame &out) {
+    if (!used_) {
+      if (byte==MAGIC0) bytes_[used_++]=byte;
+      return false;
+    }
+    if (used_==1U && byte!=MAGIC1) {
+      used_=byte==MAGIC0 ? 1U : 0U;
+      if (used_) bytes_[0]=MAGIC0;
+      return false;
+    }
+    bytes_[used_++]=byte;
+    if (used_<FRAME_SIZE) return false;
+    reset();
+    const Frame candidate{bytes_[3],bytes_[4],
+        static_cast<uint16_t>(static_cast<uint16_t>(bytes_[5]) |
+                              (static_cast<uint16_t>(bytes_[6]) << 8U)),bytes_[7]};
+    const uint16_t received=static_cast<uint16_t>(
+        (static_cast<uint16_t>(bytes_[8]) << 8U) | bytes_[9]);
+    if (bytes_[2]!=VERSION || !valid(candidate) ||
+        received!=crc16(bytes_+2U,6U)) return false;
+    out=candidate;
+    return true;
+  }
+ private:
+  uint8_t bytes_[FRAME_SIZE]{};
+  uint8_t used_=0U;
+};
+
+// Candidate single-owner demux for Boat-to-Sonar control requests only.
+// A selected parser owns its interior bytes. Partial frames expire on a gap.
+enum class ControlKind : uint8_t { NONE, POWER, LIGHT };
+class ControlParser {
+ public:
+  void reset() { owner_=ControlKind::NONE; power_.reset(); light_.reset(); }
+  ControlKind feed(uint8_t byte, uint32_t now, sonar_power_v1::Frame &power, Frame &light) {
+    if (owner_!=ControlKind::NONE && uint32_t(now-lastByte_)>=50U) reset();
+    if (owner_==ControlKind::NONE) {
+      if (byte==sonar_power_v1::MAGIC0) owner_=ControlKind::POWER;
+      else if (byte==MAGIC0) owner_=ControlKind::LIGHT;
+      else return ControlKind::NONE;
+    }
+    lastByte_=now;
+    if (owner_==ControlKind::POWER) {
+      const bool complete=power_.feed(byte,power);
+      if (!power_.pending()) owner_=ControlKind::NONE;
+      return complete ? ControlKind::POWER : ControlKind::NONE;
+    }
+    const bool complete=light_.feed(byte,light);
+    if (!light_.pending()) owner_=ControlKind::NONE;
+    return complete ? ControlKind::LIGHT : ControlKind::NONE;
+  }
+ private:
+  ControlKind owner_=ControlKind::NONE;
+  uint32_t lastByte_=0U;
+  sonar_power_v1::Parser power_{};
+  Parser light_{};
+};
+
+// One outstanding auxiliary transaction, including wake/settle time. Caller
+// must invalidate on radio session change and avoid reusing live request IDs.
+enum class Outcome : uint8_t { NONE, WAITING, APPLIED, REJECTED, UNKNOWN };
+class Transaction {
+ public:
+  bool begin(uint16_t id,bool on,uint32_t now) {
+    if (outcome_!=Outcome::NONE || !id) return false;
+    request_={REQUEST,on?ON:OFF,id,DESIRED};
+    started_=now; sent_=false; outcome_=Outcome::WAITING;
+    return true;
+  }
+  const Frame &request() const { return request_; }
+  bool markSent(uint32_t now) {
+    update(now);
+    if (outcome_!=Outcome::WAITING || sent_) return false;
+    sent_=true; sentAt_=now;
+    return true;
+  }
+  void update(uint32_t now) {
+    if (outcome_==Outcome::WAITING && uint32_t(now-started_)>=REQUEST_TIMEOUT_MS)
+      outcome_=Outcome::UNKNOWN;
+  }
+  bool observe(const Frame &reply,uint32_t now) {
+    update(now);
+    if (outcome_!=Outcome::WAITING || !sent_ ||
+        uint32_t(now-sentAt_)>=0x80000000U || !valid(reply) ||
+        reply.type!=REPLY || reply.commandId!=request_.commandId ||
+        reply.state!=request_.state) return false;
+    outcome_=reply.result==APPLIED ? Outcome::APPLIED :
+        (reply.result==REJECTED ? Outcome::REJECTED : Outcome::UNKNOWN);
+    return true;
+  }
+  Outcome outcome() const { return outcome_; }
+  void invalidate() {
+    if (outcome_==Outcome::WAITING) outcome_=Outcome::UNKNOWN;
+  }
+  bool take(uint16_t &id,Outcome &result) {
+    if (outcome_==Outcome::NONE || outcome_==Outcome::WAITING) return false;
+    id=request_.commandId; result=outcome_;
+    outcome_=Outcome::NONE; request_={}; sent_=false;
+    return true;
+  }
+ private:
+  Frame request_{};
+  uint32_t started_=0U,sentAt_=0U;
+  bool sent_=false;
+  Outcome outcome_=Outcome::NONE;
+};
+
+// Pure policy. Reset does NOT prove physical OFF. Caller must establish
+// output evidence after default-off initialization. Failed write is UNKNOWN.
+enum class LightState : uint8_t { UNKNOWN, OFF, ON };
+class Services {
+ public:
+  void reset() { sonarRequested_=false; lights_=LightState::UNKNOWN; }
+  void setSonarRequested(bool enabled) { sonarRequested_=enabled; }
+  void setLightEvidence(LightState state) { lights_=state; }
+  bool sonarRequested() const { return sonarRequested_; }
+  LightState lights() const { return lights_; }
+  bool mayDeepSleep(bool afeConfirmedOff,bool replyDrained,bool transactionPending) const {
+    return !sonarRequested_ && lights_==LightState::OFF && afeConfirmedOff &&
+        replyDrained && !transactionPending;
+  }
+ private:
+  bool sonarRequested_=false;
+  LightState lights_=LightState::UNKNOWN;
+};
+} // namespace sonar_light_v1
