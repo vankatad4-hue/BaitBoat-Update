@@ -21,6 +21,15 @@ The preview packs two DevKit modules as approximate 54 × 28 mm outlines on the 
 - Provide separated logic and TUSS supply domains, default-off AFE power control, test points, removable USB/power isolation, and edge connectors only after current, fuse, cable and connector requirements are known.
 - Combined reference designators, exact socket footprints, board stack-up, trace widths, drill pattern and edge connector locations are not yet assigned.
 
+## Lights auxiliary output — candidate 2026-12-04
+
+Owner suggested putting light control on the Sonar ESP32. Candidate GPIO4 is unassigned in the current source, output/RTC capable on classic ESP32, and not a boot strap; actual clone pin/header availability and reset behavior require review. Reference: [Espressif GPIO guide](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/peripherals/gpio.html).
+
+- GPIO4 is a 3.3 V logic enable only, not a lamp power supply. Use a separate correctly rated default-off load switch or MOSFET stage, external default-off bias, appropriate supply/fuse and independent load return away from the echo analog path. Determine lamp type, voltage, current, common/isolated wiring and inrush from actual original lights first. Keep driver and connector DNI until review.
+- No changes to Boat GPIO or MCP23017 port registers. Existing motor/release adapters own whole port latches; do not share them with lights.
+- Proposed operation: independent AFE and light states; keep Sonar MCU awake with AFE off while lights are on. Deep sleep only when both are off, after correlated reply. Wake via existing audited Boat-to-Sonar path without enabling AFE automatically. No GPIO-hold or persistent ON behavior assumed; cold reset defaults off. Determine safe illumination behavior on RF loss/RTH before activating.
+- Proposed transport: authenticated primary Remote→Boat explicit desired ON/OFF; Boat→Sonar UART distinct light request/result with correlated ID and state, bounded timeout, duplicate-safe behavior, no motor or release effects. Do not overload the Sonar power command. Distinguish queued, applied and unknown; an ACK does not prove emitted light. STOP/RTH processing must not wait on auxiliary UART or wake. Pin is compile-checked only; no live command, driver, runtime, electrical approval or fabrication.
+
 ## What software simulation can validate
 
 The LTspice behavioral model in [`simulation/`](simulation/README.md) verifies a candidate active-low wake pulse, boot-settle delay, UART start-bit width and idealized logic-level translation. Firmware host simulation can validate protocol, state machines, telemetry freshness and synthetic readings. Neither simulation can establish physical board fit, real translator behavior, sonar acquisition, sonar temperature, RF performance, thermal behavior, power integrity or actuator safety.

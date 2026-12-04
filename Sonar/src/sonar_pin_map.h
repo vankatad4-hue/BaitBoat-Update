@@ -25,6 +25,8 @@ constexpr int AFE_POWER_ENABLE = 16; // Candidate active-high enable for a defau
 constexpr bool AFE_POWER_ENABLE_AUDIT_SIGNED = false; // Do not drive until switch and pin levels are reviewed.
 constexpr int DEEP_SLEEP_WAKE = 33; // RTC GPIO for active-low wake from classic ESP32 deep sleep.
 constexpr bool DEEP_SLEEP_WAKE_AUDIT_SIGNED = false; // Boat command/wake line fanout remains unsigned.
+constexpr int LIGHT_ENABLE = 4; // Candidate 3.3 V logic output to separate default-off light driver.
+constexpr bool LIGHT_ENABLE_AUDIT_SIGNED = false; // No runtime binding; verify board and load first.
 
 // These helpers make the provisional allocation fail at compile time if a
 // future pin edit introduces an ESP32 classic input-only or boot-strapping pin
@@ -189,3 +191,24 @@ static_assert(!sonar_pins::isClassicEsp32StrapPin(sonar_pins::BOAT_UART_RX) &&
               !sonar_pins::isInputOnlyClassicEsp32Gpio(sonar_pins::BOAT_UART_RX),
               "Sonar UART RX must be a non-strap, output-capable GPIO");
 
+
+static_assert(sonar_pins::LIGHT_ENABLE == 4 &&
+              sonar_pins::isClassicEsp32RtcGpio(sonar_pins::LIGHT_ENABLE) &&
+              !sonar_pins::isInputOnlyClassicEsp32Gpio(sonar_pins::LIGHT_ENABLE) &&
+              !sonar_pins::isClassicEsp32FlashPin(sonar_pins::LIGHT_ENABLE) &&
+              !sonar_pins::isClassicEsp32StrapPin(sonar_pins::LIGHT_ENABLE) &&
+              sonar_pins::LIGHT_ENABLE != sonar_pins::VOUT_ADC &&
+              sonar_pins::LIGHT_ENABLE != sonar_pins::WATER_TEMP_ADC &&
+              sonar_pins::LIGHT_ENABLE != sonar_pins::IO1 &&
+              sonar_pins::LIGHT_ENABLE != sonar_pins::IO2 &&
+              sonar_pins::LIGHT_ENABLE != sonar_pins::OUT3 &&
+              sonar_pins::LIGHT_ENABLE != sonar_pins::OUT4 &&
+              sonar_pins::LIGHT_ENABLE != sonar_pins::TUSS_CS &&
+              sonar_pins::LIGHT_ENABLE != sonar_pins::SPI_SCK &&
+              sonar_pins::LIGHT_ENABLE != sonar_pins::SPI_MISO &&
+              sonar_pins::LIGHT_ENABLE != sonar_pins::SPI_MOSI &&
+              sonar_pins::LIGHT_ENABLE != sonar_pins::BOAT_UART_TX &&
+              sonar_pins::LIGHT_ENABLE != sonar_pins::BOAT_UART_RX &&
+              sonar_pins::LIGHT_ENABLE != sonar_pins::AFE_POWER_ENABLE &&
+              sonar_pins::LIGHT_ENABLE != sonar_pins::DEEP_SLEEP_WAKE,
+              "Lights candidate must be an unshared output-capable non-strap GPIO");

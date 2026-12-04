@@ -1,6 +1,6 @@
 # FLYTEC V080 — MASTER_PROJECT_SPECIFICATION
 
-**Revision:** 1.1 — 2026-12-04 (local speed-profile development candidate; physical acceptance pending)  
+**Revision:** 1.2 — 2026-12-04 (Sonar coprocessor Lights candidate; physical acceptance pending)  
 **Owner-approved purpose:** permanent definition of what we are building.  
 **Repository:** https://github.com/vankatad4-hue/BaitBoat-Update  
 **Development branch:** `platformio-unified-r30h20`  
@@ -132,7 +132,7 @@ Central 4.3-inch touchscreen, two joysticks, ergonomic grips, central power abov
 | Home/RTH | Lights / Slow-Fast |
 | STOP | OK / Back |
 
-STOP immediate, OK confirm, Back UI/release cancel. Eleven buttons on MCP 0x20, OK on MCP 0x21 GPA4; use exact scanner crosswalk, not physical row index as command ID. Lights remains an explicit no-op until a reviewed Boat output/command exists. Slow/Fast uses a local Remote stick-output profile candidate: existing full range at boot; provisional Slow scales signed motor requests by 50% after mixing for both operator-driven paths, not autonomous missions/RTH. Change only with fresh neutral input, confirmed primary manual status and inactive motor reports; reject rather than defer unsafe presses, re-arm through neutral and display the selected manual profile. No new radio command or physical speed guarantee. The ratio and hardware behavior still require owner review/acceptance. Left-stick menu focus must suppress propulsion, support physical OK and neutral handback; touch remains available. Produce front/rear/isometric/internal CAD, measure actual modules, board mounting, grip clearances, antenna keepouts, battery bay, print-bed and assembly tolerances before manufacturing. Concept renders and nominal fit models are not validated CAD.
+STOP immediate, OK confirm, Back UI/release cancel. Eleven buttons on MCP 0x20, OK on MCP 0x21 GPA4; use exact scanner crosswalk, not physical row index as command ID. Lights remains an explicit no-op in production. Owner-suggested architecture: use the independent Sonar ESP32 to control the Boat lights through the existing authenticated Remote→Boat link and Boat→Sonar UART, with candidate GPIO4 and a separate default-off load driver. No extra Boat GPIO or MCP register is assigned. Use explicit ON/OFF requests with correlated outcome; keep the AFE independently off when only lights are needed, and keep the coprocessor awake while lights are on (proposed policy). Deep sleep only when both services are off; wake must not enable the AFE merely to turn lights on. Electrical and protocol review required before activation. Slow/Fast uses a local Remote stick-output profile candidate: existing full range at boot; provisional Slow scales signed motor requests by 50% after mixing for both operator-driven paths, not autonomous missions/RTH. Change only with fresh neutral input, confirmed primary manual status and inactive motor reports; reject rather than defer unsafe presses, re-arm through neutral and display the selected manual profile. No new radio command or physical speed guarantee. The ratio and hardware behavior still require owner review/acceptance. Left-stick menu focus must suppress propulsion, support physical OK and neutral handback; touch remains available. Produce front/rear/isometric/internal CAD, measure actual modules, board mounting, grip clearances, antenna keepouts, battery bay, print-bed and assembly tolerances before manufacturing. Concept renders and nominal fit models are not validated CAD.
 
 ## 13. Remote UI
 
@@ -166,6 +166,7 @@ Canonical [Sonar GPIO map](../Sonar/src/sonar_pin_map.h):
 | UART TX / RX | 22 / 17 |
 | AFE power enable | 16 |
 | RTC wake | 33 |
+| Lights driver enable (candidate; unsigned) | 4 |
 
 Sonar22 TX → Boat21 RX; Boat47 TX → Sonar17 RX and candidate GPIO33 wake fanout. Candidate deep-sleep wake 20 ms active-low pulse, 500 ms boot settle, then framed UART command. Verify actual electrical voltage domains, level translation, power/boot behavior and exact DevKit footprint; combined design notes identify a 1.8↔3.3 V interface review requirement. These are not wiring authorization. Keep unsigned nets DNP/disabled until reviewed.
 
