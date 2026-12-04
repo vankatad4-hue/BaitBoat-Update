@@ -40,3 +40,7 @@ The software already transports normalized water-temperature values in centi-deg
 - `OPTION`, `BACKORDERED`, `OUT OF STOCK` and `TBD` are not procurement approvals.
 - The earlier owner decision excluding dedicated independent hardware-failsafe equipment and its dedicated acceptance program remains in effect.
 - Boat VER014 and Remote VER028 remain frozen. No release version was changed by this BOM update.
+
+## Auxiliary light driver candidate — 2026-12-04 (not included in historical subtotal)
+
+One DFRobot DFR0457 MOSFET power controller, Farnell BG 2946078, €3.36 excluding VAT (151 listed in stock when reviewed). [Supplier](https://bg.farnell.com/dfrobot/dfr0457/mosfet-power-controller/dp/2946078) · [Manufacturer](https://wiki.dfrobot.com/dfr0457/). Candidate only, for two compatible voltage-rated lamps switched together. Bare LEDs additionally need individually sized current limiters; lamp supply, fuse, wiring and exact parts TBD. No approval to purchase or energize; no change to frozen totals.

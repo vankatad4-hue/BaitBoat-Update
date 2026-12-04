@@ -17,6 +17,9 @@ public:
   void poll(uint32_t now);
   bool requestPower(uint16_t commandId, bool enabled, uint32_t now);
   bool takePowerResult(uint16_t &commandId, bool &success);
+  bool requestLights(uint16_t commandId, bool enabled, uint32_t now);
+  bool takeLightResult(uint16_t &commandId, sonar_light_v1::Outcome &result);
+  void invalidateLights() { lightTx_.invalidate(); }
   bool active() const { return active_; }
 
 private:
@@ -32,6 +35,8 @@ private:
   uint32_t powerSendAtMs_ = 0U, powerDeadlineMs_ = 0U;
   uint32_t wakePulseEndMs_ = 0U;
   uint8_t powerFrame_[sonar_power_v1::FRAME_SIZE]{};
-  sonar_power_v1::Parser powerParser_{};
-  sonar_data_v1::Parser dataParser_{};
+  sonar_light_v1::ReceiveParser receiveParser_{};
+  sonar_light_v1::Transaction lightTx_{};
+  bool lightFrameSent_ = false;
+  void startWakePulse(uint32_t now);
 };

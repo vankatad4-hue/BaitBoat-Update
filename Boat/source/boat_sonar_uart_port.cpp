@@ -3,6 +3,11 @@
 #ifndef BOAT_SONAR_UART_ENABLED
 #define BOAT_SONAR_UART_ENABLED 0
 #endif
+#ifndef BOAT_SONAR_LIGHT_UART_ENABLED
+#define BOAT_SONAR_LIGHT_UART_ENABLED 0
+#endif
+static_assert(BOAT_SONAR_LIGHT_UART_ENABLED == 0,
+              "Auxiliary light runtime requires reviewed hardware and RF/session integration");
 
 #if BOAT_SONAR_UART_ENABLED
 #if !defined(ARDUINO_USB_CDC_ON_BOOT) || ARDUINO_USB_CDC_ON_BOOT != 1
@@ -20,6 +25,10 @@ constexpr uint32_t kSonarWakePulseMs = 20U;
 bool BoatSonarUartPort::begin(bool sensorOwnerReady) {
   active_ = false;
   wakePulseActive_ = false;
+  receiveParser_.reset();
+  lightTx_ = {};
+  lightFrameSent_ = false;
+  powerPending_ = powerFrameSent_ = powerResultReady_ = false;
 #if BOAT_SONAR_UART_ENABLED
   // A compile-only profile is not physical pin approval. Refuse to configure
   // UART0 unless both the sensor owner and separate GPIO audit are approved.
@@ -52,17 +61,30 @@ void BoatSonarUartPort::poll(uint32_t now) {
     powerFrameSent_ = true;
     powerDeadlineMs_ = now + 1200U;
   }
+  lightTx_.update(now);
+  if (!wakePulseActive_ && !lightFrameSent_ &&
+      lightTx_.outcome() == sonar_light_v1::Outcome::WAITING &&
+      static_cast<int32_t>(now - powerSendAtMs_) >= 0) {
+    uint8_t bytes[sonar_light_v1::FRAME_SIZE]{};
+    if (sonar_light_v1::encode(lightTx_.request(), bytes) &&
+        Serial0.availableForWrite() >= static_cast<int>(sizeof(bytes)) &&
+        Serial0.write(bytes, sizeof(bytes)) == sizeof(bytes)) {
+      lightFrameSent_ = lightTx_.markSent(now);
+    }
+    // A partial/failed transmission is unknown; never retry a partial write.
+    else lightTx_.invalidate();
+  }
   for (uint8_t budget = 0U; budget < 96U && Serial0.available() > 0; ++budget) {
     const int readByte = Serial0.read();
     if (readByte < 0) continue;
     sonar_power_v1::Frame frame{};
     const uint8_t byte = static_cast<uint8_t>(readByte);
-    const bool powerWasPending = powerParser_.pending();
-    const bool powerComplete = powerParser_.feed(byte, frame);
     sonar_data_v1::Frame dataFrame{};
-    const bool dataWasPending = dataParser_.pending();
-    const bool dataComplete = dataParser_.feed(byte, dataFrame);
-    if (powerComplete) {
+    sonar_light_v1::Frame lightFrame{};
+    const auto kind = receiveParser_.feed(byte, now, frame, lightFrame, dataFrame);
+    if (kind == sonar_light_v1::ReceiveKind::LIGHT)
+      (void)lightTx_.observe(lightFrame, now);
+    if (kind == sonar_light_v1::ReceiveKind::POWER) {
       if (powerPending_ && powerFrameSent_ && frame.type == sonar_power_v1::ACK &&
           frame.commandId == powerCommandId_) {
         powerResultId_ = frame.commandId;
@@ -71,7 +93,7 @@ void BoatSonarUartPort::poll(uint32_t now) {
         powerPending_ = false;
       }
     }
-    if (dataComplete) {
+    if (kind == sonar_light_v1::ReceiveKind::DATA) {
       if (dataFrame.type == sonar_data_v1::ECHO_PROFILE &&
           dataFrame.length == 128U) {
         sensors_.publishSonarEchoProfile(dataFrame.sequence, dataFrame.payload, now);
@@ -84,8 +106,7 @@ void BoatSonarUartPort::poll(uint32_t now) {
     }
     // Never feed binary frame bytes (including malformed/incomplete frames)
     // into the ASCII NMEA parser.
-    if (!powerComplete && !powerWasPending && !powerParser_.pending() &&
-        !dataComplete && !dataWasPending && !dataParser_.pending()) {
+    if (kind == sonar_light_v1::ReceiveKind::ASCII) {
       sensors_.feedOpenEchoDbtByte(static_cast<char>(byte), now);
     }
   }
@@ -103,7 +124,8 @@ void BoatSonarUartPort::poll(uint32_t now) {
 
 bool BoatSonarUartPort::requestPower(uint16_t commandId, bool enabled, uint32_t now) {
 #if BOAT_SONAR_UART_ENABLED
-  if (!active_ || !commandId || powerPending_ || powerResultReady_) return false;
+  if (!active_ || !commandId || powerPending_ || powerResultReady_ || wakePulseActive_ ||
+      lightTx_.outcome() != sonar_light_v1::Outcome::NONE) return false;
   if (!sonar_power_v1::encode(sonar_power_v1::REQUEST,
         enabled ? sonar_power_v1::ON : sonar_power_v1::OFF, commandId, powerFrame_))
     return false;
@@ -115,12 +137,7 @@ bool BoatSonarUartPort::requestPower(uint16_t commandId, bool enabled, uint32_t 
   if (enabled) {
     // A held low pulse on GPIO33 wakes the classic ESP32 from deep sleep. Do
     // this as a short nonblocking state in poll(), not as a UART start bit.
-    Serial0.flush();
-    Serial0.end();
-    pinMode(BOAT_SONAR_UART_TX_PIN, OUTPUT);
-    digitalWrite(BOAT_SONAR_UART_TX_PIN, LOW);
-    wakePulseEndMs_ = now + kSonarWakePulseMs;
-    wakePulseActive_ = true;
+    startWakePulse(now);
   } else {
     // Sonar Off is sent directly while the coprocessor is awake; it replies
     // before disabling its AFE gate and entering deep sleep.
@@ -139,4 +156,38 @@ bool BoatSonarUartPort::takePowerResult(uint16_t &commandId, bool &success) {
   success = powerResultSuccess_;
   powerResultReady_ = false;
   return true;
+}
+
+void BoatSonarUartPort::startWakePulse(uint32_t now) {
+#if BOAT_SONAR_UART_ENABLED
+  Serial0.flush();
+  Serial0.end();
+  receiveParser_.reset();
+  pinMode(BOAT_SONAR_UART_TX_PIN, OUTPUT);
+  digitalWrite(BOAT_SONAR_UART_TX_PIN, LOW);
+  wakePulseEndMs_ = now + kSonarWakePulseMs;
+  wakePulseActive_ = true;
+#else
+  (void)now;
+#endif
+}
+
+bool BoatSonarUartPort::requestLights(uint16_t commandId, bool enabled, uint32_t now) {
+#if BOAT_SONAR_UART_ENABLED
+  if (BOAT_SONAR_LIGHT_UART_ENABLED != 1 || !active_ || powerPending_ ||
+      powerResultReady_ || wakePulseActive_ || !lightTx_.begin(commandId, enabled, now))
+    return false;
+  lightFrameSent_ = false;
+  // Both ON and OFF may need to wake a sleeping peer to establish its state.
+  // This pulse does not request the AFE to power up.
+  startWakePulse(now);
+  return true;
+#else
+  (void)commandId; (void)enabled; (void)now;
+  return false;
+#endif
+}
+
+bool BoatSonarUartPort::takeLightResult(uint16_t &commandId, sonar_light_v1::Outcome &result) {
+  return lightTx_.take(commandId, result);
 }

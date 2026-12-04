@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include "sonar_data_protocol.h"
 
 // Fixed-size authenticated-link-to-UART envelope. Radio authentication happens
 // before Boat forwards this compact command to the Sonar coprocessor.
@@ -165,6 +166,42 @@ class ControlParser {
   uint32_t lastByte_=0U;
   sonar_power_v1::Parser power_{};
   Parser light_{};
+};
+
+// Sonar-to-Boat mux. Binary frames own all their bytes, including payloads
+// containing another protocol's magic. ASCII bytes are returned only when
+// outside binary ownership; the existing DBT decoder validates its checksum.
+enum class ReceiveKind : uint8_t { NONE, ASCII, POWER, LIGHT, DATA };
+class ReceiveParser {
+ public:
+  void reset() { owner_=ReceiveKind::NONE; power_.reset(); light_.reset(); data_.reset(); }
+  ReceiveKind feed(uint8_t byte,uint32_t now,sonar_power_v1::Frame &power,
+                   Frame &light,sonar_data_v1::Frame &data) {
+    if (owner_!=ReceiveKind::NONE && uint32_t(now-lastByte_)>=50U) reset();
+    if (owner_==ReceiveKind::NONE) {
+      if (byte==sonar_power_v1::MAGIC0) owner_=ReceiveKind::POWER;
+      else if (byte==MAGIC0) owner_=ReceiveKind::LIGHT;
+      else if (byte==sonar_data_v1::MAGIC0) owner_=ReceiveKind::DATA;
+      else return ReceiveKind::ASCII;
+    }
+    lastByte_=now;
+    const auto kind=owner_;
+    bool complete=false,pending=false;
+    switch (kind) {
+      case ReceiveKind::POWER: complete=power_.feed(byte,power); pending=power_.pending(); break;
+      case ReceiveKind::LIGHT: complete=light_.feed(byte,light); pending=light_.pending(); break;
+      case ReceiveKind::DATA: complete=data_.feed(byte,data); pending=data_.pending(); break;
+      default: reset(); return ReceiveKind::NONE;
+    }
+    if (!pending) owner_=ReceiveKind::NONE;
+    return complete ? kind : ReceiveKind::NONE;
+  }
+ private:
+  ReceiveKind owner_=ReceiveKind::NONE;
+  uint32_t lastByte_=0U;
+  sonar_power_v1::Parser power_{};
+  Parser light_{};
+  sonar_data_v1::Parser data_{};
 };
 
 // One outstanding auxiliary transaction, including wake/settle time. Caller

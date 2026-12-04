@@ -28,9 +28,34 @@ static_assert(FLYTEC_SONAR_POWER_UART_ENABLED == 0 ||
                sonar_pins::DEEP_SLEEP_WAKE_AUDIT_SIGNED),
               "Sonar power control requires signed UART, AFE gate, and RTC wake pin audits");
 
+#ifndef FLYTEC_SONAR_LIGHT_ENABLED
+#define FLYTEC_SONAR_LIGHT_ENABLED 0
+#endif
+static_assert(FLYTEC_SONAR_LIGHT_ENABLED == 0,
+              "GPIO4 lighting activation requires separate signed driver and load review");
+
 #if FLYTEC_SONAR_POWER_UART_COMPILE
-static sonar_power_v1::Parser powerParser;
-static bool sonarEnabled = true;
+static sonar_light_v1::ControlParser controlParser;
+static sonar_light_v1::Services services;
+static bool afeOff = false;
+static bool lightReady = false;
+
+static sonar_light_v1::Frame applyLightRequest(const sonar_light_v1::Frame &request) {
+  using namespace sonar_light_v1;
+  Frame reply{REPLY,request.state,request.commandId,REJECTED};
+  if (!lightReady || !sonar_pins::LIGHT_ENABLE_AUDIT_SIGNED ||
+      FLYTEC_SONAR_LIGHT_ENABLED != 1) return reply;
+  const auto pin=static_cast<gpio_num_t>(sonar_pins::LIGHT_ENABLE);
+  if (gpio_set_level(pin,request.state==ON ? 1 : 0)!=ESP_OK) {
+    services.setLightEvidence(LightState::UNKNOWN);
+    reply.result=UNKNOWN;
+  } else {
+    // Logical output application only; no lamp-current feedback exists.
+    services.setLightEvidence(request.state==ON ? LightState::ON : LightState::OFF);
+    reply.result=APPLIED;
+  }
+  return reply;
+}
 
 static void enterSonarDeepSleep() {
   // The acquisition stack is currently compile-time disarmed, so there are no
@@ -57,22 +82,35 @@ static void servicePowerControl() {
   if (FLYTEC_SONAR_POWER_UART_ENABLED != 1 ||
       !sonar_pins::BOAT_UART_RX_AUDIT_SIGNED ||
       !sonar_pins::BOAT_UART_TX_AUDIT_SIGNED) return;
-  while (Serial1.available() > 0) {
-    const int input = Serial1.read();
-    if (input < 0) continue;
+  for (uint8_t budget=0U; budget<32U && Serial1.available()>0; ++budget) {
+    const int input=Serial1.read();
+    if (input<0) continue;
     sonar_power_v1::Frame request{};
-    if (!powerParser.feed(static_cast<uint8_t>(input), request) ||
-        request.type != sonar_power_v1::REQUEST) continue;
-    sonarEnabled = request.state == sonar_power_v1::ON;
-    if (sonarEnabled && FLYTEC_SONAR_HARDWARE_ENABLED == 1) {
-      gpio_set_level(static_cast<gpio_num_t>(sonar_pins::AFE_POWER_ENABLE), 1);
-      delay(20U); // Allow the gated analog supply to settle before initialization.
+    sonar_light_v1::Frame light{};
+    const auto kind=controlParser.feed(static_cast<uint8_t>(input),millis(),request,light);
+    bool replyWritten=false;
+    if (kind==sonar_light_v1::ControlKind::LIGHT && light.type==sonar_light_v1::REQUEST) {
+      const auto reply=applyLightRequest(light);
+      uint8_t ack[sonar_light_v1::FRAME_SIZE]{};
+      if (sonar_light_v1::encode(reply,ack))
+        replyWritten=Serial1.write(ack,sizeof(ack))==sizeof(ack);
+    } else if (kind==sonar_light_v1::ControlKind::POWER && request.type==sonar_power_v1::REQUEST) {
+      const bool requestedOn=request.state==sonar_power_v1::ON;
+      services.setSonarRequested(requestedOn);
+      // AFE stays physically disarmed. A light-only wake never enables TUSS.
+      if (!requestedOn) {
+        afeOff=gpio_set_level(static_cast<gpio_num_t>(sonar_pins::AFE_POWER_ENABLE),0)==ESP_OK;
+        if (!afeOff) continue;
+      }
+      uint8_t ack[sonar_power_v1::FRAME_SIZE]{};
+      if (sonar_power_v1::encode(sonar_power_v1::ACK,request.state,request.commandId,ack))
+        replyWritten=Serial1.write(ack,sizeof(ack))==sizeof(ack);
     }
-    uint8_t ack[sonar_power_v1::FRAME_SIZE]{};
-    if (!sonar_power_v1::encode(sonar_power_v1::ACK, request.state,
-                                 request.commandId, ack)) continue;
-    Serial1.write(ack, sizeof(ack));
-    if (!sonarEnabled) enterSonarDeepSleep();
+    if (replyWritten) {
+      Serial1.flush();
+      if (services.mayDeepSleep(afeOff,true,Serial1.available()>0))
+        enterSonarDeepSleep();
+    }
   }
 }
 #endif
@@ -88,9 +126,18 @@ void setup() {
       sonar_pins::BOAT_UART_TX_AUDIT_SIGNED &&
       sonar_pins::AFE_POWER_ENABLE_AUDIT_SIGNED &&
       sonar_pins::DEEP_SLEEP_WAKE_AUDIT_SIGNED) {
-    gpio_set_direction(static_cast<gpio_num_t>(sonar_pins::AFE_POWER_ENABLE),
-                       GPIO_MODE_OUTPUT);
-    gpio_set_level(static_cast<gpio_num_t>(sonar_pins::AFE_POWER_ENABLE), 0);
+    services.reset();
+    const auto afe=static_cast<gpio_num_t>(sonar_pins::AFE_POWER_ENABLE);
+    afeOff=gpio_set_level(afe,0)==ESP_OK && gpio_set_direction(afe,GPIO_MODE_OUTPUT)==ESP_OK;
+    if (FLYTEC_SONAR_LIGHT_ENABLED == 1 && sonar_pins::LIGHT_ENABLE_AUDIT_SIGNED) {
+      const auto pin=static_cast<gpio_num_t>(sonar_pins::LIGHT_ENABLE);
+      lightReady=gpio_set_level(pin,0)==ESP_OK && gpio_set_direction(pin,GPIO_MODE_OUTPUT)==ESP_OK;
+      if (lightReady) services.setLightEvidence(sonar_light_v1::LightState::OFF);
+    } else {
+      // Unpopulated/disabled lighting service. No GPIO4 access and no claim
+      // about an installed lamp; preserve legacy sonar-only sleep behavior.
+      services.setLightEvidence(sonar_light_v1::LightState::OFF);
+    }
     Serial1.begin(sonar_data_v1::LINK_BAUD_RATE, SERIAL_8N1, sonar_pins::BOAT_UART_RX,
                   sonar_pins::BOAT_UART_TX);
   }
