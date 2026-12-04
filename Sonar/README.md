@@ -138,7 +138,7 @@ shield.
    both boards are checked.
 
 Boat keeps `HardwareSerial(2)` for GNSS and `HardwareSerial(1)` for E22. The
-isolated `boat_open_echo_uart_compile` profile places diagnostics on native USB
+isolated `boat_sonar_uart_compile` profile places diagnostics on native USB
 CDC and reserves UART0 RX/GPIO21 for the sonar DBT stream. The default Boat
 profile does not enable the reader, its GPIO audit flag is still zero, and the
 optional nRF IRQ is omitted because the current radio driver polls. The selected

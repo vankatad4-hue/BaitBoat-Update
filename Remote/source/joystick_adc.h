@@ -2,8 +2,9 @@
 #include <Arduino.h>
 #include "remote_pin_assignments.h"
 
-// ADS1115 four-axis joystick reader. Address 0x4A is a provisional strap;
-// confirm ADDR pin wiring on the carrier before hardware use.
+// ADS1115 four-axis joystick reader. Firmware uses the design-fixed 7-bit
+// address 0x4A, which requires ADDR tied to SDA; confirm the carrier/module
+// strap against the actual board before hardware use.
 struct JoystickAdcConfig {
   uint8_t address;
   uint8_t channelLeftX;

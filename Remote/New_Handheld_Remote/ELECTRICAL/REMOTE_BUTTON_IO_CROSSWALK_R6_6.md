@@ -24,8 +24,8 @@ STOP has one unambiguous immediate action. Back cancels the current UI/release g
 | Left STOP | 3 | MCP23017 0x20 GPA3 | Immediate STOP request; STOP remains available regardless of menu navigation |
 | Right Hopper L/R | 8/9 | MCP23017 0x20 GPB0/GPB1 | First two guarded release channels |
 | Right Hook L/R | 10/11 | MCP23017 0x20 GPB2/GPB3 | Next two guarded release channels |
-| Right Lights | 12 | MCP23017 0x20 GPB4 | Reserved until a verified low-voltage boat light output is designed |
-| Right Speed | 13 | MCP23017 0x20 GPB5 | Reserved pending a Boat command/ACK/telemetry contract for Slow/Fast |
+| Right Lights | 12 | MCP23017 0x20 GPB4 | Inactive; firmware callback is a no-op until a verified Boat output and command contract exist |
+| Right Speed | 13 | MCP23017 0x20 GPB5 | Inactive; firmware callback is a no-op until a safe, acknowledged Boat speed-profile contract exists |
 | Right Back | 14 | MCP23017 0x20 GPB6 | Back/cancel; also cancels a pending staged release |
 | Right OK | 15 | MCP23017 0x21 GPA4 | Separate second-stage release confirmation and focused-menu Select |
 | Power | — | Separate power circuit | Remote power; not scanned by MCU |

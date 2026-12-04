@@ -11,7 +11,7 @@
 #include "boat_dual_radio_port.h"
 #include "boat_application_port.h"
 #include "tracker_sensor_port.h"
-#include "boat_open_echo_uart_port.h"
+#include "boat_sonar_uart_port.h"
 #include "mdd20a_direct_profile.h"
 #include "figure8_calibration_nvs.h"
 #include "boat_home_point_nvs.h"
@@ -30,7 +30,7 @@ static_assert(!boat_r30d::ACTUAL_READER_COMMISSIONED &&
 #include "tracker_commissioned_config.h"
 static HardwareSerial gnssUart(2);
 static TrackerSensorPort sensors(gnssUart,Wire);
-static BoatOpenEchoUartPort openEchoUart(sensors);
+static BoatSonarUartPort sonarUart(sensors);
 static flytec_time::Discipline gnssUtcClock;
 static uint32_t lastGpsUtcStamp=0;
 static bool haveGpsUtcStamp=false;
@@ -93,11 +93,11 @@ void setup(){
  sensorsReady=sensors.begin(trackerLocalProfile());
  Serial.println(sensorsReady?"Sensor diagnostics enabled; actuator power must remain disconnected.":"Sensor profile denied.");
  if(sensorsReady){
-  const bool sonarUartReady=openEchoUart.begin(sensorsReady);
-  Serial.println(sonarUartReady?"Open Echo DBT UART active under signed pin profile.":"Open Echo UART disabled; pin audit or build profile not enabled.");
+  const bool sonarUartReady=sonarUart.begin(sensorsReady);
+  Serial.println(sonarUartReady?"Sonar UART active under signed pin profile.":"Sonar UART disabled; pin audit or build profile not enabled.");
   application.setSonarPowerLink(
-   [](uint16_t id,bool enabled,uint32_t now){return openEchoUart.requestPower(id,enabled,now);},
-   [](uint16_t &id,bool &success){return openEchoUart.takePowerResult(id,success);});
+   [](uint16_t id,bool enabled,uint32_t now){return sonarUart.requestPower(id,enabled,now);},
+   [](uint16_t &id,bool &success){return sonarUart.takePowerResult(id,success);});
  }
  #endif
  // No physical stationary/STOP sensor validation exists yet, so leave
@@ -119,8 +119,8 @@ void loop(){
   }
   const uint32_t now=millis();sensors.poll(now);
   // UART0 only runs in the isolated USB-CDC compile profile and after the
-  // sonar GPIO audit; valid DBT enters the normal sensor snapshot pipeline.
-  openEchoUart.poll(now);
+  // sonar GPIO audit; valid coprocessor data enters the sensor snapshot path.
+  sonarUart.poll(now);
   // Copy sensor values while this legacy application loop still owns Wire.
   // Optional telemetry is handed to BoatApplicationPort as data only; no
   // sensor bus access or actuator authority is moved into the radio worker.

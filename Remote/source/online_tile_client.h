@@ -61,8 +61,11 @@ struct OnlineTileClientResult {
 bool onlineTileClient_begin();
 OnlineTileClientState onlineTileClient_state();
 
-// Enqueue one XYZ request. Optional validators support later cache
-// revalidation; redirect following is disabled and the fixed OSM host is used.
+// Enqueue one XYZ request. The client holds one request/result at a time and
+// the renderer submits only tiles intersecting its viewport; there is no
+// area-download or bulk-prefetch API here. Offline packs use separate licensed
+// desktop import tools. Validators support cache revalidation; redirects are
+// disabled and requests use the fixed OSM host and identifying User-Agent.
 bool onlineTileClient_submit(const OnlineTileClientRequest &request);
 
 // Transfer one result to the caller. The client remains unavailable until

@@ -27,7 +27,7 @@ These are compile-only targets. A successful build or host simulation does not e
 - **Remote:** Waveshare ESP32-S3 touchscreen controller with LVGL, primary and backup radio links, joysticks, and SD-backed offline maps.
 - **Official firmware markers:** Boat VER014 and Remote VER028.
 
-**Sonar choice — 2026-11-27:** Owner-selected preferred candidate: Open Echo TUSS4470 + Lucky D+T wired 200 kHz / 45° transducer, including live water temperature measurement. Electrical compatibility, probe pinout, temperature sensor characteristics, shallow-water performance and CHIRP capability remain unverified. Implementation and procurement remain deferred; no firmware, wiring or other hardware decisions changed.
+**Sonar design — 2026-12-01 update:** The current concept is one custom shield combining a dedicated ESP32 sonar coprocessor and TUSS4470 circuit. The separate Open Echo shield is superseded; its repository remains a software/reference source only. The Lucky D+T 200 kHz / 45° transducer and its digital temperature output remain unverified against the selected monitor and have no confirmed pinout/protocol. The shield is still a concept, not a fabrication-ready PCB.
 
 ## Operational status
 

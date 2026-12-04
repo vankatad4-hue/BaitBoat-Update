@@ -11,8 +11,8 @@ U1,5,GPB0_HOPPER_L,MCP23017_0x20,GPB0,right_key,HOPPER_LEFT,3V3,input,DRAFT,Guar
 U1,6,GPB1_HOPPER_R,MCP23017_0x20,GPB1,right_key,HOPPER_RIGHT,3V3,input,DRAFT,Guarded release input in firmware
 U1,7,GPB2_HOOK_L,MCP23017_0x20,GPB2,right_key,HOOK_LEFT,3V3,input,DRAFT,Guarded release input in firmware
 U1,8,GPB3_HOOK_R,MCP23017_0x20,GPB3,right_key,HOOK_RIGHT,3V3,input,DRAFT,Guarded release input in firmware
-U1,9,GPB4_LIGHTS,MCP23017_0x20,GPB4,right_key,LIGHTS,3V3,input,DRAFT,UI request only until Boat interface exists
-U1,10,GPB5_SPEED,MCP23017_0x20,GPB5,right_key,SPEED_MODE,3V3,input,DRAFT,Single mode key slow/fast
+U1,9,GPB4_LIGHTS,MCP23017_0x20,GPB4,right_key,LIGHTS,3V3,input,DRAFT,Reserved inactive input; firmware callback is no-op until Boat command/output contract exists
+U1,10,GPB5_SPEED,MCP23017_0x20,GPB5,right_key,SPEED_MODE,3V3,input,DRAFT,Reserved inactive input; firmware callback is no-op until safe acknowledged Boat speed profile exists
 U1,11,GPB6_BACK,MCP23017_0x20,GPB6,right_key,BACK,3V3,input,DRAFT,UI navigation only
 U1,12,GPB7_DNI,MCP23017_0x20,GPB7,reserved,NC,3V3,input,DNI,Keep unconnected
 U2,1,GPA0_NRF_CE,MCP23017_0x21,GPA0,NRF24_MODULE,CE,3V3,output,DRAFT,47k pulldown to keep radio disabled at reset
@@ -22,6 +22,7 @@ U3,1,JOY_LX,ADS1115_0x4A,AIN0,left_joystick,X,0-3V3,analog,DRAFT,Add series/filt
 U3,2,JOY_LY,ADS1115_0x4A,AIN1,left_joystick,Y,0-3V3,analog,DRAFT,Add series/filter footprints after module impedance review
 U3,3,JOY_RX,ADS1115_0x4A,AIN2,right_joystick,X,0-3V3,analog,DRAFT,Add series/filter footprints after module impedance review
 U3,4,JOY_RY,ADS1115_0x4A,AIN3,right_joystick,Y,0-3V3,analog,DRAFT,Add series/filter footprints after module impedance review
+U3,5,JOY_ADC_ADDR,ADS1115_0x4A,ADDR,carrier,SDA,3V3,strapping,DRAFT,Tie ADDR to SDA for fixed 7-bit address 0x4A; verify selected module/carrier physically
 J6,1,NRF_I2C_BRIDGE,SC18IS606_0x28,I2C_AND_SPI,NRF24_PA_LNA,CSN/SCK/MOSI/MISO,3V3,bridge,DRAFT,SS0 to CSN; keep RF module at antenna edge
 J6,2,NRF_CE,MCP23017_0x21,GPA0,NRF24_PA_LNA,CE,3V3,output,DRAFT,Polling mode; no Remote direct ESP GPIO
 J6,3,3V3_RF,external_regulator,3V3_RF,NRF24_PA_LNA,VCC,3V3,power,DRAFT,Independent from Waveshare 3V3 logic rail

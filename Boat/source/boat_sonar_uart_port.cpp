@@ -1,10 +1,10 @@
-#include "boat_open_echo_uart_port.h"
+#include "boat_sonar_uart_port.h"
 
-#ifndef BOAT_OPEN_ECHO_UART_ENABLED
-#define BOAT_OPEN_ECHO_UART_ENABLED 0
+#ifndef BOAT_SONAR_UART_ENABLED
+#define BOAT_SONAR_UART_ENABLED 0
 #endif
 
-#if BOAT_OPEN_ECHO_UART_ENABLED
+#if BOAT_SONAR_UART_ENABLED
 #if !defined(ARDUINO_USB_CDC_ON_BOOT) || ARDUINO_USB_CDC_ON_BOOT != 1
 #error "Sonar UART0 requires native USB CDC for the diagnostic Serial console"
 #endif
@@ -17,15 +17,15 @@ constexpr uint32_t kSonarWakePulseMs = 20U;
 }
 #endif
 
-bool BoatOpenEchoUartPort::begin(bool sensorOwnerReady) {
+bool BoatSonarUartPort::begin(bool sensorOwnerReady) {
   active_ = false;
   wakePulseActive_ = false;
-#if BOAT_OPEN_ECHO_UART_ENABLED
+#if BOAT_SONAR_UART_ENABLED
   // A compile-only profile is not physical pin approval. Refuse to configure
   // UART0 unless both the sensor owner and separate GPIO audit are approved.
-  if (!sensorOwnerReady || BOAT_OPEN_ECHO_UART_PIN_AUDIT_SIGNED != 1) return false;
-  Serial0.begin(sonar_data_v1::LINK_BAUD_RATE, SERIAL_8N1, BOAT_OPEN_ECHO_UART_RX_PIN,
-                BOAT_OPEN_ECHO_UART_TX_PIN);
+  if (!sensorOwnerReady || BOAT_SONAR_UART_PIN_AUDIT_SIGNED != 1) return false;
+  Serial0.begin(sonar_data_v1::LINK_BAUD_RATE, SERIAL_8N1, BOAT_SONAR_UART_RX_PIN,
+                BOAT_SONAR_UART_TX_PIN);
   active_ = true;
 #else
   (void)sensorOwnerReady;
@@ -33,15 +33,15 @@ bool BoatOpenEchoUartPort::begin(bool sensorOwnerReady) {
   return active_;
 }
 
-void BoatOpenEchoUartPort::poll(uint32_t now) {
-#if BOAT_OPEN_ECHO_UART_ENABLED
+void BoatSonarUartPort::poll(uint32_t now) {
+#if BOAT_SONAR_UART_ENABLED
   if (!active_) return;
   if (wakePulseActive_ && static_cast<int32_t>(now - wakePulseEndMs_) >= 0) {
     // Return the shared command/wake wire to UART idle-high, then restore the
     // UART peripheral before the post-boot command delay begins.
-    digitalWrite(BOAT_OPEN_ECHO_UART_TX_PIN, HIGH);
+    digitalWrite(BOAT_SONAR_UART_TX_PIN, HIGH);
     Serial0.begin(sonar_data_v1::LINK_BAUD_RATE, SERIAL_8N1,
-                  BOAT_OPEN_ECHO_UART_RX_PIN, BOAT_OPEN_ECHO_UART_TX_PIN);
+                  BOAT_SONAR_UART_RX_PIN, BOAT_SONAR_UART_TX_PIN);
     wakePulseActive_ = false;
     powerSendAtMs_ = now + kSonarBootSettleMs;
   }
@@ -101,8 +101,8 @@ void BoatOpenEchoUartPort::poll(uint32_t now) {
 #endif
 }
 
-bool BoatOpenEchoUartPort::requestPower(uint16_t commandId, bool enabled, uint32_t now) {
-#if BOAT_OPEN_ECHO_UART_ENABLED
+bool BoatSonarUartPort::requestPower(uint16_t commandId, bool enabled, uint32_t now) {
+#if BOAT_SONAR_UART_ENABLED
   if (!active_ || !commandId || powerPending_ || powerResultReady_) return false;
   if (!sonar_power_v1::encode(sonar_power_v1::REQUEST,
         enabled ? sonar_power_v1::ON : sonar_power_v1::OFF, commandId, powerFrame_))
@@ -117,8 +117,8 @@ bool BoatOpenEchoUartPort::requestPower(uint16_t commandId, bool enabled, uint32
     // this as a short nonblocking state in poll(), not as a UART start bit.
     Serial0.flush();
     Serial0.end();
-    pinMode(BOAT_OPEN_ECHO_UART_TX_PIN, OUTPUT);
-    digitalWrite(BOAT_OPEN_ECHO_UART_TX_PIN, LOW);
+    pinMode(BOAT_SONAR_UART_TX_PIN, OUTPUT);
+    digitalWrite(BOAT_SONAR_UART_TX_PIN, LOW);
     wakePulseEndMs_ = now + kSonarWakePulseMs;
     wakePulseActive_ = true;
   } else {
@@ -133,7 +133,7 @@ bool BoatOpenEchoUartPort::requestPower(uint16_t commandId, bool enabled, uint32
 #endif
 }
 
-bool BoatOpenEchoUartPort::takePowerResult(uint16_t &commandId, bool &success) {
+bool BoatSonarUartPort::takePowerResult(uint16_t &commandId, bool &success) {
   if (!powerResultReady_) return false;
   commandId = powerResultId_;
   success = powerResultSuccess_;

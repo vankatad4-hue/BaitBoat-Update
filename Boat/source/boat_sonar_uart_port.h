@@ -6,11 +6,12 @@
 #include "sonar_power_protocol.h"
 #include "sonar_data_protocol.h"
 
-// Optional UART0-to-DBT adapter. The compile profile enables code generation,
-// but the port cannot start until its physical pin audit is explicitly signed.
-class BoatOpenEchoUartPort {
+// Optional UART0 sonar-coprocessor adapter for framed profile, temperature,
+// and power messages; legacy checksum-validated DBT input remains supported.
+// It cannot start until its physical pin audit is explicitly signed.
+class BoatSonarUartPort {
 public:
-  explicit BoatOpenEchoUartPort(TrackerSensorPort &sensors) : sensors_(sensors) {}
+  explicit BoatSonarUartPort(TrackerSensorPort &sensors) : sensors_(sensors) {}
 
   bool begin(bool sensorOwnerReady);
   void poll(uint32_t now);

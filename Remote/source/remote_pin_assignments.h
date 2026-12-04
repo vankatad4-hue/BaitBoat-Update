@@ -19,6 +19,8 @@ constexpr int LCD_B0=14, LCD_B1=38, LCD_B2=18, LCD_B3=17, LCD_B4=10;
 constexpr int BOARD_RESERVED_GPIO35=35, BOARD_RESERVED_GPIO36=36, BOARD_RESERVED_GPIO37=37;
 constexpr int NRF_DIRECT_CE=-1, NRF_DIRECT_CSN=-1, NRF_DIRECT_IRQ=-1;
 constexpr uint8_t BUTTONS_MCP=0x20, RADIO_IO_MCP=0x21, NRF_CE_GPA=0, OK_GPA=4;
+// ADS1115 0x4A is the fixed firmware design address (ADDR=SDA); verify the
+// selected module/carrier strap physically before commissioning.
 constexpr uint8_t ADS1115_AXES=0x4A, SC16IS750_E22=0x48, SC18IS606_NRF=0x28;
 constexpr uint8_t CH422G_TF_CS_EXIO=4, CH422G_TOUCH_RESET_EXIO=1;
 constexpr uint8_t CH422G_BACKLIGHT_EXIO=2, CH422G_USB_CAN_SELECT_EXIO=5;
