@@ -1,10 +1,10 @@
 # Map integration checkpoint — 2026-12-01
 
-> Latest verification: the implementation commit `a2e88197d0cec4d85db8d8362e9b262015ce479d` is synced to `platformio-unified-r30h20`. Primary Remote/Boat PlatformIO builds, Remote host checks, inventory, project ZIP packaging and the R30H-90 standalone dual-core bench all passed. Details below supersede earlier pending-build wording.
+> Latest verification: menu navigation and AUTO per-tile map fallback source commit `7826e6179af4d43288574d0ba15574112668d1bb` is synced to `platformio-unified-r30h20` and documented below. Exact-head Remote host [run 47278858620](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47278858620), Boat + Remote no-flash PlatformIO [run 47278858663](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47278858663), source inventory [run 47278858603](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47278858603), ZIP packaging [run 47278858528](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47278858528), and local Remote target build all passed. No firmware was flashed. Earlier map-module verification remains detailed below.
 
 ## Current branch and implementation state
 
-- Branch: `platformio-unified-r30h20`; starting revision for this increment was `16c0be0237865700b003dfcad12b8667232de0b0`; implementation build commit: `a2e88197d0cec4d85db8d8362e9b262015ce479d`.
+- Branch: `platformio-unified-r30h20`; online map implementation baseline `a2e88197d0cec4d85db8d8362e9b262015ce479d`; current menu/map source commit `7826e6179af4d43288574d0ba15574112668d1bb`; continuation docs commit `9bfffd76`.
 - Offline OSM-derived RGB565 map packs render from SD with boat-up orientation and GPS, Home, waypoint and route overlays. Desktop QGIS/PBF pack creation is documented; a real fishing-area pack still needs to be loaded and checked on the Remote.
 - Online OSM standard raster integration is now connected in source: viewport-only XYZ scheduling, one HTTPS tile request/result at a time, built-in CA validation, redirects disabled, bounded body/timeouts, PNG signature/IHDR checks, persistent chunked SD cache, CRC validation, ETag/Last-Modified revalidation, and `Cache-Control`/`Expires` policy handling.
 - New `Remote/source/online_tile_decode.{h,cpp}` uses PNGdec 1.1.7 for 256×256 row callbacks into a PSRAM RGB565 buffer. The low-priority worker performs no LVGL or SD operations; the renderer attaches finished buffers on the LVGL thread. Online attribution is shown while online tile imagery is visible.
