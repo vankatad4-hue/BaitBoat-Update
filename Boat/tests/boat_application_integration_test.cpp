@@ -19,6 +19,24 @@ static bool takeSonarPowerResult(uint16_t &id,bool &success){
  if(!sonarResultReady)return false;
  id=sonarResultId;success=sonarResultSuccess;sonarResultReady=false;return true;
 }
+static unsigned lightRequests=0,lightCancels=0;
+static bool lightReplyReady=false,lightDesired=false;
+static uint16_t lightId=0,lightReplyId=0;
+static uint32_t lightRequestedAt=0;
+static sonar_light_v1::Outcome lightReply=sonar_light_v1::Outcome::APPLIED;
+static bool requestLight(uint16_t id,bool enabled,uint32_t now){
+ ++lightRequests;lightId=id;lightDesired=enabled;lightRequestedAt=now;return true;
+}
+static bool takeLight(uint16_t &id,sonar_light_v1::Outcome &result){
+ if(!lightReplyReady)return false;
+ lightReplyReady=false;id=lightReplyId;result=lightReply;return true;
+}
+static void cancelLight(){++lightCancels;lightReplyReady=false;}
+static void requestLightState(BoatDualRadioPort &r,uint16_t id,bool enabled,
+                              ManagedLink link=LINK_NRF_PRIMARY){
+ BoatCommand c{};c.type=CMD_LIGHTS_SET;c.mode=MODE_MANUAL;c.commandId=id;
+ c.createdAtMs=fakeNow;c.activate=enabled;r.queue.push_back({c,link});
+}
 static bool readSample(BoatHardwareSample &s){
  if(!available)return false;
  if(!holdStamp)stamp=fakeNow;
@@ -98,6 +116,25 @@ int main(){
  // coprocessor result arrives; a mismatched UART ACK cannot complete them.
  request(r,CMD_LIGHTS_SET,499);at(a,fakeNow+1);
  assert(r.acks.back().id==499&&!r.acks.back().success); // no adapter: reject closed
+ // Synthetic UART adapter only; production pin and runtime gates stay false.
+ a.setLightLink(requestLight,takeLight,cancelLight);
+ requestLightState(r,510,true);at(a,fakeNow+1);
+ assert(lightRequests==1 && lightId==510 && lightDesired);
+ assert(r.acks.back().id!=510);
+ lightReplyReady=true;lightReplyId=511;at(a,fakeNow+1);
+ assert(r.acks.back().id!=510);
+ lightReplyReady=true;lightReplyId=510;at(a,fakeNow+1);
+ assert(r.acks.back().id==510 && r.acks.back().success);
+ assert(output.left==0 && output.right==0 && output.releaseChannel==-1);
+ requestLightState(r,512,false,LINK_LORA_BACKUP);at(a,fakeNow+1);
+ assert(lightRequests==1 && r.acks.back().id==512 && !r.acks.back().success);
+ requestLightState(r,513,false);at(a,fakeNow+1);
+ assert(lightRequests==2 && !lightDesired);
+ lightReplyReady=true;lightReplyId=513;lightReply=sonar_light_v1::Outcome::UNKNOWN;
+ at(a,fakeNow+1);assert(r.acks.back().id==513 && !r.acks.back().success);
+ requestLightState(r,514,false);at(a,fakeNow+1);
+ at(a,lightRequestedAt+2300U);
+ assert(lightCancels==1 && r.acks.back().id==514 && !r.acks.back().success);
  const unsigned priorSonarRequests=sonarRequestCount;
  requestSonarPower(r,500,true);at(a,fakeNow+1);
  assert(sonarRequestCount==priorSonarRequests+1&&sonarRequestedId==500&&sonarRequestedEnabled);
@@ -115,8 +152,11 @@ int main(){
  assert(sonarRequestedId==503&&!sonarResultReady);
  at(a,sonarRequestedAt+2001U);
  assert(r.acks.back().id==503&&!r.acks.back().success);
+ requestLightState(r,515,true);at(a,fakeNow+1);
+ assert(lightId==515);
  request(r,CMD_RELEASE_HOPPER_LEFT,id++);at(a,fakeNow+1);assert(output.releaseChannel==0);
- ++r.gen;at(a,fakeNow+1);assert(output.releaseChannel==-1);
+ ++r.gen;at(a,fakeNow+1);assert(output.releaseChannel==-1 && lightCancels==2);
+ assert(r.acks.back().id!=515); // old-generation result cannot confirm new session
  at(a,1000);bool coords=false;for(auto &p:r.telemetry)if(p.kind==RADIO_PAYLOAD_GNSS_LATITUDE)coords=true;assert(coords);
  available=false;at(a,1001);assert(output.left==0&&output.releaseChannel==-1&&disables>0);
  std::cout<<"Production application bridge with simulated drivers passed\n";

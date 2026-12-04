@@ -10,6 +10,8 @@ on:
       - 'Sonar/tests/**'
       - 'Boat/source/open_echo_dbt.h'
       - 'Boat/source/boat_sonar_uart_port.*'
+      - 'Boat/source/firmware/Flytec_Boat.ino'
+      - 'Common/source/radio_command_codec.*'
       - 'Boat/source/boat_application_port.*'
       - 'Boat/source/radio_payload_codec.cpp'
       - 'Common/source/sonar_power_protocol.h'
@@ -30,6 +32,8 @@ on:
       - 'Sonar/tests/**'
       - 'Boat/source/open_echo_dbt.h'
       - 'Boat/source/boat_sonar_uart_port.*'
+      - 'Boat/source/firmware/Flytec_Boat.ino'
+      - 'Common/source/radio_command_codec.*'
       - 'Boat/source/boat_application_port.*'
       - 'Boat/source/radio_payload_codec.cpp'
       - 'Common/source/sonar_power_protocol.h'
@@ -84,3 +88,15 @@ jobs:
       - name: Compile calibrated temperature ADC API profile
         run: pio run -d Sonar -e devkitc_v4_temp_adc_api_compile
 
+
+  boat-sonar-uart-target:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PlatformIO Core
+        run: python -m pip install platformio
+      - name: Compile isolated Boat sonar UART adapter without flashing
+        run: pio run -d Boat -e boat_sonar_uart_compile
