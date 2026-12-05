@@ -629,3 +629,9 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Staged the latest canonical sonar profile sender comments to the Boat and Remote generated copies after `Common/stage.py --check` identified them as stale. The follow-up check passed for all 46 canonical Common files in both endpoints.
 - Mirror diff is comment-only; no build or test was run.
+
+### Bounded dual-core radio service contract review — 2026-12-05
+
+- Added function-level contracts to the dormant bounded RX and TX service ticks. They describe the RX two-frame bound and queue-failure behavior, and TX priority, retryable busy work, stale/inhibited retirement and completion reporting.
+- Refreshed/check-verified generated Common staging: `py -3 Common/stage.py --check` passes for all 46 canonical files across Boat and Remote; these header edits require no endpoint mirror updates.
+- Comment-only; no runtime behavior changed. No build, test, flash or hardware check was run. Experimental worker ownership remains disabled in production; dual-core runtime acceptance remains open.

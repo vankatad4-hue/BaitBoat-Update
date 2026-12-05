@@ -6,6 +6,8 @@ namespace flytec_rtos {
 class BoundedRxService {
 public:
  using Receive=bool(*)(void*,RadioFrame&);
+ // Drain at most two frames per call with one local capture timestamp and
+ // fail if the handoff queue cannot accept a frame.
  bool tick(RadioFrameHandoff& h,PhyLink link,uint32_t now,Receive receive,void* ctx){
   if(h.fault(link)||!receive)return false;
   if(link!=PhyLink::Primary&&link!=PhyLink::Backup)return false;

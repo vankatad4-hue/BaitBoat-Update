@@ -1504,3 +1504,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - `py -3 Common/stage.py --check` initially caught stale Boat/Remote generated mirrors for the recently updated sonar profile sender header. Ran the canonical staging script, which synchronized only those two generated copies; the follow-up check passes for all 46 Common canonical files across both endpoints.
 - The mirror diff contains comments only. No firmware build or tests were run.
+
+### Bounded dual-core radio service contract review — 2026-12-05
+
+- Added function-level contracts to the dormant bounded RX and TX service ticks. They describe the RX two-frame bound and queue-failure behavior, and TX priority, retryable busy work, stale/inhibited retirement and completion reporting.
+- Refreshed/check-verified the generated Common source staging: `py -3 Common/stage.py --check` passes for all 46 canonical files across Boat and Remote. No generated mirror changes were needed for these headers.
+- Comment-only; no runtime behavior changed. No build, test, flash or hardware check was run. Experimental worker ownership remains disabled in production; dual-core runtime acceptance remains open.

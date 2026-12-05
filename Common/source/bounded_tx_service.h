@@ -7,6 +7,8 @@ namespace flytec_rtos {
 class BoundedTxService {
 public:
  using Start=bool(*)(void*,const TxRequest&);
+ // Admit at most one highest-priority frame for this link; retain retryable
+ // busy work, retire stale/inhibited tickets, and report terminal completion.
  bool tick(RadioFrameHandoff& h,PhyLink link,TxGenerationGate& gate,Start start,void* ctx,uint32_t now=0){
   if(h.fault(link)||!start)return false;
   if(link!=PhyLink::Primary&&link!=PhyLink::Backup)return false;
@@ -31,6 +33,7 @@ public:
  }
 private:
  struct Admission{Start start;void* ctx;const TxRequest* request;};
+ // Adapt the callback signature so the generation gate can validate immediately before start.
  static bool invoke(void* p){auto& a=*static_cast<Admission*>(p);return a.start(a.ctx,*a.request);}
  struct Slot{TxRequest request{};bool pending=false;};
  struct Slots{Slot critical,ordinary;};
