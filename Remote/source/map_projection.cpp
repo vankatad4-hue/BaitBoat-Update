@@ -5,6 +5,7 @@ static constexpr double MAP_PI = 3.14159265358979323846; // Mathematical pi for 
 static constexpr double MAP_MAX_LAT = 85.05112878;       // Web-Mercator cannot represent the poles.
 static constexpr double MAP_TILE_SIZE = 256.0;           // Standard slippy-map tile width and height.
 
+// Project clamped WGS84 coordinates into XYZ world pixels for zoom 0–22.
 MapWorldPixel mapProjection_toWorldPixel(double latitude, double longitude, uint8_t zoom)
 {
     // Keep shifts and world-size calculations within the supported XYZ zoom range.
@@ -21,6 +22,7 @@ MapWorldPixel mapProjection_toWorldPixel(double latitude, double longitude, uint
     return result;                                                      // Return the projected point.
 }
 
+// Invert a supported Web-Mercator world-pixel coordinate, clamping it to map bounds.
 void mapProjection_toLatLon(const MapWorldPixel &pixel, uint8_t zoom, double &latitude, double &longitude)
 {
     // Reject unsupported zoom levels instead of performing an undefined shift.
@@ -39,6 +41,7 @@ void mapProjection_toLatLon(const MapWorldPixel &pixel, uint8_t zoom, double &la
     latitude = 180.0 / MAP_PI * atan(0.5 * (exp(n) - exp(-n)));          // Convert Mercator ordinate to latitude.
 }
 
+// Rotate a screen-relative offset by compass heading; non-finite headings pass through.
 MapWorldPixel mapProjection_screenOffsetToWorld(double screenX, double screenY, double headingDeg)
 {
     // A non-finite heading must not contaminate every projected viewport point.
@@ -54,6 +57,7 @@ MapWorldPixel mapProjection_screenOffsetToWorld(double screenX, double screenY, 
     return result;                                                      // Return rotated map-world offset.
 }
 
+// Pan a WGS84 center by pixel deltas, wrapping longitude and clamping latitude.
 bool mapProjection_pan(double &latitude,double &longitude,uint8_t zoom,double dx,double dy){
  if(zoom>22||!isfinite(latitude)||!isfinite(longitude)||!isfinite(dx)||!isfinite(dy))return false;
  MapWorldPixel p=mapProjection_toWorldPixel(latitude,longitude,zoom);

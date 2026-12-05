@@ -9,6 +9,7 @@
 static MapSourceMode selectedMode = MAP_SOURCE_AUTO;
 static bool initialized = false;
 
+// Load and validate the persisted source choice, defaulting to AUTO on failure.
 void mapSource_begin()
 {
     // Load the last map mode from Remote NVS, validating the byte before it is
@@ -24,6 +25,7 @@ void mapSource_begin()
     initialized = true;
 }
 
+// Return the initialized ONLINE/OFFLINE/AUTO choice, loading NVS on first use.
 MapSourceMode mapSource_getMode()
 {
     // Lazily initialize storage and return the current ONLINE/OFFLINE/AUTO mode.
@@ -31,6 +33,7 @@ MapSourceMode mapSource_getMode()
     return selectedMode;
 }
 
+// Validate the requested enum and update RAM even if persistent storage is unavailable.
 void mapSource_setMode(MapSourceMode mode)
 {
     // Validate and persist a source selection while keeping the RAM choice
@@ -45,6 +48,7 @@ void mapSource_setMode(MapSourceMode mode)
     initialized = true;
 }
 
+// Advance AUTO → ONLINE → OFFLINE and persist the selected map source.
 MapSourceMode mapSource_nextMode()
 {
     // Cycle AUTO → ONLINE → OFFLINE and persist the newly selected mode.
@@ -53,6 +57,7 @@ MapSourceMode mapSource_nextMode()
     return next;
 }
 
+// Return the short operator-facing label for a map-source enum.
 const char *mapSource_modeLabel(MapSourceMode mode)
 {
     // Map the persisted enum to the short label shown in the Remote UI.
@@ -75,6 +80,7 @@ bool mapSource_onlineAvailable()
         internetProbe_getState() == INTERNET_PROBE_REACHABLE;
 }
 
+// Describe the first unmet network, clock or reachability prerequisite for ONLINE.
 const char *mapSource_onlineUnavailableReason()
 {
     // Explain the first unmet online prerequisite using the Remote's Bulgarian

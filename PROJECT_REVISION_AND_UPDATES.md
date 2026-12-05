@@ -678,3 +678,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added direct function contracts to Remote's piezo alert, display-preference cache and eight-byte radio payload encoder/decoder helpers. Comments capture local-only alert behavior, preference bounds, little-endian fields, reserved-byte validation and per-subtype telemetry checks.
 - Targeted signature scan found no uncommented definitions in these files. Comment-only; no runtime behavior changed. Common staging and whitespace checks pass; no build, test, flash or hardware check was run.
+
+### Remote map policy/projection function contracts — 2026-12-05
+
+- Added direct API contracts to map source persistence/availability, Web-Mercator projection/pan helpers, and the asynchronous Internet reachability probe. The contracts state map bounds, persistence fallback, reachability gates and that the probe task performs blocking network work away from LVGL/control callbacks.
+- Targeted signature scan found no undocumented definitions in the three modules; CRLF-aware whitespace validation passes. No runtime logic, build, test, flash or hardware check changed.

@@ -23,6 +23,7 @@ portMUX_TYPE stateMux = portMUX_INITIALIZER_UNLOCKED;
 InternetProbeState probeState = INTERNET_PROBE_UNKNOWN;
 TaskHandle_t probeTaskHandle = nullptr;
 
+// Publish a probe result atomically for display/map-source readers.
 void publishState(InternetProbeState state)
 {
     portENTER_CRITICAL(&stateMux);
@@ -30,7 +31,7 @@ void publishState(InternetProbeState state)
     portEXIT_CRITICAL(&stateMux);
 }
 
-// Run blocking DNS/TLS/HTTP work away from the control loop and LVGL callbacks.
+// Run periodic DNS/TLS/HTTP checks away from control and LVGL callbacks.
 void internetProbeTask(void *parameter)
 {
     (void)parameter;
@@ -66,6 +67,7 @@ void internetProbeTask(void *parameter)
 
 } // namespace
 
+// Start the low-priority reachability worker once; return whether creation succeeded.
 bool internetProbe_begin()
 {
     if (probeTaskHandle != nullptr)
@@ -81,6 +83,7 @@ bool internetProbe_begin()
     return created == pdPASS;
 }
 
+// Return a critical-section-protected snapshot of the latest connectivity result.
 InternetProbeState internetProbe_getState()
 {
     portENTER_CRITICAL(&stateMux);
@@ -89,6 +92,7 @@ InternetProbeState internetProbe_getState()
     return snapshot;
 }
 
+// Invalidate the current result after a Wi-Fi transition so ONLINE waits for recheck.
 void internetProbe_reset()
 {
     publishState(INTERNET_PROBE_UNKNOWN);
