@@ -20,6 +20,12 @@ schematic are present, that DRC result does **not** validate the actual module
 body, connector access, mounting holes, analog clearances, antenna zones, nets,
 ERC or fabrication readiness.
 
+**Software-only check, 2026-12-05:** The generator reported PASS for all nominal
+rectangles, a 1.20 mm module-courtyard gap, a 1.10 mm AFE-band gap, and 2.60 mm
+USB edge margins. KiCad 10.0.8 CLI DRC reported 0 violations and 0 unconnected
+pads on the placeholder board. This confirms only the geometry and empty model
+checks; it does not validate exact module fit, electrical nets, or the hull.
+
 ## Model assumptions and blocker
 
 - Boat DevKit is modeled as a 54.4 × 27.9 mm body with 22 × 2 header pads.

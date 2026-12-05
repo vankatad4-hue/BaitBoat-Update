@@ -489,3 +489,10 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Reviewed the disabled auxiliary-light request path. The shared wake-pulse completion sets the candidate 500 ms boot-settle deadline before either sonar-power or light frames can be sent; the suspected early-send issue was not present.
 - Renamed the Boat UART deadline from power-specific to control-specific and documented that it gates both control frame types. This is a behavior-preserving clarity change. No build/test, flash, or hardware check was run. Runtime gates remain disabled.
+
+
+### Combined Boat + Sonar shield requirements and CAD audit — 2026-12-05
+
+- Corrected the carrier requirements and candidate assembly BOM to the current two-board design: combined Boat + Sonar carrier, separate Remote carrier. The earlier three-board preview remains historical.
+- KiCad 10.0.8 mechanical fit generator passed the nominal 77 × 79 mm outline checks (1.20 mm between module courtyards, 1.10 mm to the AFE reserve, 2.60 mm USB edge margins); CLI DRC reported 0 violations and 0 unconnected pads for the placeholder PCB.
+- These results check modeled geometry only. The exact 40-pin Sonar DevKit, real footprints/connectors, hull dimensions, mounting/height clearances, electrical schematic, ERC and DRC for a routed design remain unresolved. No firmware tests/builds or physical measurements were run.

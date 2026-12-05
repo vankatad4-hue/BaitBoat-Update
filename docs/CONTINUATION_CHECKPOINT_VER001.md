@@ -1353,3 +1353,10 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Reviewed the disabled auxiliary-light request path. The shared wake-pulse completion sets the candidate 500 ms boot-settle deadline before either sonar-power or light frames can be sent; the suspected early-send issue was not present.
 - Renamed the Boat UART deadline from power-specific to control-specific and documented that it gates both control frame types. This is a behavior-preserving clarity change. No build/test, flash, or hardware check was run. Runtime gates remain disabled.
+
+### Combined Boat + Sonar shield CAD audit — 2026-12-05
+
+- Reconciled the current carrier requirements and assembly BOM to the owner-approved two-board topology: one combined Boat + Sonar carrier and a separate Remote carrier. The older three-board preview is now explicitly historical in the current requirements.
+- Ran the existing KiCad 10.0.8 mechanical fit generator: nominal 77 × 79 mm rectangle checks passed, including 1.20 mm module-courtyard spacing, 1.10 mm AFE-band spacing, and 2.60 mm USB edge margins. KiCad CLI DRC on the stored placeholder PCB reported 0 violations and 0 unconnected pads.
+- This is software-only geometry evidence. The board contains generic module outlines and unnetted placeholders; the exact 40-pin Sonar DevKit model, real connectors/AFE footprints, hull opening, mounting holes, height, antenna zones, schematic/ERC, and electrical routing remain unverified. Zero DRC violations do not establish physical fit or fabrication readiness.
+- No firmware build/test or hardware check was run. Next design gate: match the exact Sonar DevKit revision and update its CAD outline before using this fit result as a footprint decision; retain all unapproved signal and power links as DNP.

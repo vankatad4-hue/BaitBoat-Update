@@ -8,7 +8,7 @@ Combine the Boat ESP32-S3 carrier interface and independent 4 MB / 40-pin classi
 
 Use the historical **77 × 79 mm** carrier outline as a trial target because the owner asked to explore the old free-space dimensions. This is not a measured hull opening or a currently validated mechanical limit. Board height, mounting holes, cover clearance, connector access and antenna keepouts are unknown. Archived project notes also disagree between a 14 mm carrier envelope and approximately 30 mm compartment height; neither is treated as verified.
 
-The preview packs two DevKit modules as approximate 54 × 28 mm outlines on the left and reserves a narrow 20 mm strip for the TUSS/AFE and power interface. Classic DevKitC dimensions are available from Espressif; the exact S3 DevKit variant, connector projection, socket/keepout needs, and owner's 40-pin classic board revision still need matching to official CAD. The narrow AFE strip is a fit risk and may force a larger outline or alternate mounting arrangement.
+The R1 concept SVG is an illustrative block layout and is not dimensionally authoritative. The current KiCad fit trial places the two approximate 54 × 28 mm DevKit outlines side by side and reserves a 71 × 14 mm bottom band for TUSS/AFE and power blocks. That modeled band may be too small for the final circuitry; the exact S3 DevKit variant, connector projections, socket/keepouts, and owner's 40-pin classic board revision still need manufacturer CAD. Use the [KiCad trial SVG](combined_fit_trial/flytec_combined_fit_trial.svg) when reviewing the modeled 77 × 79 mm envelope; neither preview establishes hull fit.
 
 ## Electrical architecture
 

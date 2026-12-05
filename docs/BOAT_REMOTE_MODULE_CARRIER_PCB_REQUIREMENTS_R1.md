@@ -1,27 +1,35 @@
-# Boat, Remote and Sonar Carrier PCB Requirements R1
+# Boat + Sonar and Remote Carrier PCB Requirements R1
 
 **Status:** architecture requirements only. This is not a schematic, released PCB, fabrication package, or authorization to energize actuators. The Boat motor bridge and all solenoid/release driver hardware are explicitly outside both carrier boards.
 
-**Current design draft:** the pin-level carrier schedules are in [`PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md`](PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md). The [current three-board preview](PCB_DESIGN/BOAT_REMOTE_SONAR_SHIELDS_PREVIEW_R3.svg) shows the integrated ESP32/TUSS4470 Sonar shield; the separate Open Echo board has been dropped. The designs remain schematic-stage until physical sign-off.
+**Current design draft:** use the [combined Boat + Sonar carrier concept](PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md), its [two-controller fit trial](PCB_DESIGN/combined_fit_trial/README.md), and the [KiCad geometry preview](PCB_DESIGN/combined_fit_trial/flytec_combined_fit_trial.svg), plus the separate Remote carrier plans linked below. The older three-board preview is historical and does not represent the current board count. The current artifacts remain schematic-stage concepts, not fabrication designs.
 
 ## Scope and separation
 
-Design three separate low-voltage carrier/interface boards:
+Design two low-voltage carrier/interface boards:
 
-1. **Boat module carrier:** mates to the selected ESP32-S3 DevKitC-1 and provides keyed interfaces for the reviewed sensor, GNSS, radio, expander and coprocessor modules.
-2. **Remote module carrier:** connects to the Waveshare ESP32-S3-Touch-LCD-4.3 Standard board through documented board resources and provides keyed interfaces for its radio bridges, joystick ADC, button expanders and power distribution.
-3. **Integrated Sonar shield:** hosts the user's 4 MB, 40-pin classic ESP32 DevKitC V4 alongside the custom TUSS4470 AFE/driver, receive conditioning, transducer interface, temperature-input footprints, and Boat UART. It replaces the Open Echo shield in the current design; use the TI TUSS4470 reference design as the circuit baseline.
+1. **Combined Boat + Sonar carrier:** one PCB holds the Boat ESP32-S3 DevKitC-1 interface and the independent classic ESP32 Sonar coprocessor with the custom TUSS4470 AFE/driver, receive-conditioning footprints, transducer interface, DNI temperature input, and internal Boat UART/wake interface. The MCUs remain separate processors. This replaces the earlier separate Boat carrier plus Sonar shield topology.
+2. **Remote carrier:** connects to the Waveshare ESP32-S3-Touch-LCD-4.3 Standard board through documented board resources and provides keyed interfaces for its radio bridges, joystick ADC, button expanders and power distribution.
 
-None of these carriers carries motor current, solenoid current, a motor bridge, or a release/solenoid driver. The Boat and Remote carriers may expose only the existing low-voltage logical request and status signals required by firmware. Any actuator power stage and its independent safety cutoff remain a separately engineered assembly.
+Neither carrier carries motor current, solenoid current, a motor bridge, or a release/solenoid driver. Any actuator power stage and its independent safety cutoff remain a separately engineered assembly.
 
-## Boat carrier boundaries
+## Combined Boat + Sonar carrier boundaries
 
-- Controller baseline: ESP32-S3 DevKitC-1 with N32R16V module. Confirm the purchased DevKit revision and header orientation against its schematic before footprint release.
+- Boat controller baseline: ESP32-S3 DevKitC-1 with N32R16V module. Sonar controller baseline: the owner-described 4 MB, 40-pin classic ESP32 DevKit clone. The exact Sonar product/revision is unresolved; official DevKitC V4 documentation shows 38 header pins, so do not release its socket footprint from the generic fit model.
 - Preserve the canonical assignments in `Boat/source/boat_pin_assignments.h`; do not treat reserved GPIO1, GPIO2, GPIO41 or GPIO42 as spare pins.
-- Candidate connectors: GNSS UART, GY-91/BMP280 I²C, INA231 I²C, MCP23017 I²C, nRF24 SPI/control, E22 UART/control and a separately keyed Sonar coprocessor UART.
-- Boat GPIO21 RX and GPIO47 TX are still unsigned sonar-coprocessor candidates. Keep the corresponding carrier signals marked **DNP / NOT ROUTED** until the pin and voltage audit is signed. Do not silently route Open Echo analog/control pins: its direct GPIO map is unassigned.
+- Candidate external connectors: GNSS UART, GY-91/BMP280 I²C, INA231 I²C, MCP23017 I²C, nRF24 SPI/control, E22 UART/control, transducer connector, and separately keyed Sonar power/test interfaces. The Boat↔Sonar UART is an internal inter-controller path on this combined PCB, not a connector to a separate shield.
+- Boat GPIO21 RX and GPIO47 TX, Sonar GPIO22 TX/GPIO17 RX/GPIO33 RTC wake, and candidate level translator remain unsigned. GPIO47 on the selected N32R16V is a 1.8 V domain; never connect it directly to the Sonar ESP32 3.3 V domain. Keep UART/wake series links DNP until pin, translator, default-state, and voltage audits are signed. The old Open Echo direct GPIO map is not used.
 - The MDD20A/EKM014 driver wiring, output connectors and their power rails are excluded. The carrier must not provide a path that can source motor or solenoid current.
 - Separate quiet sensor/ADC return paths from radio burst currents; use one reviewed low-voltage ground reference, local decoupling and a documented power-entry fuse/connector selected from measured loads.
+
+
+## Sonar AFE and probe boundaries
+
+- Place the classic ESP32 socket rows and the TUSS4470 receive/drive section on the same carrier while keeping their supply and return domains deliberately separated. Preserve the AFE burst-current loop locally around the TUSS4470 and transducer connector.
+- Treat the TI TUSS4470 reference circuit as a starting point only. Component values, transducer drive topology, VOUT conditioning, ADC input range, thermal layout, supply voltage/current, and probe connector remain unselected until the exact transducer and electrical envelope are documented.
+- Keep Lucky D+T temperature conductors and conditioning as an isolated DNI input. Do not assign digital, RS-232, RS-485, or NMEA without exact monitor/probe documentation.
+- Sonar GPIO4 is only a candidate 3.3 V logic enable for a separately rated default-off lamp driver. Do not route lamp current through the MCU/carrier logic supply; keep the driver connector/pads DNI until actual lamp voltage, current, polarity, and fault behavior are known.
+- Keep AFE supply switching independent from the ESP32 logic supply. The AFE switch, pulldown, and external power input remain candidate circuitry until the TUSS power design and transducer requirements are reviewed.
 
 ## Remote carrier boundaries
 
@@ -35,7 +43,7 @@ None of these carriers carries motor current, solenoid current, a motor bridge, 
 - Do not parallel the carrier charger with the Waveshare battery charger. Battery chemistry, cell count, protection, charging, board input path and radio peak-current headroom need one reviewed power architecture before component selection.
 - Keep both external radio feeds and the Waveshare PCB Wi-Fi antenna clear of battery metal, switching converter inductors, joystick wiring and the operator's hand.
 
-## Requirements common to all three boards
+## Requirements common to both carriers
 
 - Each connector shall have a unique reference, pin-1 marking, explicit mating view, voltage domain, direction and keyed family. Different voltage domains must not use interchangeable connectors.
 - Add labeled test points for ground, each regulated rail, reset/enable, and reviewed serial/I²C signals. Add accessible programming/debug access without taking over board-owned runtime pins.
@@ -60,8 +68,11 @@ None of these carriers carries motor current, solenoid current, a motor bridge, 
 - [Boat firmware GPIO audit R31](../Boat/docs/BOAT_R31_ACTUAL_FIRMWARE_GPIO_AUDIT.md)
 - [Remote pin assignments](../Remote/source/remote_pin_assignments.h)
 - [Remote carrier connection plan](../Remote/docs/CARRIER_PCB_CONNECTION_PLAN_VER004.md)
-- [Integrated Flytec Sonar shield design](PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md)
-- [Combined Boat, Remote and integrated Sonar shield preview](PCB_DESIGN/BOAT_REMOTE_SONAR_SHIELDS_PREVIEW_R3.svg)
+- [Combined Boat + Sonar shield design](PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md)
+- [Combined Boat + Sonar fit-trial model](PCB_DESIGN/combined_fit_trial/README.md)
+- [Illustrative combined Boat + Sonar concept preview](PCB_DESIGN/BOAT_SONAR_COMBINED_SHIELD_PREVIEW_R1.svg)
+- [KiCad trial geometry preview](PCB_DESIGN/combined_fit_trial/flytec_combined_fit_trial.svg)
+- [Remote carrier concept preview](../Remote/New_Handheld_Remote/CONCEPT/REMOTE_CARRIER_CONCEPT_R2.svg)
 - [Combined signal schematic](./BOAT_REMOTE_CONNECTION_SCHEMATIC_R30H.md)
 - [Remote preliminary power architecture](../Remote/New_Handheld_Remote/ELECTRICAL/REMOTE_POWER_ARCHITECTURE_PRELIM_R6_3.md)
 
