@@ -1,6 +1,6 @@
 # Boat Hardware BOM Candidates R1
 
-**Historical reference:** use [R5 board integration](BOAT_BOARD_INTEGRATION_R5.md) and [R5 BOM](BOAT_BOM_CANDIDATES_R5.md) for the active architecture. Earlier two-coil quantities and simultaneous-coil sizing assumptions are superseded by four independent channels, maximum one active, separate hardware cutoff, and direct Tracker PWM/DIR.
+**Historical reference:** this archived R1 BOM is superseded. The R5 snapshot it originally pointed to is also historical; use the [Boat master status](../../PROJECT_MASTER_STATUS.md), [R30A effective assembly nets](../../BOAT_R30A_EFFECTIVE_ASSEMBLY_NETS.csv), and [R79 failsafe policy](../../BOAT_R79_LOW_BATTERY_FAILSAFE.md) for current Boat wiring and hardware gates. Earlier coil quantities and simultaneous-coil assumptions are not active requirements.
 
 
 | Ref | Qty | Candidate | Purpose | Validation |

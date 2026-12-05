@@ -25,7 +25,7 @@ instantiate or start them. PlatformIO Upload is intentionally denied by the shar
 ## Candidate pins
 
 See [`src/sonar_pin_map.h`](src/sonar_pin_map.h) and the detailed
-[Boat coprocessor recommendation](../Boat/docs/BOAT_ESP32_SONAR_COPROCESSOR_RECOMMENDATION_R2.md).
+[current project authority index](../docs/PROJECT_AUTHORITY_INDEX.md) and the [combined Boat + Sonar carrier concept](../docs/PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md).
 The pin constants are not yet an instruction to wire the shield.
 The current implementation state and next software/hardware gates are tracked
 in [`CONTINUATION.md`](CONTINUATION.md).

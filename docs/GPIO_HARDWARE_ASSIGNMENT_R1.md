@@ -30,7 +30,7 @@ The MCP23017 at candidate address `0x27` supplies the expander functions: `GPA0â
 
 ### Boat sonar allocation
 
-The integrated TUSS4470 AFE connects to the dedicated Sonar ESP32 DevKitC V4; it does not consume Boat GPIOs directly. Boat GPIO21/J3-18 is allocated in software as UART0 RX for Sonar coprocessor telemetry; native USB CDC owns `Serial` in the isolated compile profile, and the nRF IRQ is omitted because the driver polls. The UART remains unsigned and will not start until a separate pin audit is signed. See [the integrated Sonar shield design](PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md) and [sonar coprocessor recommendation R2](../Boat/docs/BOAT_ESP32_SONAR_COPROCESSOR_RECOMMENDATION_R2.md).
+The TUSS4470 AFE connects to the dedicated classic ESP32 Sonar controller on the combined Boat + Sonar carrier; it does not consume Boat GPIOs directly. The owner confirms a 4 MB board with 38 header pins, but its exact revision and antenna variant remain unknown. Boat GPIO21/J3-18 is allocated in software as UART0 RX for Sonar coprocessor telemetry; native USB CDC owns `Serial` in the isolated compile profile, and the nRF IRQ is omitted because the driver polls. The UART remains unsigned and will not start until a separate pin audit is signed. See [the combined carrier design](PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md) and [candidate Sonar shield netlist](PCB_DESIGN/SONAR_SHIELD_NETLIST_R1.csv).
 
 ## Remote â€” Waveshare ESP32-S3-Touch-LCD-4.3 Standard, SKU 25948
 

@@ -40,11 +40,15 @@ static double centerLat=0,centerLon=0; static bool haveCenter=false,followBoat=t
 static double viewHeadingDeg=0.0; // Zero keeps north-up until fresh compass heading is available.
 static lv_point_t dragPoint={};static bool dragging=false;
 static int viewW=0,viewH=0;
+// Convert the current compass heading to LVGL's tenths-of-a-degree image
+// rotation, normalized to the positive 0–3599 range used by the renderer.
 static int32_t headingRotation10(){
  int32_t angle=(int32_t)lround(-viewHeadingDeg*10.0);
  angle%=3600;if(angle<0)angle+=3600;return angle;
 }
+// Supply the neutral map background shown wherever neither source has a tile.
 static lv_color_t missingColor(){return lv_color_hex(0x263746);}
+// Show or hide the compact status overlay, sizing it to the current viewport.
 static void setMapStatus(const char *message){
  if(!mapStatusLabel)return;
  if(!message||!*message){lv_obj_add_flag(mapStatusLabel,LV_OBJ_FLAG_HIDDEN);return;}
@@ -53,15 +57,20 @@ static void setMapStatus(const char *message){
  lv_obj_set_pos(mapStatusLabel,8,8);
  lv_obj_remove_flag(mapStatusLabel,LV_OBJ_FLAG_HIDDEN);
 }
+// Resolve explicit source selection and AUTO fallback from current connectivity.
 static bool offlineSourceSelected(){
  const MapSourceMode mode=mapSource_getMode();
  if(mode==MAP_SOURCE_ONLINE)return false;
  if(mode==MAP_SOURCE_AUTO)return !mapSource_onlineAvailable();
  return true;
 }
+// Hide a tile image without releasing its reusable pixels or cache entry.
 static void hideTile(TileSlot &t){if(t.image)lv_obj_add_flag(t.image,LV_OBJ_FLAG_HIDDEN);}
+// Cancel a tile read owned by this slot, detach LVGL, free pixels and clear
+// per-slot retry/fallback state before the slot is reused for another XYZ tile.
 static void releaseTile(TileSlot &t){if(pendingTile==&t){offlineMap_cancelTile();pendingTile=nullptr;}if(t.image&&t.pixels){lv_image_set_src(t.image,nullptr);lv_image_cache_drop(&t.dsc);}if(t.pixels)offlineMap_freeTile(t.pixels);t.pixels=nullptr;t.valid=false;t.readError=false;t.onlinePixels=false;t.fallbackAttempted=false;}
 // Parent deletion owns the image widgets; detach sources before freeing their buffers.
+// Release every backing buffer and invalidate widget pointers as the viewport dies.
 static void viewportDeleted(lv_event_t *e){
  if(lv_event_get_target_obj(e)!=view)return;
  for(auto &t:tiles){releaseTile(t);t.image=nullptr;}
@@ -69,11 +78,14 @@ static void viewportDeleted(lv_event_t *e){
  for(auto &w:wps)w=nullptr;
  haveCenter=false;followBoat=true;dragging=false;
 }
+// Start one incremental SD read and bind its expected XYZ/style key to a slot.
 static void loadTileInto(TileSlot &t,int32_t x,int32_t y,uint8_t z){
  releaseTile(t);t.x=x;t.y=y;t.z=z;t.style=mapStyle;t.valid=true;t.retryAt=millis()+3000U;
  if(offlineMap_startTile(mapStyle,z,(uint32_t)x,(uint32_t)y))pendingTile=&t;
  else t.readError=true;
 }
+// Advance the one active SD read; publish its RGB565 buffer to LVGL only after
+// the storage layer reports a complete tile and transfer ownership to the slot.
 static void stepTile(){
  if(!pendingTile)return;
  TileSlot &t=*pendingTile;
@@ -89,21 +101,34 @@ static void stepTile(){
  memset(&t.dsc,0,sizeof(t.dsc));t.dsc.header.magic=LV_IMAGE_HEADER_MAGIC;t.dsc.header.stride=OFFLINE_MAP_TILE_SIZE*2;t.dsc.header.cf=LV_COLOR_FORMAT_RGB565;t.dsc.header.w=OFFLINE_MAP_TILE_SIZE;t.dsc.header.h=OFFLINE_MAP_TILE_SIZE;t.dsc.data_size=OFFLINE_MAP_TILE_BYTES;t.dsc.data=(const uint8_t*)buf;
  lv_image_set_src(t.image,&t.dsc);
 }
+// Require hotspot association, a successful internet probe and valid time for
+// certificate-checked HTTPS; Wi-Fi association alone is insufficient.
 static bool onlineNetworkReady(){return WiFi.status()==WL_CONNECTED&&internetProbe_getState()==INTERNET_PROBE_REACHABLE&&network_clock::valid();}
+// Return the cache read slot only when this renderer owns it.
 static void releaseOnlineRead(){if(onlineHeldRead.ownsCacheSlot)onlineTileCache_releaseRead(onlineHeldRead);}
+// Return the HTTP response and PSRAM buffer only when this renderer owns them.
 static void releaseOnlineResponse(){if(onlineHeldResponse.ownsClientSlot)onlineTileClient_releaseResult(onlineHeldResponse);}
+// Abort the current map transaction, release every held worker slot and apply
+// a bounded retry delay to the tile matching the active request key.
 static void onlineWorkFailed(){releaseOnlineRead();releaseOnlineResponse();onlineWritePending=false;onlineWorkStage=ONLINE_WORK_NONE;for(auto &t:tiles)if(t.valid&&t.z==onlineWorkKey.zoom&&static_cast<uint32_t>(t.x)==onlineWorkKey.x&&static_cast<uint32_t>(t.y)==onlineWorkKey.y){t.readError=true;t.retryAt=millis()+5000U;}}
+// Mark only the tile addressed by the active online key as temporarily failed.
 static void markOnlineTileError(){for(auto &t:tiles)if(t.valid&&t.z==onlineWorkKey.zoom&&static_cast<uint32_t>(t.x)==onlineWorkKey.x&&static_cast<uint32_t>(t.y)==onlineWorkKey.y){t.readError=true;t.retryAt=millis()+5000U;}}
+// Submit one HTTPS tile request, attaching cache validators only when a cache
+// entry is currently leased and network prerequisites are satisfied.
 static void startOnlineHttp(bool conditional){
  OnlineTileClientRequest request={};request.key=onlineWorkKey;
  if(conditional&&onlineHeldRead.ownsCacheSlot){snprintf(request.etag,sizeof(request.etag),"%s",onlineHeldRead.etag);snprintf(request.lastModified,sizeof(request.lastModified),"%s",onlineHeldRead.lastModified);}
  if(!onlineNetworkReady()||!onlineTileClient_submit(request)){onlineWorkFailed();return;}
  onlineWorkStage=ONLINE_WORK_WAIT_HTTP;
 }
+// Queue PNG decoding off the UI task and record which transaction state should
+// resume when the decoder returns the validated RGB565 tile.
 static bool startOnlineDecode(const uint8_t *png,size_t length,OnlineWorkStage stage){
  if(!onlineTileDecode_submit(onlineWorkKey,png,length))return false;
  onlineWorkStage=stage;return true;
 }
+// Transfer decoded pixels to the visible matching slot only while online mode
+// remains selected; stale or off-screen responses remain owned by the decoder.
 static void attachOnlinePixels(){
  if(!onlineHeldDecode.pixels||offlineSourceSelected())return;
  for(auto &t:tiles){
@@ -115,6 +140,8 @@ static void attachOnlinePixels(){
   lv_image_set_src(t.image,&t.dsc);break;
  }
 }
+// Advance cache lookup, HTTPS, decode, and cache-write stages without blocking
+// the LVGL update loop; each stage holds at most one bounded result buffer.
 static void serviceOnlineWork(){
  if(onlineWorkStage==ONLINE_WORK_CACHE_READ){
   const OnlineTileCacheState state=onlineTileCache_state();
@@ -178,6 +205,8 @@ static void serviceOnlineWork(){
   if(onlineTileCache_writeReady(stored)){(void)stored;onlineWritePending=false;releaseOnlineResponse();onlineWorkStage=ONLINE_WORK_NONE;if(onlineDecodeFailed)markOnlineTileError();}
  }
 }
+// Start a cache-first lookup for one missing visible tile, falling back to HTTP
+// only when the cache is idle/unavailable and no transaction is already active.
 static bool beginOnlineWork(const online_tile_request::TileKey &key){
  if(onlineWorkStage!=ONLINE_WORK_NONE)return false;
  onlineWorkKey=key;
@@ -186,12 +215,16 @@ static bool beginOnlineWork(const online_tile_request::TileKey &key){
  else return false;
  return onlineWorkStage!=ONLINE_WORK_NONE;
 }
+// Load the matching installed-map tile beneath missing online coverage and
+// remember that this slot should retry its network tile after the fallback.
 static void loadOfflineFallback(TileSlot &t,int32_t x,int32_t y,uint8_t z){
  if(pendingTile)return;
  releaseTile(t);t.x=x;t.y=y;t.z=z;t.style=mapStyle;t.valid=true;t.fallbackAttempted=true;t.retryAt=0U;
  if(offlineMap_startTile(mapStyle,z,(uint32_t)x,(uint32_t)y))pendingTile=&t;
  else{t.readError=true;t.retryAt=millis()+5000U;}
 }
+// Schedule the 4×4 online viewport, retaining cached imagery and selectively
+// requesting missing tiles while showing licensed offline tiles as AUTO fallback.
 static void drawOnlineTiles(){
  if(!view)return;
  visibleOnlineSources=0U;
@@ -225,6 +258,8 @@ static void drawOnlineTiles(){
  else if(onlineWorkStage==ONLINE_WORK_NONE&&visibleMissing)setMapStatus("LOADING ONLINE MAP TILES");
  else setMapStatus(nullptr);
 }
+// Service async results, select online/AUTO/offline policy, and draw the active
+// map source while preserving the one-SD-read-per-frame budget.
 static void drawTiles()
 {
  if(!view)return;
@@ -289,12 +324,16 @@ static void drawTiles()
  }
  setMapStatus(tileReadError?"OFFLINE TILE READ ERROR":(coverageComplete?"":"OUTSIDE INSTALLED MAP COVERAGE"));
 }
+// Project a geographic coordinate into viewport pixels, taking the shortest
+// wrapped longitude path and applying the current north-up/boat-up transform.
 static bool projectPoint(float lat,float lon,int &x,int &y){
  if(!haveCenter)return false;MapWorldPixel c=mapProjection_toWorldPixel(centerLat,centerLon,zoomLevel),p=mapProjection_toWorldPixel(lat,lon,zoomLevel);
  double dx=p.x-c.x,dy=p.y-c.y;if(dx>=(double)(1UL<<zoomLevel)*256/2)dx-=((double)(1UL<<zoomLevel)*256);if(dx< -((double)(1UL<<zoomLevel)*256/2))dx+=((double)(1UL<<zoomLevel)*256);
  const MapWorldPixel screen=mapProjection_screenOffsetToWorld(dx,dy,-viewHeadingDeg);
  x=(int)round(viewW/2.0+screen.x);y=(int)round(viewH/2.0+screen.y);return x>=-24&&x<=viewW+24&&y>=-24&&y<=viewH+24;
 }
+// Track a pointer drag and pan the geographic center in screen-relative pixels;
+// dragging also disables automatic boat-follow until recenter is requested.
 static void panEvent(lv_event_t *e){
  if(!haveCenter)return;
  lv_indev_t *indev=lv_indev_active();if(!indev)return;
@@ -305,6 +344,8 @@ static void panEvent(lv_event_t *e){
  int dx=p.x-dragPoint.x,dy=p.y-dragPoint.y;
  if(dx||dy){followBoat=false;const MapWorldPixel world=mapProjection_screenOffsetToWorld(dx,dy,viewHeadingDeg);mapProjection_pan(centerLat,centerLon,zoomLevel,-world.x,-world.y);dragPoint=p;}
 }
+// Create the map's tile and overlay widgets under the supplied LVGL viewport,
+// install pointer/lifetime callbacks, and restore the previously saved zoom.
 void mapRenderer_create(lv_obj_t *viewport){
  if(!viewport||view)return;
  view=viewport;lv_obj_add_event_cb(view,viewportDeleted,LV_EVENT_DELETE,nullptr);zoomLevel=lakeStorage_getZoom();viewW=lv_obj_get_width(view);viewH=lv_obj_get_height(view);
@@ -318,6 +359,8 @@ void mapRenderer_create(lv_obj_t *viewport){
  attributionLabel=lv_label_create(view);lv_obj_set_style_text_color(attributionLabel,lv_color_hex(0xFFFFFF),LV_PART_MAIN);lv_obj_set_style_bg_color(attributionLabel,lv_color_hex(0x101820),LV_PART_MAIN);lv_obj_set_style_bg_opa(attributionLabel,LV_OPA_80,LV_PART_MAIN);lv_obj_set_style_pad_all(attributionLabel,2,LV_PART_MAIN);lv_label_set_long_mode(attributionLabel,LV_LABEL_LONG_DOT);lv_obj_add_flag(attributionLabel,LV_OBJ_FLAG_HIDDEN);
  mapStatusLabel=lv_label_create(view);lv_obj_set_style_text_color(mapStatusLabel,lv_color_hex(0xFFFFFF),LV_PART_MAIN);lv_obj_set_style_bg_color(mapStatusLabel,lv_color_hex(0x101820),LV_PART_MAIN);lv_obj_set_style_bg_opa(mapStatusLabel,LV_OPA_90,LV_PART_MAIN);lv_obj_set_style_pad_all(mapStatusLabel,5,LV_PART_MAIN);lv_label_set_long_mode(mapStatusLabel,LV_LABEL_LONG_DOT);lv_obj_add_flag(mapStatusLabel,LV_OBJ_FLAG_HIDDEN);
 }
+// Refresh the map center, tile source, boat/home/waypoint markers and selected
+// route from the latest Remote telemetry and mission state.
 void mapRenderer_update(bool gpsValid,float boatLat,float boatLon,bool headingValid,float heading,bool homeValid,float homeLat,float homeLon,const MapRendererWaypoint *waypoints,uint8_t selectedIndex,bool returnHome){
  if(!view)return;
  const double nextHeading=headingValid&&isfinite(heading)&&heading>=0.0f&&heading<360.0f?heading:0.0;
@@ -344,14 +387,24 @@ void mapRenderer_update(bool gpsValid,float boatLat,float boatLon,bool headingVa
  if(returnHome&&homeValid){target=true;targetLat=homeLat;targetLon=homeLon;}else if(selectedIndex<16&&waypoints&&waypoints[selectedIndex].valid){target=true;targetLat=waypoints[selectedIndex].lat;targetLon=waypoints[selectedIndex].lon;}
  if(boatVisible&&target){int x,y;if(projectPoint(targetLat,targetLon,x,y)){routePoints[1].x=x;routePoints[1].y=y;lv_line_set_points(route,routePoints,2);lv_obj_remove_flag(route,LV_OBJ_FLAG_HIDDEN);}else lv_obj_add_flag(route,LV_OBJ_FLAG_HIDDEN);}else lv_obj_add_flag(route,LV_OBJ_FLAG_HIDDEN);
 }
+// Increase zoom within the supported tile range, persist it and discard tiles
+// whose XYZ keys are no longer valid at the new level.
 void mapRenderer_zoomIn(){if(zoomLevel<MAX_ZOOM){zoomLevel++;lakeStorage_setZoom(zoomLevel);for(auto&t:tiles)releaseTile(t);drawTiles();}}
+// Decrease zoom within the supported tile range, persist it and reload the view.
 void mapRenderer_zoomOut(){if(zoomLevel>MIN_ZOOM){zoomLevel--;lakeStorage_setZoom(zoomLevel);for(auto&t:tiles)releaseTile(t);drawTiles();}}
+// Return the currently selected map zoom level for menu/status display.
 uint8_t mapRenderer_getZoom(){return zoomLevel;}
+// Change map style and invalidate the slot cache so tiles from another style
+// are never left visible under the new selection.
 void mapRenderer_setStyle(OfflineMapStyle style){if(style!=mapStyle){mapStyle=style;for(auto&t:tiles)releaseTile(t);drawTiles();}}
 
+// Invalidate all tile slots after a map pack, source or cache operation changes.
 void mapRenderer_invalidateTiles(){for(auto&t:tiles)releaseTile(t);drawTiles();}
 
+// Restore follow-boat defaults and persisted zoom, clear tile and overlay state,
+// and reset image rotation before the map profile is reused.
 void mapRenderer_resetProfile(){haveCenter=false;followBoat=true;dragging=false;viewHeadingDeg=0.0;zoomLevel=lakeStorage_getZoom();for(auto&t:tiles){releaseTile(t);hideTile(t);t.rotation10=-1;}if(route)lv_obj_add_flag(route,LV_OBJ_FLAG_HIDDEN);if(home)lv_obj_add_flag(home,LV_OBJ_FLAG_HIDDEN);for(auto *w:wps)if(w)lv_obj_add_flag(w,LV_OBJ_FLAG_HIDDEN);}
 
+// Re-enable automatic centering on the boat and end any pointer-drag gesture.
 void mapRenderer_recenter(){followBoat=true;dragging=false;}
 

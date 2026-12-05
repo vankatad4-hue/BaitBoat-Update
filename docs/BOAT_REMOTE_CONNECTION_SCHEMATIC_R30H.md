@@ -86,7 +86,7 @@ Controller candidate: ESP32-S3-DevKitC-1 with N32R16V module. The R20/R23 maps a
 
 ## 2. Sonar coprocessor and shield connections
 
-Controller candidate: the owner's 4 MB, 40-pin classic ESP32 DevKitC V4, hosted by the new [integrated Flytec TUSS4470 shield design](PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md). The separate Open Echo Shield 002 is dropped from the current hardware proposal. The pin table below remains a candidate map only; the custom TUSS schematic and all signal/voltage audits remain unsigned.
+Controller candidate: the owner's classic ESP32 board with 4 MB flash and 38 header pins; exact 32E/32UE or clone revision and antenna variant remain unknown. It sits on the [combined Boat + Sonar carrier concept](PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md). The separate Open Echo Shield 002 is dropped from the current hardware proposal. The pin table below remains a candidate map only; schematic, signal/voltage audits and footprint fit remain unsigned.
 
 | Shield signal | Classic ESP32 candidate | Direction / check |
 |---|---:|---|
@@ -160,7 +160,8 @@ The exact packet set, full echo-profile fragmentation, measured throughput, retr
 - [Boat pin definitions](../Boat/source/boat_pin_assignments.h)
 - [Boat R23 module connection matrix](../Boat/docs/BOAT_R23_MODULE_CONNECTION_MATRIX.csv)
 - [Sonar ESP32 pin map](../Sonar/src/sonar_pin_map.h)
-- [Sonar coprocessor recommendation](../Boat/docs/BOAT_ESP32_SONAR_COPROCESSOR_RECOMMENDATION_R2.md)
+- [Combined Boat + Sonar carrier design](PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md)
+- [Candidate Sonar shield netlist](PCB_DESIGN/SONAR_SHIELD_NETLIST_R1.csv)
 - [Remote pin definitions](../Remote/source/remote_pin_assignments.h)
 - [Remote carrier connection plan](../Remote/docs/CARRIER_PCB_CONNECTION_PLAN_VER004.md)
 

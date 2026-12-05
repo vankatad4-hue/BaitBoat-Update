@@ -537,3 +537,10 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added function-level contracts to the Remote HTTPS tile client lifecycle and ownership APIs, sonar chirp-alert functions, and display-preference cache. The comments clarify the one-request/one-result PSRAM bound, validated response path, and that sonar audio is synthesized locally as an echo-candidate chirp.
 - No code behavior changed and no build, test, flash or hardware check was run. Broader Remote code review and the project-wide comment/dead-code audit remain open.
+
+### Authority index, archive cleanup and map-renderer documentation — 2026-12-05
+
+- Added `docs/PROJECT_AUTHORITY_INDEX.md` as the consolidated entry point for current project decisions; corrected the live checkpoint's PCB status and current-facing sonar board references to the owner-confirmed 38-pin / 4 MB ESP32 and combined Boat + Sonar carrier concept.
+- Archived nine superseded or unreferenced Boat, Remote and project revision documents after checking references; added archive indexes and repaired current-authority/relative links. Retained linked historical records and reference-circuit design documents in place.
+- Documented the Remote map renderer functions and their tile/network/cache ownership boundaries. This source change is comments only. No firmware build, host test, flash or physical check was run.
+- The project-wide revision link audit and source comment/dead-code review remain open.

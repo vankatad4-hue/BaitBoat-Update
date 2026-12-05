@@ -1,9 +1,11 @@
-# ESP32 sonar coprocessor recommendation R2
+# ESP32 sonar coprocessor recommendation R2 — historical reference
+
+> This direct-wiring/Open Echo proposal is superseded by the [combined Boat + Sonar carrier concept](../../../../docs/PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md). The owner confirms a classic ESP32 board with 4 MB flash and 38 header pins; exact revision and antenna variant remain unresolved. Treat all GPIO values below as unsigned historical candidates; use the [current project authority index](../../../../docs/PROJECT_AUTHORITY_INDEX.md) and [candidate netlist](../../../../docs/PCB_DESIGN/SONAR_SHIELD_NETLIST_R1.csv) for present direction.
 
 **Date:** 2026-11-28
 **Status:** use the owner's existing **ESP32-DevKitC V4** as the sonar-only controller candidate. Not yet wired or commissioned. Boat now has an unsigned UART0 RX candidate on GPIO21 in an isolated compile profile; the default firmware still cannot start the receiver.
 
-**Hardware decision update (2026-12-01):** this document's direct wiring into the separate Open Echo Shield 002 is historical and superseded. The current proposal replaces that board with the [integrated Flytec TUSS4470 shield](../../docs/PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md), using TI's BOOSTXL-TUSS4470 reference circuit. Current unsigned control candidates are GPIO16 AFE power gate, GPIO33 active-low RTC wake, GPIO17 command UART RX, and GPIO22 telemetry TX; GPIO47 on Boat fans out to the shared command/wake input. See the [candidate netlist](../../docs/PCB_DESIGN/SONAR_SHIELD_NETLIST_R1.csv); physical assignment and activation remain unsigned.
+**Hardware decision update (2026-12-05):** the separate Open Echo Shield 002 and direct wiring proposal are superseded. The current proposal uses the combined carrier and the [candidate netlist](../../../../docs/PCB_DESIGN/SONAR_SHIELD_NETLIST_R1.csv); candidate GPIOs remain unsigned and hardware activation remains disabled.
 
 ## Board fit
 
@@ -13,7 +15,7 @@ Use the exact pin names from the owner's linked [ESP32-DevKitC V4 pinout](https:
 
 ## Historical Open Echo GPIO cross-reference — superseded
 
-**Superseded hardware mapping:** the separate Open Echo Shield 002 is no longer part of the current proposal. This table is retained as a historical signal cross-reference only. Current hardware is the [integrated Flytec TUSS4470 shield](../../docs/PCB_DESIGN/FLYTEC_SONAR_SHIELD_DESIGN_R1.md); its signals and uncommitted GPIO candidates are recorded in the [integrated netlist](../../docs/PCB_DESIGN/SONAR_SHIELD_NETLIST_R1.csv). Do not wire or order the old shield based on this table.
+**Superseded hardware mapping:** the separate Open Echo Shield 002 is no longer part of the current proposal. This table is retained as a historical signal cross-reference only. Current hardware concept is the [combined Boat + Sonar carrier](../../../../docs/PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md); candidate signals are recorded in the [netlist](../../../../docs/PCB_DESIGN/SONAR_SHIELD_NETLIST_R1.csv). Do not wire or order the old shield based on this table.
 
 | Open Echo signal | ESP32-DevKitC V4 candidate | Board function | Notes |
 |---|---:|---|---|

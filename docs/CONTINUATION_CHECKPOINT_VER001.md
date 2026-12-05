@@ -43,6 +43,7 @@ Read this file first. It supersedes the earlier Heltec/central-carrier/PCB-era c
 6. [Boat master status](../Boat/docs/PROJECT_MASTER_STATUS.md) and [Remote master status](../Remote/docs/PROJECT_MASTER_STATUS.md).
 7. [Project progress review](PROJECT_PROGRESS_REVIEW_R1.md).
 8. [Historical archive index](archive/2026-11-22/README.md).
+9. [Current project authority index](PROJECT_AUTHORITY_INDEX.md) — consolidated status and the current source of truth for hardware, software, map, sonar and PCB decisions.
 
 ## Selected hardware
 
@@ -74,7 +75,7 @@ Read this file first. It supersedes the earlier Heltec/central-carrier/PCB-era c
 - SD-backed offline maps and up to 16 waypoints; Bulgarian UI.
 - Sonar model remains unselected/deferred.
 
-No custom electronic PCB is in the active design. Use premade modules and removable, keyed wiring. Historical Heltec/SX1262 and central-carrier designs are archived.
+Current PCB work is a **schematic-stage combined Boat + Sonar carrier concept** plus a separate Remote carrier concept; it is not fabrication-ready and has no electrical schematic/ERC/routed-board validation. See the [project authority index](PROJECT_AUTHORITY_INDEX.md) and [combined shield design](PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md). Historical Heltec/SX1262 and earlier carrier proposals remain archived or explicitly superseded.
 
 ## R79 low-battery policy
 
@@ -1403,4 +1404,12 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Added function-level contracts to the Remote's single-request online tile worker, tile result ownership API, sonar chirp alert, and cached display-preference helpers. These comments document queue/PSRAM ownership, HTTP validation, and that the piezo alert is a synthesized echo-candidate chirp, not a stored audio asset or fish classifier.
 - Static review found no additional behavior defect in this slice. No runtime behavior changed; no build, test, flash or hardware check was run. Existing source counts and automated reachability data were not refreshed in this slice.
-- The Remote source-comment changes still need to be committed and synced. A preceding checkpoint-only local commit `74f681a2` is ahead of the last remote-confirmed source commit; the prior Git Credential Manager process launch failed under the sandbox, so the exact current remote head must be checked during sync.
+- The Remote API-comment and checkpoint changes were committed as `5f2ba897621d39ccc68718434390b153bd91e686`; GitHub's `platformio-unified-r30h20` branch head was confirmed at that exact commit. The current map-renderer/documentation edits are a later, uncommitted audit slice.
+
+### Revision authority and Remote map-renderer audit — 2026-12-05
+
+- Added [`docs/PROJECT_AUTHORITY_INDEX.md`](PROJECT_AUTHORITY_INDEX.md) to consolidate current authorities for Boat/Remote firmware, wiring, map, sonar, PCB and release markers. Corrected the checkpoint's present-tense PCB statement: the combined Boat + Sonar and separate Remote boards are design concepts, not fabrication-ready hardware.
+- Updated current-facing connection/GPIO/sonar documents to reflect the owner's 38-header-pin, 4 MB classic ESP32 confirmation and the combined Boat + Sonar carrier direction. Exact DevKit revision/antenna variant, footprint, electrical design and commissioning remain unverified. Historical milestone text was left intact.
+- Moved nine explicitly superseded or unreferenced revision documents into indexed Boat, Remote and project archive folders after checking repository references. Updated the moved files' current-authority links and marked the still-linked R2 sonar record as historical before archiving it. Existing release and progress evidence remains intact.
+- Added function contracts throughout the Remote map renderer API and implementation, covering tile-slot ownership, online/offline/AUTO selection, async network/cache/decode lifecycle, pan/heading projection and overlay updates. This is a comment-only source change.
+- No build, test, flash or hardware check was run. Broader revision-file link audit and code review remain in progress.
