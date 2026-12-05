@@ -1468,3 +1468,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Documented calibration/NVS validity, center and endpoint capture, normalized stick reads, neutral/menu handback, and rate-limited control behavior in `Remote/source/joystick.cpp`.
 - Documented expander I2C ownership, boot-held-button fault handling, debounce and release-key interlocks in `physical_button_scanner.cpp`; documented staged command identity, age checks and transport-revocation semantics in `remote_ordinary_intent.h`.
 - The targeted implementation-signature scan found no undocumented functions in these files. Comment-only; CRLF-aware `git diff --check` passes. No build, test, flash or hardware check was run.
+
+### Remote radio compatibility-hook cleanup — 2026-12-05
+
+- Removed the unused `boatRadio_setTransport`, `boatRadio_setReady`, `boatRadio_reportValidPacket`, and `boatRadio_reportFailure` declarations/definitions after repository-wide search found no callers. The first and third were no-ops; the remaining two were unused outside the adapter. `RadioSendFn` remains because `DualRadioManager` still uses it internally.
+- Updated the source consistency audit so its old F-10 note no longer presents those hooks as outstanding. This removes API surface, not a source file. No build or test was run.

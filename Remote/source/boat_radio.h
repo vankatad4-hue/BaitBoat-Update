@@ -64,10 +64,4 @@ uint8_t boatRadio_pendingCommandAcks();
 bool boatRadio_takeR30H3StopTrace(remote_r30h3::Record &out);
 uint32_t boatRadio_r30h3TraceOverflows();
 
-// Hardware-driver integration hooks. A valid RX must pass frame validation and
-// HMAC authentication before reporting authenticated=true.
-void boatRadio_setTransport(RadioSendFn transport);
-void boatRadio_setReady(ManagedLink link, bool ready);
-void boatRadio_reportValidPacket(ManagedLink link, bool authenticated, uint32_t receivedAtMs);
-void boatRadio_reportFailure(ManagedLink link);
 #endif

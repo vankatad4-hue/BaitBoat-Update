@@ -594,3 +594,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added function comments for joystick calibration/control state, physical button I2C/debounce/interlocks and the dormant worker ordinary-intent ledger.
 - Targeted signature scan found no uncommented implementations in the three files; CRLF-aware `git diff --check` passed. No firmware build, host test or hardware check was run.
+
+### Remote radio compatibility-hook cleanup — 2026-12-05
+
+- Removed four unreferenced Remote radio adapter hooks from the header and implementation after checking all repository callers. Kept `RadioSendFn`, which remains used by `DualRadioManager`.
+- Updated the corresponding F-10 source-audit note. Static check only; no build/test/hardware validation was run.

@@ -818,15 +818,6 @@ bool boatRadio_backupConnected(){return g_linkManager.backupHealthy(millis());}
 bool boatRadio_getCommandAck(uint16_t commandId,RadioCommandAckRecord &record){return g_ackTracker.get(commandId,record);}
 // Count unexpired command acknowledgements still tracked by the Remote.
 uint8_t boatRadio_pendingCommandAcks(){return g_ackTracker.pendingCount();}
-// Retained source-compatibility hook; this concrete adapter owns a fixed transport.
-void boatRadio_setTransport(RadioSendFn transport){(void)transport;} // fixed in this adapter
-// Change transport readiness only while the synchronous legacy path owns the PHYs.
-void boatRadio_setReady(ManagedLink link,bool ready){if(!g_radioOwner.legacy())return;g_linkManager.setTransportReady(link,ready);}
-// Retained no-op compatibility hook; only authenticated frame dispatch updates link health.
-void boatRadio_reportValidPacket(ManagedLink link,bool authenticated,uint32_t receivedAtMs){(void)link;(void)authenticated;(void)receivedAtMs;} // only verified dispatch updates health
-// Report a legacy transport failure to the dual-radio failover manager.
-void boatRadio_reportFailure(ManagedLink link){if(!g_radioOwner.legacy())return;g_linkManager.reportFailure(link);}
-
 // Take the next optional stop-latency software trace record, if tracing is enabled.
 bool boatRadio_takeR30H3StopTrace(remote_r30h3::Record &out){
 #if REMOTE_R30H3_STOP_TRACE_ENABLED
