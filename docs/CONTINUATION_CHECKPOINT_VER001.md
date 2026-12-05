@@ -1430,3 +1430,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Added function contracts throughout the dormant Boat shared-radio priority, handshake-lane, worker PHY service and lifecycle policy header. The comments explain STOP-first arbitration, per-PHY ownership, stale-ticket retirement, and the difference between local admission and peer/application confirmation.
 - No runtime logic changed. No build, host test, flash or hardware check was run. Further source-comment/dead-code audit remains active.
+
+### Boat dual-radio transport API audit — 2026-12-05
+
+- Reviewed `Boat/source/boat_dual_radio_port.cpp` across legacy and dormant async paths, including session reset, prioritized TX admission, captured RX validation, command queue/ACK routing, sonar profile transfer, mission/failsafe handling, and driver accessors.
+- Added function-level contracts only. Static review found no additional behavior defect in this slice; comments do not change production worker gates or enable physical worker ownership.
+- `git diff --check` passes. No build, test, flash, or hardware check was run. Continue the active-source function-comment and dead-code audit with Remote controls/application paths and refresh the source inventory only when the local Python launcher is usable.

@@ -559,3 +559,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 ### Boat radio arbitration API comments — 2026-12-05
 
 - Documented the Boat's shared-priority, handshake, PHY-service and lifecycle helpers, including STOP-first queue separation and deferred ticket retirement. Comment-only; no build/test/hardware check was run.
+
+### Boat dual-radio transport comments — 2026-12-05
+
+- Reviewed the active Boat radio port's synchronous path and compile/bench-only async path; documented lifecycle, ownership, queue priority, freshness, command correlation and sonar profile contracts.
+- Comment-only; no behavior defect identified in this slice. `git diff --check` passed; no build, test, flash or hardware check was run. The code and revision-file audits remain in progress.

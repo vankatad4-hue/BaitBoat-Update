@@ -9,6 +9,8 @@
 static constexpr unsigned RX_FRAME_BUDGET=4;
 static constexpr uint8_t REMOTE_ID=0x01,BOAT_ID=0x02;
 
+// Construct radio adapters in the locked, non-owning state; no SPI/UART driver
+// is initialized until begin() passes the firmware and pin-commissioning gates.
 BoatDualRadioPort::BoatDualRadioPort()
  : nrf_(BOAT_NRF_CE_PIN,BOAT_NRF_CSN_PIN,&SPI,BOAT_NRF_CHANNEL,BOAT_NRF_SCK_PIN,BOAT_NRF_MISO_PIN,BOAT_NRF_MOSI_PIN),
    e22_(e22Serial_,UART_NUM_1),nrfReady_(false),sx1262Ready_(false),sessionEpoch_(1),
@@ -18,25 +20,35 @@ BoatDualRadioPort::BoatDualRadioPort()
 
  memset(key_,0,sizeof(key_));memset(rootKey_,0,sizeof(rootKey_));
 }
+// Abort the mission controller, revoke manual stick output and publish STOP intent.
 void BoatDualRadioPort::abortMission(){
  controller_.emergencyAbort();stickLease_.reset();missionIntent_={INTENT_STOP,-1,0};
 }
+// Collect the owner-supplied local safety inputs and append radio freshness and
+// failsafe mode; no mission action is valid when the provider is absent.
 bool BoatDualRadioPort::missionInputs(ExecInputs &in,uint32_t now)const{
  in={};if(!missionInput_||!missionInput_(in))return false;
  in.primaryFresh=primaryFresh(now);in.backupFresh=backupFresh(now);in.autonomousRth=failsafeRthActive_;return true;
 }
+// Produce temporary manual override only with confirmed mission state, fresh
+// primary control and locally safe STOP/release interlocks.
 bool BoatDualRadioPort::missionOverrideOutput(int16_t &left,int16_t &right)const{
  ExecInputs in{};const uint32_t now=millis();const bool ready=missionInputs(in,now);
  return stickLease_.output(controller_.status().transaction,now,ready&&controller_.temporaryOverrideConfirmed()&&in.primaryFresh&&!in.stopActive&&in.releaseIdle&&in.releaseInterlocks,left,right);
 }
+// Complete a release transaction only when fresh primary input, stationary
+// feedback and every release interlock still confirm safe conditions.
 bool BoatDualRadioPort::missionReleaseComplete(uint16_t transaction,uint16_t token,bool success){
  ExecInputs in{};const bool ready=missionInputs(in,millis());
  const bool safe=ready&&in.primaryFresh&&!in.stopActive&&in.releaseInterlocks&&in.releaseIdle&&in.stationary;
  return controller_.releaseComplete(transaction,token,success&&safe,safe);
 }
+// Timestamp a hardware status at submission and use the bounded telemetry path.
 bool BoatDualRadioPort::sendHardwareTelemetry(const RadioDecodedPayload &status){
  return sendHardwareTelemetry(status,millis());
 }
+// Route fresh status, optional diagnostics and ordinary telemetry to their
+// separate priority queues without burning sequence numbers on blocked primary TX.
 bool BoatDualRadioPort::sendHardwareTelemetry(const RadioDecodedPayload &status,uint32_t sampledAt){
  const uint32_t now=millis();
  if(status.kind==RADIO_PAYLOAD_STATUS){
@@ -77,6 +89,8 @@ bool BoatDualRadioPort::sendHardwareTelemetry(const RadioDecodedPayload &status,
  RadioFrame f;radio_frameInit(f,RADIO_MSG_TELEMETRY,BOAT_ID,REMOTE_ID,++txSequence_,0,now,sessionEpoch_);
  return radio_encodeTelemetryPayload(status,f.payload)&&radio_frameSeal(f,key_)&&sendFrame(LINK_NRF_PRIMARY,f);
 }
+// Copy one complete sonar profile into the protected transfer snapshot; the
+// sender keeps that version immutable until all fragments are acknowledged.
 bool BoatDualRadioPort::offerSonarEchoProfile(uint8_t profileId,const uint8_t bins[128]){
  // Keep the current profile immutable while its fragments are in flight.
  // The application will offer its latest sample again after this transfer.
@@ -86,6 +100,8 @@ bool BoatDualRadioPort::offerSonarEchoProfile(uint8_t profileId,const uint8_t bi
  memcpy(sonarProfileBins_,bins,sizeof(sonarProfileBins_));
  portEXIT_CRITICAL(&sonarProfileMux_);return true;
 }
+// Send correlated mission feedback over the freshest eligible link, retaining
+// one backup response until it is admitted rather than overwriting it.
 bool BoatDualRadioPort::sendMissionFeedback(const MissionControlFeedback &status,uint32_t now){
  // Never spend LoRa airtime on 250-ms status updates while nRF is healthy.
  // On authenticated backup-only operation, return mission feedback via E22.
@@ -116,6 +132,8 @@ bool BoatDualRadioPort::sendMissionFeedback(const MissionControlFeedback &status
  if(sent&&link==LINK_LORA_BACKUP&&status.result!=MC_STATUS)pendingBackupMissionFeedbackValid_=false;
  return sent;
 }
+// Start the locally authorized low-battery Home diversion after validating the
+// stored Home point, low-battery input and navigation/release safety evidence.
 bool BoatDualRadioPort::requestLowBatteryReturnHome(){
  const auto phase=controller_.status().phase;
  if(failsafeRthActive_||detachedReturn_||phase==MC_RETURNING||!controller_.canDivertHome())return false;
@@ -128,6 +146,8 @@ bool BoatDualRadioPort::requestLowBatteryReturnHome(){
  missionIntent_={INTENT_STOP,-1,0};
  return true;
 }
+// Request Home for an already active mission only when its saved Home record
+// still matches and local STOP/release/navigation conditions permit diversion.
 bool BoatDualRadioPort::requestReturnHome(){
  // Explicit Home still requires a locally stored Home record matching the
  // prepared plan. No new mission may be created by a backup radio command.
@@ -146,6 +166,8 @@ bool BoatDualRadioPort::requestReturnHome(){
  missionIntent_={INTENT_STOP,-1,0}; // one safe tick before Home navigation
  return true;
 }
+// Clear authentication, sequence, command and telemetry state for a new session;
+// preserve only the specifically authorized autonomous safety state.
 void BoatDualRadioPort::resetSession(bool preserveMission){
  ++generation_;releaseIdSeen_=false;
  const auto phase=controller_.status().phase;
@@ -182,6 +204,7 @@ void BoatDualRadioPort::resetSession(bool preserveMission){
  utcSource_={};utcEverSent_=false;lastUtcTxMs_=0;
  radioWatchdog_.reset();
 }
+// Initialize only the legacy-owned radios whose exact commissioning gates pass.
 bool BoatDualRadioPort::begin() {
  // One initialization attempt per object; no implicit restart after partial failure.
  if(legacyBeginAttempted_||!runtimeOwner_.claimLegacy())return false;
@@ -204,6 +227,8 @@ bool BoatDualRadioPort::begin() {
  // session identifier used by both endpoints; do not invent a boat-local epoch.
  return nrfReady_||sx1262Ready_;
 }
+// Poll the selected radio owner, consume bounded input, advance the safety and
+// mission state, then schedule prioritized periodic transmissions.
 void BoatDualRadioPort::update() {
  const uint32_t now=millis();
  prepareApplicationCycle(now);
@@ -217,6 +242,7 @@ void BoatDualRadioPort::update() {
  advanceApplicationCycle(millis());
  serviceLegacyPeriodicTx(now);
 }
+// Advance time-sensitive safety state before command/application work for this cycle.
 void BoatDualRadioPort::prepareApplicationCycle(uint32_t now){
  // Core 1 application preparation; no physical driver calls.
 
@@ -235,6 +261,8 @@ void BoatDualRadioPort::prepareApplicationCycle(uint32_t now){
  }
  if(!missionGate_||!missionGate_()||(!primaryFresh(now)&&!backupFresh(now)))mission_.reset();
 }
+// Drain a bounded number of frames from legacy PHYs and dispatch only authenticated,
+// correctly linked input before servicing queued critical feedback.
 void BoatDualRadioPort::serviceLegacyRxAndFeedback(){
  if(!legacyBeginAttempted_||!runtimeOwner_.legacy())return;
 #if BOAT_R30H124W3_NEUTRAL_RECEIPT
@@ -360,6 +388,8 @@ void BoatDualRadioPort::serviceLegacyRxAndFeedback(){
  }
 #endif
 }
+// Advance link-loss supervision and mission logic using local safety time, clearing
+// stale manual/queued commands and keeping outputs stopped on fault transitions.
 void BoatDualRadioPort::advanceApplicationCycle(uint32_t safetyNow){
  const auto watchdogEvent=radioWatchdog_.update(primaryFresh(safetyNow),backupFresh(safetyNow));
  if(watchdogEvent==BOAT_RADIO_WATCHDOG_LOST){
@@ -403,6 +433,8 @@ void BoatDualRadioPort::advanceApplicationCycle(uint32_t safetyNow){
  }
  maybeStartFailsafeReturnHome(safetyNow);
 }
+// Schedule heartbeat first, followed by optional diagnostics, sonar fragments and
+// UTC only in validated idle windows; never use E22 for bulk or optional traffic.
 void BoatDualRadioPort::serviceLegacyPeriodicTx(uint32_t now){
  if(!legacyBeginAttempted_||!runtimeOwner_.legacy())return;
  if(sessionReady()) {
@@ -501,6 +533,8 @@ void BoatDualRadioPort::serviceLegacyPeriodicTx(uint32_t now){
    }
  }
 }
+// Start detached Home return only after the configured dual-link loss interval
+// and fresh local Home/navigation/release evidence; hold outputs STOP this cycle.
 bool BoatDualRadioPort::maybeStartFailsafeReturnHome(uint32_t now){
  if(failsafeRthActive_||primaryFresh(now)||backupFresh(now)||!controller_.canDivertHome())return false;
  BoatHomePoint home{};
@@ -523,10 +557,13 @@ bool BoatDualRadioPort::maybeStartFailsafeReturnHome(uint32_t now){
  return true;
 }
 
+// Capture the frame at the synchronous receive boundary for freshness checks.
 void BoatDualRadioPort::receive(ManagedLink link,const RadioFrame &f) {
  receiveCaptured(link,f,millis());
 }
 #if BOAT_R30H121_ENDPOINT_COMPILE
+// Start the experimental physical owner only when its compile-time and caller
+// commissioning gates pass and no legacy owner was already started.
 bool BoatDualRadioPort::beginAsyncRuntime(bool commissioned){
  // The compile-only profile cannot start hardware, even with caller consent.
  if(!BOAT_R30H121_PHYSICAL_OWNER||!commissioned||legacyBeginAttempted_||
@@ -541,6 +578,8 @@ bool BoatDualRadioPort::beginAsyncRuntime(bool commissioned){
  }
  return true;
 }
+// Revoke experimental worker ownership and session state without claiming RF
+// quiescence; retain storage until the worker has actually exited.
 void BoatDualRadioPort::stopAsyncRuntime(){
  if(!runtimeOwner_.worker())return;
  asyncTask_.stop();
@@ -549,6 +588,8 @@ void BoatDualRadioPort::stopAsyncRuntime(){
  resetSession(linkLossHold_||detachedReturn_);
  // Object and queues remain allocated. Task exit does not prove RF silence.
 }
+// Supervise the dormant async owner, update link health, drain authenticated RX
+// and advance application work only while the worker lifecycle is running.
 void BoatDualRadioPort::serviceAsyncRuntime(uint32_t now){
  using flytec_r30h120::Phase;
  const auto phase=asyncTask_.phase();
@@ -579,6 +620,7 @@ void BoatDualRadioPort::serviceAsyncRuntime(uint32_t now){
  serviceAsyncOwner(LINK_NRF_PRIMARY,millis(),p);
  serviceAsyncOwner(LINK_LORA_BACKUP,millis(),b);
 }
+// Queue one immutable handshake reply on its link-specific lane for worker admission.
 bool BoatDualRadioPort::queueAsyncHandshake(ManagedLink link,const RadioFrame &frame,uint32_t now){
  if(!BOAT_R30H121_PHYSICAL_OWNER||!runtimeOwner_.worker()||legacyBeginAttempted_||!authenticated_)return false;
  if(link!=LINK_NRF_PRIMARY&&link!=LINK_LORA_BACKUP)return false;
@@ -589,6 +631,7 @@ bool BoatDualRadioPort::queueAsyncHandshake(ManagedLink link,const RadioFrame &f
  if(!owner.beginHandshake())return false;
  return owner.submitHandshake(frame,now,shape,[&](const RadioFrame &f){return radio_frameVerify(f,rootKey_);});
 }
+// Queue an authenticated application frame with its age limit on the selected PHY.
 bool BoatDualRadioPort::queueAsyncApplication(ManagedLink link,const RadioFrame &frame,uint32_t now,uint32_t age){
  if(!BOAT_R30H121_PHYSICAL_OWNER||!runtimeOwner_.worker()||legacyBeginAttempted_||!authenticated_||!sessionReady()||!age)return false;
  if(link!=LINK_NRF_PRIMARY&&link!=LINK_LORA_BACKUP)return false;
@@ -636,6 +679,8 @@ bool BoatDualRadioPort::queueAsyncApplication(ManagedLink link,const RadioFrame 
  auto &tx=backup?asyncBackupTx_:asyncPrimaryTx_;
  return tx.submit(owner,outgoing,now,priority,age,[&](const RadioFrame &f){return radio_frameVerify(f,key_);},true);
 }
+// Correlate worker TX completion to the original session/ticket and route only
+// eligible terminal outcomes to the appropriate command/telemetry owner.
 void BoatDualRadioPort::completeAsyncApplication(ManagedLink link,const flytec_r30h118::Ticket &ticket,flytec_r30h121::TxState state,uint32_t now){
  if(!BOAT_R30H121_PHYSICAL_OWNER||legacyBeginAttempted_)return;
  if(link!=LINK_NRF_PRIMARY&&link!=LINK_LORA_BACKUP)return;
@@ -675,6 +720,7 @@ void BoatDualRadioPort::completeAsyncApplication(ManagedLink link,const flytec_r
    }
   });
 }
+// Reset every async queue, owner and sequence guard for one newly authenticated epoch.
 bool BoatDualRadioPort::resetAsyncSession(uint8_t epoch){
  asyncPrimaryTx_.reset();asyncBackupTx_.reset();asyncTelemetry_.reset();
  asyncBackupStatusCadence_.reset();
@@ -682,6 +728,8 @@ bool BoatDualRadioPort::resetAsyncSession(uint8_t epoch){
  const bool b=asyncBackupCycle_.resetSession(epoch);
  return p&&b;
 }
+// Run the per-PHY async owner cycle in STOP/ACK/status/mission priority order and
+// revalidate tickets and link trust before any physical admission.
 void BoatDualRadioPort::serviceAsyncOwner(ManagedLink link,uint32_t now,bool linkTrusted){
  if(!BOAT_R30H121_PHYSICAL_OWNER||!runtimeOwner_.worker()||legacyBeginAttempted_||!authenticated_)return;
  if(link!=LINK_NRF_PRIMARY&&link!=LINK_LORA_BACKUP)return;
@@ -817,6 +865,8 @@ void BoatDualRadioPort::serviceAsyncOwner(ManagedLink link,uint32_t now,bool lin
   asyncBackupCycle_.step(now,12000U,12000U,sessionReady(),linkTrusted,buildAck,buildStatus,verify,result,hsResult,ordinary);
  }else asyncPrimaryCycle_.step(now,2500U,2500U,sessionReady(),linkTrusted,buildAck,buildStatus,verify,result,hsResult,ordinary);
 }
+// Drain at most the configured frame budget from one async PHY and dispatch each
+// captured timestamp through the shared authenticated receive path.
 unsigned BoatDualRadioPort::drainAsyncRx(ManagedLink link,uint32_t now){
  // Deliberately unreachable until the legacy transmit boundary is migrated.
  // Do not dispatch into legacy PHY calls while a physical worker owns them.
@@ -829,6 +879,8 @@ unsigned BoatDualRadioPort::drainAsyncRx(ManagedLink link,uint32_t now){
   [&](const RadioFrame &f,uint32_t capturedAt){receiveCaptured(link,f,capturedAt);});
 }
 #endif
+// Authenticate and validate one frame, update freshness only after accepted
+// session/sequence checks, then apply command, mission or STOP policy by link.
 void BoatDualRadioPort::receiveCaptured(ManagedLink link,const RadioFrame &f,uint32_t capturedAt) {
  const uint32_t now=millis();
  if(!authenticated_||!radioLinkFlagMatches(f.flags,link==LINK_LORA_BACKUP)||f.sourceId!=REMOTE_ID||f.destinationId!=BOAT_ID)return;
@@ -1065,9 +1117,12 @@ void BoatDualRadioPort::receiveCaptured(ManagedLink link,const RadioFrame &f,uin
  // ACCEPTED means only queued for application review. It is not EXECUTED.
  if(cmd.type!=CMD_MANUAL_MOTORS) sendCommandAck(link,cmd,RADIO_ACK_ACCEPTED,0,0,now);
 }
+// Query the bounded command queue for this session-scoped command identity.
 bool BoatDualRadioPort::commandPending(uint8_t epoch,uint16_t commandId) const {
  return commandQueue_.contains(epoch,commandId);
 }
+// Queue dedicated STOP acknowledgements separately; ordinary primary ACKs must
+// pass slot priority before sequence allocation and sealing.
 bool BoatDualRadioPort::sendCommandAck(ManagedLink link,const BoatCommand &cmd,uint8_t result,uint8_t stopState,uint8_t interlockFlags,uint32_t now) {
  if(!sessionReady())return false;
  // A primary STOP ACK must never be discarded just because an earlier
@@ -1086,9 +1141,12 @@ bool BoatDualRadioPort::sendCommandAck(ManagedLink link,const BoatCommand &cmd,u
  if(!radio_frameSeal(f,key_))return false;
  return sendFrame(link,f);
 }
+// Add an admitted decoded command with source link, duplicate marker and current epoch.
 bool BoatDualRadioPort::enqueue(const BoatCommand &cmd,ManagedLink link,bool duplicate) {
  return commandQueue_.push(cmd,(uint8_t)link,duplicate,sessionEpoch_);
 }
+// Pop only current-session commands within their type-specific age budget; discard
+// stale queue entries before they can reach the application layer.
 bool BoatDualRadioPort::takeCommand(BoatCommand &cmd,bool &duplicate,ManagedLink &link) {
  uint8_t linkId=0,epoch=0;
  while(commandQueue_.pop(cmd,duplicate,linkId,epoch)){
@@ -1098,14 +1156,19 @@ bool BoatDualRadioPort::takeCommand(BoatCommand &cmd,bool &duplicate,ManagedLink
  }
  return false;
 }
+// Complete only the generation that admitted the action, record successful
+// execution for deduplication, and return a correlated result on its origin link.
 bool BoatDualRadioPort::completeApplicationAction(const BoatCommand &cmd,uint32_t generation,bool success,uint8_t stopState,uint8_t interlocks,ManagedLink replyLink){
  if(generation!=generation_||!sessionReady())return false;
  if(success)dedupe_.markExecuted(REMOTE_ID,sessionEpoch_,(uint16_t)cmd.commandId);
  return sendCommandAck(replyLink,cmd,success?RADIO_ACK_EXECUTED:RADIO_ACK_REJECTED_SAFETY,stopState,interlocks,millis());
 }
+// Record an application-level execution token so duplicate radio commands cannot replay it.
 void BoatDualRadioPort::markActionExecuted(uint8_t sender,uint8_t epoch,uint16_t commandId) {
  dedupe_.markExecuted(sender,epoch,commandId);
 }
+// Admit a sealed frame through the exclusive legacy or commissioned worker owner;
+// enforce primary STOP/status/handshake priority and backup link marking.
 bool BoatDualRadioPort::sendFrame(ManagedLink link,const RadioFrame &f) {
 #if BOAT_R30H121_ENDPOINT_COMPILE
  if(runtimeOwner_.worker()){
@@ -1128,6 +1191,8 @@ bool BoatDualRadioPort::sendFrame(ManagedLink link,const RadioFrame &f) {
  if(link==LINK_LORA_BACKUP && sx1262Ready_&&!backupStopAck_.pending()&&!backupHandshakeReply_.pending()){RadioFrame backup=f;backup.flags=RADIO_FLAG_BACKUP_LINK;if(!radio_frameSeal(backup,key_))return false;return admitBackupLegacy(backup,millis());}
  return false;
 }
+// Report whether the primary ordinary lane can accept a frame without displacing
+// STOP ACK, status, handshake or active driver work.
 bool BoatDualRadioPort::primaryOrdinaryTxReady() const {
 #if BOAT_R30H121_ENDPOINT_COMPILE
  if(runtimeOwner_.worker())return BOAT_R30H121_PHYSICAL_OWNER&&sessionReady()&&nrfReady_&&
@@ -1139,6 +1204,8 @@ bool BoatDualRadioPort::primaryOrdinaryTxReady() const {
      stopAck_.pending(),statusOutbox_.pending()||primaryHandshakeReply_.pending()
  });
 }
+// Send an authenticated link heartbeat only when the session and selected
+// transport can admit it; blocked primary work does not consume a sequence.
 bool BoatDualRadioPort::sendHeartbeat(ManagedLink link,uint32_t now) {
  if(!sessionReady())return false;
  // R30H-21: a blocked 100-ms heartbeat may be retried every main loop.
@@ -1150,8 +1217,12 @@ bool BoatDualRadioPort::sendHeartbeat(ManagedLink link,uint32_t now) {
  if(!radio_frameSeal(f,key_))return false;
  return sendFrame(link,f);
 }
+// Require an authenticated primary heartbeat inside the 250-ms local freshness window.
 bool BoatDualRadioPort::primaryFresh(uint32_t now)const{return sessionStarted_ && nrfReady_ && lastNrfRxValid_ && (uint32_t)(now-lastNrfRxMs_)<=250;}
+// Require authenticated backup traffic inside its wider LoRa freshness window.
 bool BoatDualRadioPort::backupFresh(uint32_t now)const{return sessionStarted_ && sx1262Ready_ && lastBackupRxValid_ && (uint32_t)(now-lastBackupRxMs_)<=6000;}
+// Convert local mission/input validity and both link freshness values into the
+// explicit failsafe decision; radio time never replaces local safety evidence.
 BoatFailsafeDecision BoatDualRadioPort::evaluateFailsafe(uint32_t now,bool mission,bool gnss,bool heading,bool battery,bool geofence)const {
  BoatLinkSafetyInputs in={primaryFresh(now),backupFresh(now),mission,gnss,heading,battery,geofence};
  return boatEvaluateLinkFailsafe(in);
@@ -1159,16 +1230,25 @@ BoatFailsafeDecision BoatDualRadioPort::evaluateFailsafe(uint32_t now,bool missi
 
 
 // Keep synchronous admission semantics until asynchronous consumers are migrated.
+// Admit one already validated legacy frame to the primary nRF driver.
 bool BoatDualRadioPort::admitPrimaryLegacy(const RadioFrame &frame){return nrf_.sendFrame(frame);}
+// Admit one already validated backup frame and let the E22 adapter enforce airtime.
 bool BoatDualRadioPort::admitBackupLegacy(const RadioFrame &frame,uint32_t now){return e22_.sendFrame(frame,now);}
 
 // Legacy owner-only RX and health boundary.
+// Expose driver readiness to the legacy owner without transferring PHY ownership.
 bool BoatDualRadioPort::primaryDriverReady() const{return nrf_.ready();}
+// Report whether the legacy primary TX slot is already occupied.
 bool BoatDualRadioPort::primaryDriverPending() const{return nrf_.txPending();}
+// Return the driver's local completion result; it is not peer/application ACK evidence.
 bool BoatDualRadioPort::primaryDriverSuccess() const{return nrf_.lastTxSuccess();}
+// Report backup driver readiness for owner-side arbitration.
 bool BoatDualRadioPort::backupDriverReady() const{return e22_.ready();}
+// Report a sticky E22 transport fault for fail-closed supervision.
 bool BoatDualRadioPort::backupDriverFault() const{return e22_.transportFault();}
+// Read one frame from the legacy primary adapter while its owner is active.
 bool BoatDualRadioPort::receivePrimaryLegacy(RadioFrame &f){return nrf_.receiveFrame(f);}
+// Read one frame from the legacy backup adapter while its owner is active.
 bool BoatDualRadioPort::receiveBackupLegacy(RadioFrame &f){return e22_.receiveFrame(f);}
 
 // Compile the offline binding against the actual ESP32 host; never invoke it here.
