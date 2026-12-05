@@ -27,6 +27,8 @@ TaskHandle_t workerTaskHandle = nullptr;
 
 bool copyHeader(String value, char *destination, size_t capacity)
 {
+    // Copy an HTTP header into its fixed protocol field, rejecting truncation
+    // so callers never cache or reuse a partial validator as if it were valid.
     if (!destination || capacity == 0U)
         return false;
     const size_t length = value.length();
@@ -40,6 +42,8 @@ bool copyHeader(String value, char *destination, size_t capacity)
 
 bool isSafeValidator(const char *text, size_t capacity)
 {
+    // Allow absent validators but reject unterminated or control-character
+    // input before it is passed to HTTPClient as a conditional request header.
     if (!text)
         return true;
     size_t length = 0U;
@@ -54,6 +58,8 @@ bool isSafeValidator(const char *text, size_t capacity)
 
 void publish(OnlineTileClientResult &result)
 {
+    // Atomically hand the completed result and its PSRAM buffer to the UI-side
+    // consumer; clear the worker copy to make ownership transfer explicit.
     portENTER_CRITICAL(&stateMux);
     completedResult = result;
     result.pngData = nullptr; // Ownership moved to completedResult.
@@ -64,6 +70,8 @@ void publish(OnlineTileClientResult &result)
 
 OnlineTileClientResult performRequest(const OnlineTileClientRequest &request)
 {
+    // Perform one bounded HTTPS tile transaction, validating response metadata
+    // and the PNG envelope before exposing its allocated body to the renderer.
     OnlineTileClientResult result = {};
     result.request = request;
     const uint32_t startedAt = millis();
@@ -225,6 +233,8 @@ OnlineTileClientResult performRequest(const OnlineTileClientRequest &request)
 
 void workerTask(void *)
 {
+    // Serialize the one-slot request queue on a low-priority task so TLS and
+    // streamed response reads never block LVGL, SD access, or radio handling.
     for (;;) {
         OnlineTileClientRequest request = {};
         bool haveRequest = false;
@@ -250,6 +260,7 @@ void workerTask(void *)
 
 bool onlineTileClient_begin()
 {
+    // Start the online-map worker once; an already-created worker is reusable.
     if (workerTaskHandle)
         return true;
     const BaseType_t created = xTaskCreate(
@@ -267,6 +278,8 @@ bool onlineTileClient_begin()
 
 OnlineTileClientState onlineTileClient_state()
 {
+    // Return a consistent snapshot of the worker state without exposing its
+    // shared queue/result storage to the UI task.
     portENTER_CRITICAL(&stateMux);
     const OnlineTileClientState state = clientState;
     portEXIT_CRITICAL(&stateMux);
@@ -275,6 +288,8 @@ OnlineTileClientState onlineTileClient_state()
 
 bool onlineTileClient_submit(const OnlineTileClientRequest &request)
 {
+    // Accept exactly one validated XYZ request only while the previous result
+    // has been released, keeping network work and PSRAM use strictly bounded.
     if (!workerTaskHandle || !online_tile_request::valid(request.key) ||
         !isSafeValidator(request.etag, sizeof(request.etag)) ||
         !isSafeValidator(request.lastModified, sizeof(request.lastModified)))
@@ -292,6 +307,8 @@ bool onlineTileClient_submit(const OnlineTileClientRequest &request)
 
 bool onlineTileClient_takeResult(OnlineTileClientResult &result)
 {
+    // Move one finished response into caller ownership and hold the request
+    // slot until releaseResult() completes its buffer cleanup.
     portENTER_CRITICAL(&stateMux);
     const bool ready = !result.ownsClientSlot &&
         (clientState == ONLINE_TILE_COMPLETE || clientState == ONLINE_TILE_FAILED);
@@ -307,6 +324,7 @@ bool onlineTileClient_takeResult(OnlineTileClientResult &result)
 
 void onlineTileClient_releaseResult(OnlineTileClientResult &result)
 {
+    // Free caller-owned response memory and reopen the single-request slot.
     const bool ownedClientSlot = result.ownsClientSlot;
     if (result.pngData)
         heap_caps_free(result.pngData);

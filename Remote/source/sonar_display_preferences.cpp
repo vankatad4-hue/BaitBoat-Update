@@ -7,14 +7,20 @@ SonarDisplayPreferences currentPreferences{};
 bool preferencesLoaded = false;
 
 uint8_t boundedIndex(uint8_t value, uint8_t maximum) {
+    // Clamp persisted menu indices so corrupted or newer values cannot select
+    // a palette or scroll mode outside the UI's supported option range.
     return value <= maximum ? value : maximum;
 }
 
 uint16_t boundedMeters(uint16_t value, uint16_t minimum, uint16_t maximum) {
+    // Keep saved sonar alarm thresholds inside the ranges represented by the
+    // settings controls before those values reach alarm comparisons.
     return value < minimum ? minimum : value > maximum ? maximum : value;
 }
 
 void loadPreferences() {
+    // Load the display-only sonar settings once; missing NVS keys retain the
+    // struct defaults and unavailable storage leaves those defaults in place.
     if (preferencesLoaded) return;
     Preferences storage;
     if (storage.begin("flytec", true)) {
@@ -32,11 +38,15 @@ void loadPreferences() {
 } // namespace
 
 SonarDisplayPreferences sonarDisplayPreferences_get() {
+    // Return a value snapshot so callers cannot mutate the shared preference
+    // cache without going through the range-clamping setter.
     loadPreferences();
     return currentPreferences;
 }
 
 void sonarDisplayPreferences_set(const SonarDisplayPreferences &preferences) {
+    // Update the RAM cache from the Settings screen after its own NVS write,
+    // clamping menu indices and alarm depths to supported display ranges.
     loadPreferences();
     currentPreferences = preferences;
     currentPreferences.scrollSpeed = boundedIndex(currentPreferences.scrollSpeed, 2U);

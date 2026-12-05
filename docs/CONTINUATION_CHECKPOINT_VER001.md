@@ -1398,3 +1398,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Boat sonar power commands now require an exact UART frame write before starting the reply timeout. A blocked or short local write is reported as failed immediately; partial frames are never retried.
 - Anchored the Boat application timeout to actual sonar-power request admission rather than the command's receive timestamp, preventing a delayed queued command from expiring immediately after it is sent. Radio session rollover now re-offers the latest still-fresh sonar profile so a newly connected Remote is not left waiting for a changed profile ID.
 - This Boat audit slice was committed as `2685650600d706e15420f2236b381799fd5c8a28`; `git ls-remote` confirmed that exact SHA on `origin/platformio-unified-r30h20`.
+
+### Remote map-client and sonar-display API audit — 2026-12-05
+
+- Added function-level contracts to the Remote's single-request online tile worker, tile result ownership API, sonar chirp alert, and cached display-preference helpers. These comments document queue/PSRAM ownership, HTTP validation, and that the piezo alert is a synthesized echo-candidate chirp, not a stored audio asset or fish classifier.
+- Static review found no additional behavior defect in this slice. No runtime behavior changed; no build, test, flash or hardware check was run. Existing source counts and automated reachability data were not refreshed in this slice.
+- The Remote source-comment changes still need to be committed and synced. A preceding checkpoint-only local commit `74f681a2` is ahead of the last remote-confirmed source commit; the prior Git Credential Manager process launch failed under the sandbox, so the exact current remote head must be checked during sync.

@@ -57,8 +57,10 @@ struct OnlineTileClientResult {
     char responseLastModified[64] = {};
 };
 
-// Start the low-priority HTTPS worker. Repeated calls are harmless.
+// Start the low-priority HTTPS worker. Repeated calls are harmless; false means
+// FreeRTOS could not create it, so online tiles remain unavailable.
 bool onlineTileClient_begin();
+// Snapshot the current worker lifecycle state for the renderer's scheduler.
 OnlineTileClientState onlineTileClient_state();
 
 // Enqueue one XYZ request. The client holds one request/result at a time and
@@ -71,6 +73,8 @@ bool onlineTileClient_submit(const OnlineTileClientRequest &request);
 // Transfer one result to the caller. The client remains unavailable until
 // releaseResult(), which keeps the single tile buffer memory bound enforceable.
 bool onlineTileClient_takeResult(OnlineTileClientResult &result);
+// Release the result buffer and slot acquired by takeResult(); call once for
+// every successful take before submitting the next tile.
 void onlineTileClient_releaseResult(OnlineTileClientResult &result);
 
 // Maximum compressed image body buffered in PSRAM for a single tile request.

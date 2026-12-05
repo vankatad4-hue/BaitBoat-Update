@@ -532,3 +532,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 - Boat sonar power commands now fail closed on blocked or short UART writes and only start their reply timeout after the full command frame is accepted.
 - Start the Boat's 2-second application timeout at actual sonar request admission, not earlier command receipt. On authenticated session rollover, allow the latest still-fresh echo profile to be offered again to the newly connected Remote.
 - Commit `2685650600d706e15420f2236b381799fd5c8a28` was confirmed as the GitHub branch head for `platformio-unified-r30h20`.
+
+### Remote map-client and sonar-display API audit — 2026-12-05
+
+- Added function-level contracts to the Remote HTTPS tile client lifecycle and ownership APIs, sonar chirp-alert functions, and display-preference cache. The comments clarify the one-request/one-result PSRAM bound, validated response path, and that sonar audio is synthesized locally as an echo-candidate chirp.
+- No code behavior changed and no build, test, flash or hardware check was run. Broader Remote code review and the project-wide comment/dead-code audit remain open.
