@@ -1484,3 +1484,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Added function comments to `Common/source/radio_protocol.cpp` for CRC, HMAC tag handling, frame initialization/seal/verify and wrap-safe tick freshness.
 - Documented `Common/source/mission_protocol.cpp` field serialization, coordinate/plan validation, canonical digest, mission message encoding, assembler timeout/duplicate/cancellation rules and prepared-plan retrieval.
 - Comment-only; CRLF-aware whitespace validation passes. No build or test was run. Continue with Common inline wire helpers and mirror/staging consistency.
+
+### Common mission wire helper contracts — 2026-12-05
+
+- Documented every helper in the shared mission-control, mission-stick/lease, mission-preparation ACK and experimental neutral-receipt headers. Comments clarify reserved-byte validation, transaction correlation, primary-authenticated stick leasing and that preparation ACK is not execution evidence.
+- `git -c core.whitespace=cr-at-eol diff --check` passes. These headers are consumed from canonical `Common/source`; no endpoint mirror was changed. No build/test was run.

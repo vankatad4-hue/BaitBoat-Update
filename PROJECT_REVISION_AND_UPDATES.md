@@ -609,3 +609,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added function-level comments to the authenticated radio-frame and mission-upload codec implementations, including freshness, digest, timeout and duplicate handling contracts.
 - Comment-only; static whitespace validation passed. Shared inline wire-helper and endpoint-mirror checks remain in progress. No build/test was run.
+
+### Common mission wire contracts — 2026-12-05
+
+- Added function-level comments to mission control, stick lease, preparation ACK and neutral-receipt wire helpers in their canonical shared headers.
+- Clarified validation and safety boundaries without changing protocol logic. CRLF-aware whitespace check passed; no build/test was run.
