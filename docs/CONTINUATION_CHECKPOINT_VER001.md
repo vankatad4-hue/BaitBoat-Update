@@ -1583,3 +1583,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Documented map estimate refresh, center and zoom controls, bounded staged copy setup, manifest validation/import start, close/root APIs and incremental verified map-pack activation.
 - Targeted signature scan found no uncommented definitions in `Remote/source/map_manager_ui.cpp`; `git diff --check` passes. Comment-only; no build, test, flash or hardware check was run.
+
+### Remote mission, manifest and expander contracts — 2026-12-05
+
+- Documented manifest parsing bounds/schema, authenticated mission-phase transitions and timeout-to-STOP behavior, MCP23017 CE safe-low/readback checks, and owner-gated I2C register access.
+- Targeted signature scan found no uncommented definitions in the four corresponding implementation files; `git diff --check` passes. Comment-only; no build, test, flash or physical acceptance was run.

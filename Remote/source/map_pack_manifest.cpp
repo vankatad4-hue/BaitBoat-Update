@@ -2,6 +2,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <cerrno>
+// Parse a decimal-only unsigned integer and reject empty, overflowing or over-limit values.
 bool mapPack_parseUnsigned(const char *text,unsigned long max,unsigned long &value){
  if(!text||!*text)return false;
  for(const char *p=text;*p;++p)if(*p<'0'||*p>'9')return false;
@@ -9,6 +10,7 @@ bool mapPack_parseUnsigned(const char *text,unsigned long max,unsigned long &val
  if(errno==ERANGE||*end||n>max)return false;
  value=n;return true;
 }
+// Extract one unique non-empty key=value line into a bounded NUL-terminated buffer.
 static bool getValue(const char *s,const char *key,char *out,size_t cap){
  size_t k=strlen(key);bool found=false;
  while(*s){
@@ -23,6 +25,7 @@ static bool getValue(const char *s,const char *key,char *out,size_t cap){
  }
  return found;
 }
+// Validate the FLYTEC_MAP1 manifest schema and publish parsed style, tile count and attribution.
 bool mapPack_parseManifest(const char *bytes,size_t length,MapPackManifest &out){
  out={};if(!bytes||length<12||length>=MAP_MANIFEST_LIMIT||memchr(bytes,0,length))return false;
  char data[MAP_MANIFEST_LIMIT];memcpy(data,bytes,length);data[length]=0;

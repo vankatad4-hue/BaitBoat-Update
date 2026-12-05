@@ -2,6 +2,7 @@
 namespace {
 constexpr uint8_t IOCON=0x0a,IODIRA=0x00,GPPUA=0x0c,GPIOA=0x12,OLATA=0x14,CE=0x01;
 }
+// Configure the assigned 0x21 expander CE pin low before output-enable and verify readback.
 bool Mcp23017CePort::beginLow(){
     ready_=false;
     // The other I2C expander, 0x20, owns critical physical STOP/release keys.
@@ -21,6 +22,7 @@ bool Mcp23017CePort::beginLow(){
     }
     ready_=true;return true;
 }
+// Drive and read back CE through the expander; disable the port if any I2C operation fails.
 bool Mcp23017CePort::write(bool high){
     if(!ready_)return false;
     uint8_t latch=0,actual=0;
@@ -33,6 +35,7 @@ bool Mcp23017CePort::write(bool high){
     }
     return true;
 }
+// Revoke readiness and make a best-effort low-latch write without claiming independent RF safety.
 void Mcp23017CePort::disable(){
     ready_=false;
     // All other GPA0-7 pins on the existing 0x21 board are inputs by policy.
