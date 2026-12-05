@@ -4,8 +4,11 @@
 static File inFile,outFile;
 static String currentDestination;
 static uint32_t expectedCopyBytes=0,currentCopyBytes=0;
+// Report whether a source file remains open in the current copy operation.
 bool mapCopy_active(){return !!inFile;}
+// Close both files and abandon the current partial copy.
 void mapCopy_cancel(){if(inFile)inFile.close();if(outFile)outFile.close();}
+// Validate source/destination sizes and prepare a bounded SD file-copy operation.
 bool mapCopy_start(const char *src,const char *dst,size_t maxSize,size_t exactSize)
 {
     mapCopy_cancel();
@@ -38,6 +41,7 @@ bool mapCopy_start(const char *src,const char *dst,size_t maxSize,size_t exactSi
     return true;
 }
 // -1 means failed/short read/write, 0 means copy is ongoing, 1 means exact-size file complete.
+// Copy at most one 4 KiB chunk and verify final destination size on completion.
 int mapCopy_step(uint32_t &copied,uint32_t totalBytes)
 {
     if (!inFile || !outFile) {mapCopy_cancel();return -1;}

@@ -3,8 +3,11 @@
 #include <SD.h>
 #include <cmath>
 #include <cstring>
+// Compute CRC-32/IEEE over serialized mission-record bytes.
 uint32_t missionStorage_crc32(const uint8_t *data,size_t len){uint32_t crc=0xFFFFFFFFUL;for(size_t i=0;i<len;i++){crc^=data[i];for(uint8_t b=0;b<8;b++)crc=(crc&1)?(crc>>1)^0xEDB88320UL:crc>>1;}return ~crc;}
+// Accept only finite coordinates within WGS84 latitude/longitude bounds.
 bool missionStorage_validCoordinate(float lat,float lon){return std::isfinite(lat)&&std::isfinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180;}
+// Read one exact-size SD record, validate serialized booleans, magic and CRC.
 bool missionStorage_readRecord(const char *path, StoredMission &record){
  File in=SD.open(path,FILE_READ);if(!in)return false;
  uint8_t raw[sizeof(StoredMission)]={};
@@ -15,6 +18,7 @@ bool missionStorage_readRecord(const char *path, StoredMission &record){
  memcpy(&record,raw,sizeof(record));
  return ok&&record.magic==STORE_MAGIC&&record.crc==missionStorage_crc32(reinterpret_cast<const uint8_t*>(&record),offsetof(StoredMission,crc));
 }
+// Write a staged record, verify it, preserve a valid backup, then rename into place.
 bool missionStorage_write(const StoredMission &record){
  if(!lakeStorage_ready())return false;
  String tmp=lakeStorage_path("/waypoints.tmp"), dst=lakeStorage_path("/waypoints.bin"), bak=lakeStorage_path("/waypoints.bak");
@@ -31,12 +35,14 @@ bool missionStorage_write(const StoredMission &record){
  }
  return SD.rename(tmp.c_str(),dst.c_str());
 }
+// Load the active lake's primary mission record or its verified backup.
 bool missionStorage_read(StoredMission &record){
  if(!lakeStorage_ready())return false;
  return missionStorage_readRecord(lakeStorage_path("/waypoints.bin").c_str(),record)||
         missionStorage_readRecord(lakeStorage_path("/waypoints.bak").c_str(),record);
 }
 
+// Clear invalid waypoint/Home data and recompute the record checksum in place.
 void missionStorage_sanitize(StoredMission &record){
  for(uint8_t i=0;i<SLOT_COUNT;++i)
   if(!record.points[i].valid||!missionStorage_validCoordinate(record.points[i].lat,record.points[i].lon))record.points[i]={};

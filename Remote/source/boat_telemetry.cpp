@@ -8,9 +8,13 @@ static sonar_profile_v1::Reassembler sonarProfileReceiver;
 static sonar_simulation_v1::Reassembler sonarSimulationReceiver;
 static constexpr uint32_t STATUS_MAX_AGE=1500,BATTERY_MAX_AGE=5000,COORD_PAIR_MAX_GAP=500,GPS_MAX_AGE=2000,NAV_MAX_AGE=2000,SONAR_MAX_AGE=1500;
 static constexpr uint32_t SAFETY_DIAGNOSTIC_MAX_AGE_MS=6000U; // R30F 2-second nominal TX
+// Compare local receive timestamps with wrap-safe unsigned millisecond age.
 static bool fresh(uint32_t now,uint32_t stamp,uint32_t maxAge){return (uint32_t)(now-stamp)<=maxAge;}
+// Clear telemetry, set conservative unknown defaults and reset sonar assemblers.
 void telemetryInit(){telemetry={};telemetry.batteryPercent=-1;telemetry.stopState=2;sonarProfileReceiver.clear();sonarSimulationReceiver.clear();}
+// Replace the entire telemetry snapshot and timestamp its local receipt.
 void telemetryUpdate(const BoatTelemetry &d){telemetry=d;telemetry.receivedAtMs=millis();}
+// Apply one decoded radio payload while retaining link provenance and per-field freshness.
 bool telemetryApplyRadioPayload(const RadioDecodedPayload &p,bool primary,uint32_t now){
  switch(p.kind){
  case RADIO_PAYLOAD_STATUS:
@@ -110,6 +114,8 @@ bool telemetryApplyRadioPayload(const RadioDecodedPayload &p,bool primary,uint32
  default:return false;
  }
 }
+// Project fresh telemetry into BoatState; diagnostics and simulation remain
+// display-only and cannot grant STOP, actuator or mission authority.
 void telemetryApplyToBoatState(BoatState &s,uint32_t now){
  const bool statusFresh=telemetry.statusValid&&fresh(now,telemetry.statusReceivedAtMs,STATUS_MAX_AGE);
  const bool voltageFresh=telemetry.batteryVoltageValid&&fresh(now,telemetry.batteryReceivedAtMs,BATTERY_MAX_AGE);

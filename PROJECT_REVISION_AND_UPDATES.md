@@ -683,3 +683,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added direct API contracts to map source persistence/availability, Web-Mercator projection/pan helpers, and the asynchronous Internet reachability probe. The contracts state map bounds, persistence fallback, reachability gates and that the probe task performs blocking network work away from LVGL/control callbacks.
 - Targeted signature scan found no undocumented definitions in the three modules; CRLF-aware whitespace validation passes. No runtime logic, build, test, flash or hardware check changed.
+
+### Remote safety, telemetry and storage function contracts — 2026-12-05
+
+- Added direct contracts to the Remote two-key release guard, telemetry freshness/projection path, SD mission-record CRC/backup routines and bounded map-pack copy lifecycle. The release guard comments preserve the key/OK hold and live safety gates; telemetry comments separate display-only diagnostics/simulation from actuator authority.
+- Targeted signature scan found no uncommented definitions in these modules. `git diff --check` passes. Comment/documentation only; no build, test, flash or hardware check was run.
