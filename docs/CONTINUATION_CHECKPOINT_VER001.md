@@ -1367,3 +1367,16 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Updated the combined Boat + Sonar mechanical trial to use 19 × 2 Sonar pads and refreshed its SVG preview. Nominal rectangle checks pass at 77 × 79 mm: 1.20 mm module-courtyard gap, 1.10 mm AFE reserve gap and 2.60 mm USB-edge margins. KiCad 10.0.8 DRC reports 0 violations and 0 unconnected pads for the placeholder board.
 - These are modeled-geometry checks only. The module outline and socket remain generic; exact footprint fit, hull/cover clearance, electrical schematic/ERC/routed-board DRC and fabrication readiness are not established. No firmware tests/builds or hardware checks were run.
 - Next CAD gate: identify the exact 38-pin board/revision and import its manufacturer CAD before treating the model as dimensionally verified. Boat VER014 and Remote VER028 remain unchanged.
+
+### ESP32-DevKitC V4 reference-dimension fit update — 2026-12-05
+
+- The owner had linked Espressif's ESP32-DevKitC guide and confirmed 4 MB / 38 pins. The official guide lists 4 MB ESP32-DevKitC-32E and -32UE variants; its dimension drawing gives a 48.26 × 27.94 mm outline, 25.40 mm row spacing, and 2.54 mm pitch. Updated the Sonar mechanical reference to those published values and moved its USB projection to the board end. Exact 32E/32UE antenna variant and genuine-vs-clone status remain unverified.
+- Regenerated the 77 × 79 mm fit model and SVG. Deterministic rectangle checks pass: 1.18 mm module-courtyard gap, 2.60 mm Boat-courtyard-to-AFE gap, 0.67 mm generic Sonar USB-to-AFE gap, and 1.10/14.17 mm USB-to-carrier-edge margins. J_SONAR contains 38 pads. KiCad 10.0.8 DRC: 0 violations, 0 unconnected pads, 0 footprint errors.
+- The Boat outline and both USB plug projections remain nominal rectangles; no electrical schematic/nets, antenna keepouts, enclosure geometry, or exact module revision CAD are included. Results do not establish enclosure fit or fabrication readiness. No firmware tests/builds or hardware checks were run.
+- Next CAD gate: confirm the actual 32E, 32UE, or clone variant and use its connector/antenna CAD; then verify the Boat module outline. Boat VER014 and Remote VER028 remain unchanged.
+
+### Both controller outlines updated to Espressif references — 2026-12-05
+
+- Checked Espressif's ESP32-S3-DevKitC-1 V1.1 dimension drawing. The published outline is 62.74 × 25.40 mm, with 22 headers at 2.54 mm pitch, rows 22.86 mm apart (derived from 1.27 mm edge offsets), and the last pad 8.00 mm from the USB end. Reworked both modules in landscape orientation with USB projections facing outward; Boat USB is a 17 × 6.2 mm aggregate for two ports and Sonar USB is an 8 × 6.2 mm single-port placeholder.
+- Updated and regenerated the model and project records. Geometry checks pass in the 77 × 79 mm envelope: 2.43 mm module-courtyard separation, 1.83 mm Sonar-courtyard-to-AFE gap, and 0.93/8.17 mm USB-to-edge margins. Confirmed 38 Sonar pads. KiCad 10.0.8 DRC reports 0 violations, 0 unconnected pads, and 0 footprint errors. The Boat revision, Sonar 32E/32UE antenna variant, USB shapes and RF keepouts remain unverified.
+- No firmware tests/builds or physical checks were run. Next gate: confirm exact purchased board revisions/antenna and import detailed CAD for USB, buttons and RF keepouts.

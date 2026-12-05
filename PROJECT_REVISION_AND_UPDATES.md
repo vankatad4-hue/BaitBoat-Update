@@ -502,3 +502,15 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 - The Sonar ESP32 count is confirmed as 38 header pins (19 per row). Updated the combined-shield mechanical placeholder, candidate BOM and design notes accordingly; exact manufacturer/revision and mechanical dimensions remain unresolved.
 - Regenerated the 77 × 79 mm fit model and SVG. Modeled rectangle checks passed; KiCad 10.0.8 DRC reported 0 violations and 0 unconnected pads. These results validate only generic unnetted placeholder geometry, not physical fit or fabrication readiness.
 - No firmware tests/builds or hardware checks were run. Next gate is importing manufacturer CAD for the exact 38-pin module. Boat VER014 and Remote VER028 remain unchanged.
+
+### Combined shield DevKitC reference geometry update — 2026-12-05
+
+- Applied the official ESP32-DevKitC V4 dimensions drawing to the Sonar fit model: 48.26 × 27.94 mm outline, 25.40 mm row spacing, 2.54 mm pin pitch. Espressif lists 4 MB -32E and -32UE variants; exact antenna variant and genuine-vs-clone status still need confirmation.
+- Corrected the long-edge USB projection, regenerated the board/SVG, verified 38 J_SONAR pads, nominal rectangle checks and KiCad DRC (0 violations, 0 unconnected pads, 0 footprint errors). Generic USB rectangles and the Boat outline remain nominal; this is not physical fit or fabrication validation.
+- No firmware tests/builds or hardware checks were run. Next: use the purchased board's exact variant CAD and verify the Boat controller outline. Boat VER014 and Remote VER028 remain unchanged.
+
+### Both controller outlines matched to Espressif references — 2026-12-05
+
+- Updated Boat geometry from the ESP32-S3-DevKitC-1 V1.1 drawing (62.74 × 25.40 mm; 2.54 mm pin pitch; 22.86 mm row spacing derived from 1.27 mm edge offsets; last pad 8.00 mm from USB end). Both controllers now sit landscape with USB projections facing outward; Boat's 17 × 6.2 mm box represents two ports together and Sonar's 8 × 6.2 mm box one port.
+- The 77 × 79 mm model passes nominal rectangle checks with 2.43 mm courtyard spacing, 1.83 mm Sonar-to-AFE clearance, and 0.93/8.17 mm USB edge margins. The Sonar socket retains 38 pads. KiCad 10.0.8 DRC reports 0 violations, 0 unconnected pads, and 0 footprint errors.
+- Actual board revisions, USB housings, antenna keepouts, enclosure fit, and fabrication readiness remain unverified. No firmware tests/builds or hardware checks were run.

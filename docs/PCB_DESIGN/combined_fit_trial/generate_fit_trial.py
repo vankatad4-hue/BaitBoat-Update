@@ -4,8 +4,8 @@ Run with KiCad's bundled Python, which provides the pcbnew module:
   <KiCad>/bin/python.exe generate_fit_trial.py
 
 This deliberately does not create an electrical schematic or fabrication data.
-The generic 38-pin Sonar board outline must be replaced with exact manufacturer
-CAD before the footprint or fit can be considered verified.
+Both controller bodies use Espressif's published DevKit dimensions as references;
+exact purchased-board variants, connectors and antenna clearances remain unverified.
 """
 
 from pathlib import Path
@@ -14,6 +14,11 @@ import pcbnew
 
 OUT = Path(__file__).with_name("flytec_combined_fit_trial.kicad_pcb")
 MM = pcbnew.FromMM
+HEADER_PIN_PITCH_MM = 2.54
+COURTYARD_CLEARANCE_MM = 1.20
+USB_PROJECTION_MM = 6.20
+SONAR_USB_WIDTH_MM = 8.00
+BOAT_USB_ENVELOPE_MM = 17.00
 
 
 def point(x_mm: float, y_mm: float) -> pcbnew.VECTOR2I:
@@ -40,7 +45,20 @@ def draw_text(board, value, x, y, height_mm=1.2, layer=pcbnew.F_SilkS):
     board.Add(text)
 
 
-def add_devkit(board, ref, value, center_x, center_y, pin_count, usb_side):
+def add_devkit(
+    board,
+    ref,
+    value,
+    center_x,
+    center_y,
+    pin_count,
+    usb_end,
+    body_length_x_mm,
+    body_width_y_mm,
+    header_row_pitch_mm,
+    usb_width_y_mm,
+    last_pad_from_usb_end_mm,
+):
     """Place unnetted header pads and nominal module/USB clearance drawings."""
     footprint = pcbnew.FOOTPRINT(board)
     footprint.SetReference(ref)
@@ -49,14 +67,22 @@ def add_devkit(board, ref, value, center_x, center_y, pin_count, usb_side):
     footprint.SetOrientationDegrees(0)
     board.Add(footprint)
 
-    # Generic 2.54 mm socket rows; row spacing is a candidate until matched to
-    # the exact DevKit CAD. Every pad is intentionally unnetted in this fit model.
-    row_pitch_mm = 25.4
-    pad_pitch_mm = 2.54
-    first_y = -((pin_count - 1) * pad_pitch_mm) / 2.0
+    # Header rows run along each board's long axis. Row spacing and the final
+    # pad's offset from the USB end come from each board's dimension drawing.
+    # The numbered pad sequence starts at the end opposite the USB connector.
+    x1, x2 = center_x - body_length_x_mm / 2.0, center_x + body_length_x_mm / 2.0
+    y1, y2 = center_y - body_width_y_mm / 2.0, center_y + body_width_y_mm / 2.0
+    if usb_end == "left":
+        first_x = x1 + last_pad_from_usb_end_mm + (pin_count - 1) * HEADER_PIN_PITCH_MM
+        pin_step_x = -HEADER_PIN_PITCH_MM
+    else:
+        first_x = x2 - last_pad_from_usb_end_mm - (pin_count - 1) * HEADER_PIN_PITCH_MM
+        pin_step_x = HEADER_PIN_PITCH_MM
     row_count = 2
     for row in range(row_count):
-        x = center_x + (-row_pitch_mm / 2.0 if row == 0 else row_pitch_mm / 2.0)
+        y = center_y + (
+            -header_row_pitch_mm / 2.0 if row == 0 else header_row_pitch_mm / 2.0
+        )
         for index in range(pin_count):
             pad = pcbnew.PAD(footprint)
             pad.SetNumber(str(row * pin_count + index + 1))
@@ -65,23 +91,42 @@ def add_devkit(board, ref, value, center_x, center_y, pin_count, usb_side):
             pad.SetSize(point(1.8, 1.8))
             pad.SetDrillSize(point(0.95, 0.95))
             pad.SetLayerSet(pcbnew.LSET.AllCuMask())
-            pad.SetPosition(point(x, center_y + first_y + index * pad_pitch_mm))
+            pad.SetPosition(
+                point(first_x + index * pin_step_x, y)
+            )
             footprint.Add(pad)
 
-    # The current trial assumes the common 54.4 x 27.9 mm DevKit envelope.
-    # Drawn from the board origin so the mechanical block is visible in CAD.
-    x1, x2 = center_x - 13.95, center_x + 13.95
-    y1, y2 = center_y - 27.2, center_y + 27.2
-    draw_rect(board, x1, y1, x2, y2, pcbnew.F_Fab, 0.20)
-    draw_rect(board, x1 - 1.2, y1 - 1.2, x2 + 1.2, y2 + 1.2, pcbnew.F_CrtYd, 0.15)
+    # Use each module's width/length to draw its board outline and courtyard.
+    body = (x1, y1, x2, y2)
+    courtyard = (
+        x1 - COURTYARD_CLEARANCE_MM,
+        y1 - COURTYARD_CLEARANCE_MM,
+        x2 + COURTYARD_CLEARANCE_MM,
+        y2 + COURTYARD_CLEARANCE_MM,
+    )
+    draw_rect(board, *body, pcbnew.F_Fab, 0.20)
+    draw_rect(board, *courtyard, pcbnew.F_CrtYd, 0.15)
     draw_text(board, ref + " " + value, center_x - 12, center_y, 0.9, pcbnew.F_Fab)
 
-    # Generic USB connector projection points outwards. Connector direction and
-    # exact overhang still need the exact module revision's CAD drawing.
-    if usb_side == "left":
-        draw_rect(board, x1 - 6.2, center_y - 4.0, x1, center_y + 4.0, pcbnew.F_Fab, 0.20)
+    # Show the USB plug clearance beyond the selected board end. The carrier
+    # keeps that space inside its outline; exact port housing details still
+    # need the purchased module's variant-specific CAD.
+    if usb_end == "left":
+        usb = (
+            x1 - USB_PROJECTION_MM,
+            center_y - usb_width_y_mm / 2.0,
+            x1,
+            center_y + usb_width_y_mm / 2.0,
+        )
     else:
-        draw_rect(board, x2, center_y - 4.0, x2 + 6.2, center_y + 4.0, pcbnew.F_Fab, 0.20)
+        usb = (
+            x2,
+            center_y - usb_width_y_mm / 2.0,
+            x2 + USB_PROJECTION_MM,
+            center_y + usb_width_y_mm / 2.0,
+        )
+    draw_rect(board, *usb, pcbnew.F_Fab, 0.20)
+    return {"body": body, "courtyard": courtyard, "usb": usb}
 
 
 def main():
@@ -92,38 +137,44 @@ def main():
     draw_rect(board, 0, 0, 77, 79, pcbnew.Edge_Cuts, 0.05)
     draw_text(board, "FIT TRIAL / NOT FOR FAB", 15.0, 3.5, 1.0, pcbnew.Dwgs_User)
 
-    # Portrait arrangement puts USB projections outward, leaving a lower band
-    # and narrow right strip for the AFE, power, translator, and connectors.
-    add_devkit(board, "J_BOAT", "S3 N32R16V 44P nominal", 22.75, 32.5, 22, "left")
-    add_devkit(board, "J_SONAR", "Classic ESP32 38P confirmed; outline nominal", 54.25, 32.5, 19, "right")
+    # Both controllers use Espressif's published outline references. The USB
+    # projections face away from each other; antenna clearance remains unverified.
+    boat_body = (62.74, 25.40, 22.86, BOAT_USB_ENVELOPE_MM, 8.00)
+    sonar_body = (48.26, 27.94, 25.40, SONAR_USB_WIDTH_MM, 1.27)
+    boat_center = (38.5, 17.0)
+    sonar_center = (38.5, 48.5)
+    modules = {
+        "Boat": add_devkit(
+            board, "J_BOAT", "S3 N32R16V V1.1 ref", *boat_center,
+            22, "left", *boat_body
+        ),
+        "Sonar": add_devkit(
+            board, "J_SONAR", "ESP32-DevKitC V4 38P ref; variant TBD",
+            *sonar_center, 19, "right", *sonar_body
+        ),
+    }
 
-    # The right-hand strip is reserved for AFE, power, translator and probe
-    # interfaces. These boxes are mechanical keep-in placeholders, not selected
-    # packages, component footprints or an electrical design.
-    draw_rect(board, 3.0, 62.0, 74.0, 76.0, pcbnew.F_CrtYd, 0.20)
-    draw_text(board, "AFE / POWER / CONNECTOR RESERVE", 5.0, 63.5, 0.85, pcbnew.Dwgs_User)
-    draw_rect(board, 4.0, 65.0, 27.0, 74.0, pcbnew.F_Fab, 0.20)
-    draw_text(board, "TUSS4470 + RX FILTER", 4.5, 69.5, 0.70, pcbnew.F_Fab)
-    draw_rect(board, 29.0, 65.0, 43.0, 74.0, pcbnew.F_Fab, 0.20)
-    draw_text(board, "AFE SUPPLY/GATE", 29.4, 69.5, 0.65, pcbnew.F_Fab)
-    draw_rect(board, 45.0, 65.0, 58.0, 74.0, pcbnew.F_Fab, 0.20)
-    draw_text(board, "1.8/3.3V SHIFT", 45.4, 69.5, 0.65, pcbnew.F_Fab)
-    draw_rect(board, 60.0, 65.0, 73.0, 74.0, pcbnew.F_Fab, 0.20)
-    draw_text(board, "DNI I/O", 63.0, 69.5, 0.75, pcbnew.F_Fab)
+    # The lower band is reserved for AFE, power, translator and probe interfaces.
+    # These boxes are keep-in placeholders, not selected components or a circuit.
+    draw_rect(board, 3.0, 65.5, 74.0, 76.0, pcbnew.F_CrtYd, 0.20)
+    draw_text(board, "AFE / POWER / CONNECTOR RESERVE", 5.0, 66.8, 0.85, pcbnew.Dwgs_User)
+    draw_rect(board, 4.0, 68.5, 27.0, 74.0, pcbnew.F_Fab, 0.20)
+    draw_text(board, "TUSS4470 + RX FILTER", 4.5, 71.0, 0.70, pcbnew.F_Fab)
+    draw_rect(board, 29.0, 68.5, 43.0, 74.0, pcbnew.F_Fab, 0.20)
+    draw_text(board, "AFE SUPPLY/GATE", 29.4, 71.0, 0.65, pcbnew.F_Fab)
+    draw_rect(board, 45.0, 68.5, 58.0, 74.0, pcbnew.F_Fab, 0.20)
+    draw_text(board, "1.8/3.3V SHIFT", 45.4, 71.0, 0.65, pcbnew.F_Fab)
+    draw_rect(board, 60.0, 68.5, 73.0, 74.0, pcbnew.F_Fab, 0.20)
+    draw_text(board, "DNI I/O", 63.0, 71.0, 0.75, pcbnew.F_Fab)
 
-    # Clear top-side annotations for both antenna regions. The exact antenna
-    # edge and minimum keepout must come from the module manufacturer's CAD.
-    draw_rect(board, 35.8, 7.5, 36.8, 57.5, pcbnew.Dwgs_User, 0.15)
+    # Antenna regions remain unapproved; this line only separates the two module areas.
+    draw_rect(board, 7.5, 31.5, 69.5, 32.5, pcbnew.Dwgs_User, 0.15)
     draw_text(board, "ANTENNA ZONES NOT CHECKED", 7.0, 78.0, 0.85, pcbnew.Dwgs_User)
 
     # Check only the stated nominal rectangles. This is deterministic geometry
     # math, not a substitute for matching manufacturer CAD or checking RF zones.
     board_box = (0.0, 0.0, 77.0, 79.0)
-    modules = {
-        "Boat": {"body": (8.8, 5.3, 36.7, 59.7), "courtyard": (7.6, 4.1, 37.9, 60.9), "usb": (2.6, 28.5, 8.8, 36.5)},
-        "Sonar": {"body": (40.3, 5.3, 68.2, 59.7), "courtyard": (39.1, 4.1, 70.6, 60.9), "usb": (68.2, 28.5, 74.4, 36.5)},
-    }
-    afe = (3.0, 62.0, 74.0, 76.0)
+    afe = (3.0, 65.5, 74.0, 76.0)
 
     def inside(inner, outer):
         return inner[0] >= outer[0] and inner[1] >= outer[1] and inner[2] <= outer[2] and inner[3] <= outer[3]
@@ -135,16 +186,17 @@ def main():
     assert inside(afe, board_box)
     assert separated(modules["Boat"]["courtyard"], modules["Sonar"]["courtyard"])
     assert all(separated(item["courtyard"], afe) for item in modules.values())
+    assert all(separated(item["usb"], afe) for item in modules.values())
     usb_edge_margins = (modules["Boat"]["usb"][0], board_box[2] - modules["Sonar"]["usb"][2])
-    courtyard_gap = modules["Sonar"]["courtyard"][0] - modules["Boat"]["courtyard"][2]
-    afe_gap = afe[1] - modules["Boat"]["courtyard"][3]
+    courtyard_gap = modules["Sonar"]["courtyard"][1] - modules["Boat"]["courtyard"][3]
+    afe_gap = afe[1] - modules["Sonar"]["courtyard"][3]
 
     pcbnew.SaveBoard(str(OUT), board)
     print(f"Wrote {OUT}")
     print("Nominal carrier envelope: 77 x 79 mm")
     print(f"Nominal rectangle checks: PASS; module courtyard gap={courtyard_gap:.2f} mm, AFE band gap={afe_gap:.2f} mm")
-    print(f"Nominal USB edge margins: Boat={usb_edge_margins[0]:.2f} mm, Sonar={usb_edge_margins[1]:.2f} mm")
-    print("Owner confirmed 38 Sonar header pins; exact manufacturer outline remains generic/unverified.")
+    print(f"Nominal USB edge margins: x-min={usb_edge_margins[0]:.2f} mm, x-max={usb_edge_margins[1]:.2f} mm")
+    print("Boat and Sonar use published Espressif outline references; physical variants and antenna clearances remain unverified.")
     print("Warning: board contains no schematic, nets, selected AFE footprints or fabrication-approved geometry.")
 
 
