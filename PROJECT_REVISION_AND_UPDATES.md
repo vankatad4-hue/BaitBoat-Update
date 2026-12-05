@@ -713,3 +713,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Documented manifest parsing bounds/schema, authenticated mission-phase transitions and timeout-to-STOP behavior, MCP23017 CE safe-low/readback checks, and owner-gated I2C register access.
 - Targeted signature scan found no uncommented definitions in the four corresponding implementation files; `git diff --check` passes. Comment-only; no build, test, flash or physical acceptance was run.
+
+### Remote offline-map coverage contracts — 2026-12-05
+
+- Added direct implementation and public API contracts for sorted coverage-index loading, safe XYZ lookup, summary counts, Web-Mercator tile conversion and bounded square-coverage estimation.
+- Targeted signature scan and `git diff --check` pass. Comment-only; no map pack was generated/imported and no build, test or hardware check was run.
