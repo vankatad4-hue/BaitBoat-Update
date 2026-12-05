@@ -6,7 +6,7 @@
 **Decision date:** 2026-11-20  
 **Baseline:** Remote ver028 / Boat ver014.
 
-**Current implementation status (2026-11-29):** Licensed offline pack validation,
+**Historical implementation status (2026-11-29):** Licensed offline pack validation,
 coverage indexing, SD import, RGB565 rendering, AUTO/ONLINE/OFFLINE selection,
 boat-up orientation, waypoint/Home/route overlays, attribution and missing-data
 messages are present in Remote source. AUTO currently uses SD because the

@@ -1,5 +1,7 @@
 # GPS location and offline map integration
 
+> **Historical planning baseline:** This plan predates the current Boat GNSS/compass telemetry path and the Remote's OSM ONLINE/AUTO/OFFLINE renderer. Its Google-provider and “radio placeholder” statements are not current implementation status. See [Remote master status](PROJECT_MASTER_STATUS.md) and the [map continuation checkpoint](../../docs/MAP_CONTINUATION_CHECKPOINT_VER001.md). Physical GPS, compass, map, radio and safety acceptance remain separate gates.
+
 ## Hardware/data path
 
 The GPS receiver is installed on the boat, not the handheld remote. The selected boat controller/GNSS board is the Heltec Wireless Tracker V1.2 (ESP32-S3FN8 + UC6580 GNSS). GNSS UART routing, protocol, update rate, power-enable behavior and antenna configuration must be confirmed against the exact V1.2 schematic and tested board; do not carry over HGLRC-specific UBX settings. Heading/motion data comes from the selected GY-91-style MPU-9250 + BMP280 module over I2C initially. Verify the exact breakout pinout, voltage and address before wiring.

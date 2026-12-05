@@ -663,3 +663,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 - Corrected a stale `settings_ui.cpp` comment that still described ONLINE maps as reserved; the current selector is the implemented OSM ONLINE/AUTO/OFFLINE path. Clarified that the System page shows software/resource, SD, radio, key and STOP status without claiming physical acceptance.
 - Marked the original Google Maps policy and the 2026-11-16 Remote code review as historical baselines. Their old “implementation pending/placeholders” statements now point readers to the current Remote master status and map checkpoint.
 - Comment/documentation only; no runtime behavior changed. No build, test, flash or hardware check was run.
+
+### Remote historical-plan status sweep — 2026-12-05
+
+- Marked the 2026-11-29 map implementation paragraph as historical, and added current-status links to the older GPS/map plan, R2 firmware integration review, and R3 telemetry/command contract. Updated the radio design status to distinguish implemented source adapters from unverified physical pinout, key provisioning and RF acceptance.
+- These are status-label corrections; retained the dated technical history. No firmware behavior changed and no build, test, flash or hardware check was run.

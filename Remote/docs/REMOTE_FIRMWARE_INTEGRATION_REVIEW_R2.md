@@ -1,5 +1,7 @@
 # Remote firmware integration review R2 — 2026-11-20
 
+> **Historical review notice — 2026-12-05:** This is a dated integration snapshot. Its remaining blockers describe the R2 baseline and may have moved since; consult [Remote project master status](PROJECT_MASTER_STATUS.md) and the [continuation checkpoint](../../docs/CONTINUATION_CHECKPOINT_VER001.md) for current Boat/Remote integration state. Physical acceptance and production key provisioning remain open.
+
 ## Implemented on the Remote source
 - Strict payload validators for HEARTBEAT, ACK subtype 0, and TELEMETRY subtypes 1–6.
 - Authenticated receive dispatcher in `boat_radio.cpp`: envelope/HMAC, IDs, flags, session epoch and reserved payload fields validated before dispatch.

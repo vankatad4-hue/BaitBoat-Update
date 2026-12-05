@@ -1,7 +1,7 @@
 # Flytec V080 — nRF24L01+ PA/LNA radio link decision
 
 **Decision recorded: 2026-11-16**  
-**Status: selected architecture; hardware driver and pinout not yet implemented or verified.**
+**Status — source adapters exist; exact module pinout, key provisioning, RF interoperability and physical link acceptance remain unverified.**
 
 ## Selected hardware
 

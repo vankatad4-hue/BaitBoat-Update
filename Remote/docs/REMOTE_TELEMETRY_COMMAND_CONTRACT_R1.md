@@ -1,6 +1,6 @@
 # Remote/Boat Telemetry and Command Contract R3
 
-Status: design contract for integration; **not implemented or tested**. Both firmware sides must implement the same definitions before real control is enabled.
+> **Historical contract baseline — 2026-12-05:** This contract predates partial codec, receive-dispatch and telemetry integration. It is not a current completion report. Use [Remote project master status](PROJECT_MASTER_STATUS.md) and the [continuation checkpoint](../../docs/CONTINUATION_CHECKPOINT_VER001.md) for current integration evidence. Full Boat telemetry/ACK execution, authenticated provisioning and physical control acceptance remain open.
 
 ## Frame envelope
 - 32-byte fixed `RadioFrame`; version 1; authenticated HMAC; CRC is error detection only.
