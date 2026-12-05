@@ -1499,3 +1499,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Documented session secret wiping, canonical key derivation, role proof comparison, monotonic sequence allocation, nonce serialization, handshake phase/window/timeouts, authenticated key access, secure-key-store gating and platform HMAC/nonce helpers.
 - The comments retain the existing limits: the V2 handshake is not connected to the production legacy radio owner, and hardware entropy/secure provisioning remain unverified. Comment-only; whitespace check passes; no build/test/hardware check was run.
+
+### Canonical Common mirror synchronization — 2026-12-05
+
+- `py -3 Common/stage.py --check` initially caught stale Boat/Remote generated mirrors for the recently updated sonar profile sender header. Ran the canonical staging script, which synchronized only those two generated copies; the follow-up check passes for all 46 Common canonical files across both endpoints.
+- The mirror diff contains comments only. No firmware build or tests were run.

@@ -624,3 +624,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added function-level comments for session key derivation/wiping, replay counters, handshake transitions/timeouts, secure key reads and platform HMAC/nonce helpers.
 - Comments preserve that Session V2 is a candidate and physical entropy/provisioning remain unverified. No logic change or build/test run.
+
+### Common generated mirror sync — 2026-12-05
+
+- Staged the latest canonical sonar profile sender comments to the Boat and Remote generated copies after `Common/stage.py --check` identified them as stale. The follow-up check passed for all 46 canonical Common files in both endpoints.
+- Mirror diff is comment-only; no build or test was run.

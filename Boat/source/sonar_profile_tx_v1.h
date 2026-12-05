@@ -92,6 +92,7 @@ class Sender {
     return AckResult::CHUNK_ADVANCED;
   }
 
+  // Retire the transfer identity and counters after completion, expiry or caller invalidation.
   void reset() {
     profileId_ = 0U;
     chunk_ = 0U;
@@ -102,11 +103,17 @@ class Sender {
     pending_ = false;
   }
 
+  // Report whether a profile transfer remains active.
   bool pending() const { return pending_; }
+  // Report whether the current transmitted chunk is waiting for its receipt.
   bool awaitingAck() const { return pending_ && awaitingAck_; }
+  // Return the active profile ID, or zero when no transfer is active.
   uint8_t profileId() const { return profileId_; }
+  // Return the zero-based chunk index currently being offered.
   uint8_t chunkIndex() const { return chunk_; }
+  // Return local transmissions counted for the current chunk.
   uint8_t transmissionCount() const { return transmissions_; }
+  // Return the local time at which this profile transfer began.
   uint32_t offeredAtMs() const { return offeredAtMs_; }
 
  private:
