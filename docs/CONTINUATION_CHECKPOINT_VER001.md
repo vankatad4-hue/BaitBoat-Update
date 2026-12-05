@@ -1563,3 +1563,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Added direct contracts to the Remote two-key release guard, telemetry freshness/projection path, SD mission-record CRC/backup routines and bounded map-pack copy lifecycle. The release guard comments preserve the key/OK hold and live safety gates; telemetry comments separate display-only diagnostics/simulation from actuator authority.
 - Targeted signature scan found no uncommented definitions in these modules. `git diff --check` passes. Comment/documentation only; no build, test, flash or hardware check was run.
+
+### Remote mission UI function contracts — 2026-12-05
+
+- Documented the Mission UI storage fallback, GPS freshness and persistence guards, waypoint editing, explicit release-channel planning, mission-state display, STOP handling, timer refresh and exported waypoint/home APIs.
+- Targeted signature scan found no uncommented definitions in `Remote/source/mission_ui.cpp`; `git diff --check` passes. Comment-only; no build, test, flash or hardware check was run.
