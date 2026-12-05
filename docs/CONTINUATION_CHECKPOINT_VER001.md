@@ -1489,3 +1489,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Documented every helper in the shared mission-control, mission-stick/lease, mission-preparation ACK and experimental neutral-receipt headers. Comments clarify reserved-byte validation, transaction correlation, primary-authenticated stick leasing and that preparation ACK is not execution evidence.
 - `git -c core.whitespace=cr-at-eol diff --check` passes. These headers are consumed from canonical `Common/source`; no endpoint mirror was changed. No build/test was run.
+
+### Common sonar and UTC codec contracts — 2026-12-05
+
+- Added function contracts to the sonar UART data parser, power/light control parsers and demux, light transaction/sleep policy, measured echo-profile reassembler, profile sender/receipt accessors, and UTC encoder/discipline.
+- Comments preserve the distinction between measured profiles and synthetic/demo data, between software request state and physical OFF evidence, and between local UTC age and calibrated transit latency. Comment-only; CRLF-aware whitespace check passes. No build/test/hardware check was run.

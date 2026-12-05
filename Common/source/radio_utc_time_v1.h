@@ -14,7 +14,9 @@ static constexpr uint32_t SOURCE_MAX_AGE_MS=1500U;
 static constexpr uint32_t DISCIPLINE_MAX_AGE_MS=20000U;
 static constexpr uint32_t RTC_SET_INTERVAL_MS=60000U;
 
+// Accept Unix milliseconds only inside the supported 2020–2100 display window.
 inline bool plausible(uint64_t value){return value>=MIN_MS && value<MAX_MS;}
+// Encode plausible Unix milliseconds as subtype/version/seconds/millisecond remainder.
 inline bool encode(uint64_t unixMs,uint8_t out[8]){
  if(!out||!plausible(unixMs))return false;
  const uint32_t seconds=(uint32_t)(unixMs/1000ULL);
@@ -25,6 +27,7 @@ inline bool encode(uint64_t unixMs,uint8_t out[8]){
  out[6]=(uint8_t)rem;out[7]=(uint8_t)(rem>>8);
  return true;
 }
+// Decode the fixed UTC payload and reject invalid subsecond values or dates.
 inline bool decode(const uint8_t p[8],uint64_t &out){
  if(!p||p[0]!=SUBTYPE||p[1]!=VERSION)return false;
  const uint32_t secs=(uint32_t)p[2]|((uint32_t)p[3]<<8)|
@@ -37,10 +40,12 @@ inline bool decode(const uint8_t p[8],uint64_t &out){
 }
 class Discipline {
 public:
+ // Clear sample qualification and rate-limit state without changing the platform clock.
  void reset(){qualified_=false;haveFirst_=false;count_=0;lastLocal_=0;
               lastUnix_=0;rtcSet_=false;lastRtcSetMs_=0;}
  // Call only after checked GNSS PVT or HMAC + sequence + nRF source/link.
  // nowMs is local millis (monotonic, NEVER changed); UTC drift/jumps rejected.
+ // Qualify a time source after consistent observations and reject large residual jumps.
  bool observe(uint64_t utcMs,uint32_t nowMs){
   if(!plausible(utcMs))return false;
   if(haveFirst_){
@@ -60,23 +65,28 @@ public:
   qualified_=count_>=2U;
   return true;
  }
+ // Estimate UTC from the last qualified sample and local monotonic elapsed time.
  bool utcNow(uint32_t nowMs,uint64_t &out)const{
   if(!qualified_||!haveFirst_)return false;
   const uint32_t age=(uint32_t)(nowMs-lastLocal_);
   if(age>DISCIPLINE_MAX_AGE_MS)return false;
   out=lastUnix_+age;return plausible(out);
  }
+ // Allow RTC updates only while UTC remains qualified and the set interval elapsed.
  bool shouldSetRtc(uint32_t nowMs)const{
   uint64_t unused=0;
   return utcNow(nowMs,unused)&&(!rtcSet_||
          (uint32_t)(nowMs-lastRtcSetMs_)>=RTC_SET_INTERVAL_MS);
  }
+ // Record a successful platform RTC write for rate limiting the next update.
  void markRtcSet(uint32_t nowMs){lastRtcSetMs_=nowMs;rtcSet_=true;}
  // Read-only quality: local monotonic age of last source observation.
  // No bound on UART transmission/RF transit delay without PPS/RTT.
+ // Return source-sample age or the sentinel when no source sample exists.
  uint32_t lastSampleAgeMs(uint32_t nowMs)const{
   return haveFirst_?(uint32_t)(nowMs-lastLocal_):0xFFFFFFFFU;
  }
+ // Report whether enough consistent time samples currently support an estimate.
  bool qualified()const{return qualified_;}
 private:
  uint64_t lastUnix_=0;

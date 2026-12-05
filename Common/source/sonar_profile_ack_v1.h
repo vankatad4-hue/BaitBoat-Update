@@ -31,6 +31,7 @@ class Receipt {
     return true;
   }
 
+  // Invalidate a stored receipt so the next heartbeat advertises no sonar ACK.
   void clear() {
     profileId_ = 0U;
     chunk_ = 0U;

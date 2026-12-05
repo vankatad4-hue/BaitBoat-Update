@@ -19,6 +19,7 @@ struct Fragment {
   uint8_t bins[BINS_PER_CHUNK];
 };
 
+// Pack five bins from one nonzero profile into its bounded radio payload.
 inline bool encode(uint8_t profileId, uint8_t chunkIndex,
                    const uint8_t profile[BIN_COUNT], uint8_t payload[8]) {
   if (payload == nullptr) return false;
@@ -34,6 +35,7 @@ inline bool encode(uint8_t profileId, uint8_t chunkIndex,
   return true;
 }
 
+// Decode a valid profile fragment and reject nonzero padding in the short final chunk.
 inline bool decode(const uint8_t payload[8], Fragment &fragment) {
   if (payload == nullptr || payload[0] != SUBTYPE || payload[1] == 0U ||
       payload[2] >= CHUNK_COUNT) return false;
@@ -52,6 +54,8 @@ inline bool decode(const uint8_t payload[8], Fragment &fragment) {
 // frames; this class validates fragment shape and completion, not HMAC.
 class Reassembler {
  public:
+  // Add an authenticated fragment to the bounded profile buffer; return true
+  // only when all chunks for the same nonexpired profile have arrived.
   bool push(const uint8_t payload[8], uint32_t now,
             uint8_t completed[BIN_COUNT]) {
     Fragment fragment{};
@@ -74,9 +78,11 @@ class Reassembler {
     return true;
   }
 
+  // Discard partial profile data after link/session reset or caller invalidation.
   void clear() { active_ = false; profileId_ = 0U; received_ = 0U; lastAt_ = 0U; }
 
  private:
+  // Start a clean assembly window for a new profile ID and timestamp.
   void reset(uint8_t id, uint32_t now) {
     memset(profile_, 0, sizeof(profile_));
     profileId_ = id;

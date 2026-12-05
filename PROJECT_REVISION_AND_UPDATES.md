@@ -614,3 +614,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added function-level comments to mission control, stick lease, preparation ACK and neutral-receipt wire helpers in their canonical shared headers.
 - Clarified validation and safety boundaries without changing protocol logic. CRLF-aware whitespace check passed; no build/test was run.
+
+### Common sonar and UTC function contracts — 2026-12-05
+
+- Documented the shared sonar frame codecs/parsers, command demultiplexers, sleep policy, profile assembly/retry/receipt state and UTC discipline helpers.
+- Comment-only; noted physical OFF and measurement/transit limitations explicitly. `git diff --check` passed with CRLF handling. No build/test was run.
