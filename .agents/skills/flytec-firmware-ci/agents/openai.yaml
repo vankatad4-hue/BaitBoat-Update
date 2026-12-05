@@ -1,0 +1,3 @@
+interface:
+  display_name: "Flytec Firmware CI"
+  short_description: "Build or inspect Boat, Remote, and Sonar CI"

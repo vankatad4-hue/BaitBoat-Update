@@ -1,0 +1,3 @@
+interface:
+  display_name: "Flytec Sonar"
+  short_description: "Develop and review sonar acquisition and display"

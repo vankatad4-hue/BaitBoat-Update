@@ -1,0 +1,3 @@
+interface:
+  display_name: "Flytec Project Continuation"
+  short_description: "Resume Flytec work from branch and checkpoints"

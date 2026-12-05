@@ -1,0 +1,3 @@
+interface:
+  display_name: "Flytec Hardware Design"
+  short_description: "Review Flytec hardware and PCB decisions"

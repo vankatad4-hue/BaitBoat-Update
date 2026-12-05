@@ -1,0 +1,3 @@
+interface:
+  display_name: "Flytec Map Integration"
+  short_description: "Maintain online and offline Remote mapping"
