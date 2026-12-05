@@ -11,9 +11,12 @@ namespace flytec_rtos {
 class RadioWorker {
 public:
  using Poll = void (*)(void*);
+ // Start idle; no task exists until begin() passes its authorization checks.
  RadioWorker() = default;
  RadioWorker(const RadioWorker&) = delete;
  RadioWorker& operator=(const RadioWorker&) = delete;
+ // Create the pinned polling task once; reject invalid callbacks, duplicate
+ // launches and single-core targets where the configured worker core is absent.
  bool begin(Poll poll, void* context) {
   if (!poll || running_.load() || !done_.load()) return false;
 #if defined(CONFIG_FREERTOS_UNICORE) && CONFIG_FREERTOS_UNICORE
@@ -32,18 +35,27 @@ public:
  }
  // Nonblocking owner request; completed callbacks and task retirement
  // must be observed separately. Never equate exit with RF quiescence.
+ // Clear the run request without joining or claiming hardware has gone quiet.
  void requestStop(){running_.store(false);}
+ // Report task completion so borrowed storage can be retained until safe cleanup.
  bool exited()const{return done_.load();}
+ // Owner-side blocking join for non-emergency teardown after callbacks are bounded.
  void stop() {
   requestStop();
   while (!exited()) vTaskDelay(1);
  }
+ // Join the task before this object and its callback context are destroyed.
  ~RadioWorker(){stop();}
+ // Return completed poll callbacks, which the watchdog uses as progress evidence.
  uint32_t heartbeat() const {return heartbeat_.load();}
+ // Expose an affinity violation detected by the task itself.
  bool wrongCore() const {return wrongCore_.load();}
+ // Report the requested run state; use exited() for actual task completion.
  bool running() const {return running_.load();}
 private:
+ // FreeRTOS entry point forwarding to the instance-owned run loop.
  static void entry(void* p){static_cast<RadioWorker*>(p)->run();}
+ // Execute bounded polls only on core zero and publish completion before exit.
  void run(){
   while(running_.load()){
    if(xPortGetCoreID()!=0){wrongCore_.store(true);running_.store(false);break;}
