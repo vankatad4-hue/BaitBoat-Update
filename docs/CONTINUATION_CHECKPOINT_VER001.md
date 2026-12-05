@@ -1573,3 +1573,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Documented profile selection and recovery, map-slot promotion and backup, lake-name and zoom record validation, and the Lake UI's editing, keyboard and activation callbacks.
 - Targeted signature scan found no uncommented definitions in `Remote/source/lake_storage.cpp` or `lake_ui.cpp`; `git diff --check` passes. Comment-only; no build, test, flash or hardware check was run.
+
+### Remote joystick ADC function contracts — 2026-12-05
+
+- Documented the ADS1115 register transactions and I2C-owner gate, per-axis conversion timeout/range handling, all-or-nothing four-axis frame publication, initialization validation and public API behavior.
+- Targeted signature scan and `git diff --check` pass. Hardware address/strap remains a physical confirmation item; no code behavior changed and no build, test or hardware check was run.

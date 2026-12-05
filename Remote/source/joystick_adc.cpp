@@ -7,11 +7,13 @@ static bool ready=false;
 static const uint8_t ADS_REG_CONVERSION=0x00, ADS_REG_CONFIG=0x01;
 static const uint16_t PGA_4096=0x0200, MODE_SINGLE=0x0100, RATE_860SPS=0x00E0, COMP_DISABLE=0x0003;
 
+// Write one ADS1115 register only while this task owns the Remote I2C bus.
 static bool writeRegister(uint8_t reg,uint16_t value){
   if(!flytec_rtos::remoteI2cAllowed())return false;
   Wire.beginTransmission(cfg.address); Wire.write(reg); Wire.write((uint8_t)(value>>8)); Wire.write((uint8_t)value);
   return Wire.endTransmission()==0;
 }
+// Read one ADS1115 register using a repeated-start transaction under I2C ownership.
 static bool readRegister(uint8_t reg,uint16_t &value){
   if(!flytec_rtos::remoteI2cAllowed())return false;
   Wire.beginTransmission(cfg.address); Wire.write(reg);
@@ -19,6 +21,7 @@ static bool readRegister(uint8_t reg,uint16_t &value){
   if(Wire.requestFrom((int)cfg.address,2)!=2) return false;
   value=(uint16_t)Wire.read()<<8; value|=(uint8_t)Wire.read(); return true;
 }
+// Start and poll one single-ended ADS1115 conversion, rejecting timeout and negative readings.
 static bool readChannel(uint8_t channel,int &out){
   if(channel>3) return false;
   // MUX=100..111 selects AIN0..AIN3 against GND; OS starts conversion.
@@ -38,6 +41,7 @@ static bool readChannel(uint8_t channel,int &out){
   out=constrain((int)signedRaw,0,32767)*4095L/32767L;
   return true;
 }
+// Validate the address and four unique ADC channels, then probe the ADS1115 before marking ready.
 bool joystickAdc_begin(const JoystickAdcConfig &config){
   // A reinitialisation failure must revoke any previous ready state.
   ready=false;
@@ -54,6 +58,7 @@ bool joystickAdc_begin(const JoystickAdcConfig &config){
   ready=readRegister(ADS_REG_CONFIG,configRegister);
   return ready;
 }
+// Read all four configured axes into temporaries and publish them only as a complete frame.
 bool joystickAdc_read(int &leftX,int &leftY,int &rightX,int &rightY){
   if(!ready)return false;
   // Publish a complete 4-axis frame or nothing; never expose half-read data.
@@ -64,4 +69,5 @@ bool joystickAdc_read(int &leftX,int &leftY,int &rightX,int &rightY){
   leftX=lx;leftY=ly;rightX=rx;rightY=ry;
   return true;
 }
+// Report whether the last ADS1115 initialization probe succeeded.
 bool joystickAdc_isReady(){return ready;}

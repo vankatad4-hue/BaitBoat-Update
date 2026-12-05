@@ -12,6 +12,9 @@ struct JoystickAdcConfig {
   uint8_t channelRightX;
   uint8_t channelRightY;
 };
+// Probe/configure the ADS1115 with a valid address and four distinct channels.
 bool joystickAdc_begin(const JoystickAdcConfig &config = {remote_pins::ADS1115_AXES,0,1,2,3});
+// Read a complete left/right X/Y sample frame, leaving outputs unchanged on failure.
 bool joystickAdc_read(int &leftX, int &leftY, int &rightX, int &rightY);
+// Return whether initialization has successfully probed the ADC.
 bool joystickAdc_isReady();
