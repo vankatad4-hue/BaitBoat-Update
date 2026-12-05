@@ -5,15 +5,18 @@
 #include <cstdio>
 static uint8_t active = 0;
 static bool ready = false;
+// Build the SD root directory for a numbered lake profile.
 static String root(uint8_t n) {
     char path[16];
     snprintf(path,sizeof(path),"/Lake_%02u",(unsigned)n+1);
     return String(path);
 }
+// Ensure a lake profile directory exists, creating it only when needed.
 static bool ensure(uint8_t n) {
     String p=root(n);
     return SD.exists(p.c_str()) || SD.mkdir(p.c_str());
 }
+// Read and validate a two-byte lake selector with its inverted-byte integrity check.
 static bool readSelection(const char *path,uint8_t &n) {
     File f=SD.open(path,FILE_READ);
     if(!f || f.size()!=2) return false;
@@ -21,6 +24,7 @@ static bool readSelection(const char *path,uint8_t &n) {
     if(a<0 || a>=LAKE_COUNT || c!=(a^0xff)) return false;
     n=(uint8_t)a; return true;
 }
+// Initialize lake storage, create profile directories, and recover the active selector from backup.
 bool lakeStorage_begin(bool sdReady) {
     ready=false; active=0;
     if(!sdReady || SD.cardType()==CARD_NONE) return false;
@@ -31,12 +35,16 @@ bool lakeStorage_begin(bool sdReady) {
     }
     ready=true; return true;
 }
+// Return the in-memory active lake profile index.
 uint8_t lakeStorage_active(){return active;}
+// Report whether storage was initialized and the SD card remains present.
 bool lakeStorage_ready(){return ready && SD.cardType()!=CARD_NONE;}
+// Resolve an absolute profile-relative path while rejecting traversal and unavailable storage.
 String lakeStorage_path(const char *relative){
     if(!lakeStorage_ready() || !relative || relative[0]!='/' || strstr(relative,"..")) return String();
     return root(active)+relative;
 }
+// Switch active profiles only with confirmed STOP, manual mode, idle motors and healthy radio.
 bool lakeStorage_select(uint8_t n){
     if(!lakeStorage_ready() || n>=LAKE_COUNT || boatState.mode!=MODE_MANUAL ||
        !boatState.emergencyStop || !boatState.emergencyStopConfirmed ||
@@ -69,6 +77,7 @@ bool lakeStorage_select(uint8_t n){
     active=n; return true;
 }
 
+// Resolve the active map slot from primary/backup selectors, defaulting to slot zero only if absent.
 static bool mapSlot(uint8_t &slot) {
     if(!lakeStorage_ready()) return false;
     String current=lakeStorage_path("/map_slot.bin"), backup=lakeStorage_path("/map_slot.bak");
@@ -77,9 +86,13 @@ static bool mapSlot(uint8_t &slot) {
     if(SD.exists(current.c_str()) || SD.exists(backup.c_str())) return false;
     slot=0; return true;
 }
+// Build the directory path for a selected map slot inside the active lake profile.
 static String mapRoot(uint8_t slot) {return lakeStorage_path(slot==0?"/maps":"/maps-alt");}
+// Return the currently active map directory, or an empty string when its selector is invalid.
 String lakeStorage_mapRoot(){uint8_t slot;return mapSlot(slot)?mapRoot(slot):String();}
+// Return the inactive map directory used to stage an atomic map-pack replacement.
 String lakeStorage_mapStage(){uint8_t slot;return mapSlot(slot)?mapRoot(1-slot):String();}
+// Create each missing directory component of a validated absolute SD path.
 bool lakeStorage_makeDirectories(const char *path){
     if(!lakeStorage_ready() || !path || path[0]!='/') return false;
     String dir(path);
@@ -90,6 +103,7 @@ bool lakeStorage_makeDirectories(const char *path){
     }
     return true;
 }
+// Promote a staged map slot by verifying its selector and preserving the previous active slot.
 bool lakeStorage_commitMap(const String &stagedRoot){
     uint8_t old; if(!mapSlot(old) || stagedRoot!=mapRoot(1-old))return false;
     uint8_t next=1-old, check;
@@ -112,11 +126,13 @@ bool lakeStorage_commitMap(const String &stagedRoot){
 }
 
 struct LakeNameRecord { char name[LAKE_NAME_BYTES]; uint32_t checksum; };
+// Compute the fixed-width FNV-1a checksum used to detect damaged lake-name records.
 static uint32_t nameChecksum(const char *data){
     uint32_t h=2166136261UL;
     for(size_t i=0;i<LAKE_NAME_BYTES;++i){h^=(uint8_t)data[i];h*=16777619UL;}
     return h;
 }
+// Read a complete lake-name record and reject empty, unterminated or checksum-invalid contents.
 static bool readName(const String &path,LakeNameRecord &r){
     File f=SD.open(path.c_str(),FILE_READ);
     if(!f)return false;
@@ -124,6 +140,7 @@ static bool readName(const String &path,LakeNameRecord &r){
     f.close();
     return ok&&r.name[0]&&memchr(r.name,0,sizeof(r.name))&&r.checksum==nameChecksum(r.name);
 }
+// Return the saved profile name, a default name for a new profile, or false for damaged storage.
 bool lakeStorage_getName(uint8_t lake,char *name,size_t capacity){
     if(!name||!capacity||lake>=LAKE_COUNT)return false;
     snprintf(name,capacity,"Lake %02u",(unsigned)lake+1);
@@ -134,6 +151,7 @@ bool lakeStorage_getName(uint8_t lake,char *name,size_t capacity){
     }
     return !SD.exists((root(lake)+"/name.bin").c_str())&&!SD.exists((root(lake)+"/name.bak").c_str());
 }
+// Validate and atomically replace a profile name while keeping a readable previous copy as backup.
 bool lakeStorage_setName(uint8_t lake,const char *name){
     if(!lakeStorage_ready()||lake>=LAKE_COUNT||!name)return false;
     size_t n=strlen(name);if(!n||n>=LAKE_NAME_BYTES)return false;
@@ -155,6 +173,7 @@ bool lakeStorage_setName(uint8_t lake,const char *name){
     return SD.rename(tmp.c_str(),dst.c_str());
 }
 
+// Refresh the map selector backup before import so interrupted replacement retains the active map.
 bool lakeStorage_prepareMapStage(){
     uint8_t activeSlot,check;
     if(!mapSlot(activeSlot))return false;
@@ -171,16 +190,19 @@ bool lakeStorage_prepareMapStage(){
     return n==2&&readSelection(bak.c_str(),check)&&check==activeSlot;
 }
 
+// Read a persisted map zoom value and validate its allowed range and complement byte.
 static bool readZoom(const String &path,uint8_t &zoom){
  File f=SD.open(path.c_str(),FILE_READ);if(!f||f.size()!=2)return false;
  int z=f.read(),v=f.read();f.close();if(z<5||z>19||v!=(z^0xff))return false;
  zoom=(uint8_t)z;return true;
 }
+// Return the persisted zoom, falling back to backup and then the default zoom level.
 uint8_t lakeStorage_getZoom(){
  uint8_t zoom=15;
  if(lakeStorage_ready()&&!readZoom(lakeStorage_path("/zoom.bin"),zoom))readZoom(lakeStorage_path("/zoom.bak"),zoom);
  return zoom;
 }
+// Persist a supported zoom value through a verified temporary file and rotate the previous value.
 bool lakeStorage_setZoom(uint8_t zoom){
  if(!lakeStorage_ready()||zoom<5||zoom>19)return false;
  String dst=lakeStorage_path("/zoom.bin"),bak=lakeStorage_path("/zoom.bak"),tmp=lakeStorage_path("/zoom.tmp");

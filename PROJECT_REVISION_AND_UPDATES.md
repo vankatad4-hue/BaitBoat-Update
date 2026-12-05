@@ -693,3 +693,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Documented the Mission UI storage fallback, GPS freshness and persistence guards, waypoint editing, explicit release-channel planning, mission-state display, STOP handling, timer refresh and exported waypoint/home APIs.
 - Targeted signature scan found no uncommented definitions in `Remote/source/mission_ui.cpp`; `git diff --check` passes. Comment-only; no build, test, flash or hardware check was run.
+
+### Remote lake storage/UI function contracts — 2026-12-05
+
+- Documented profile selection and recovery, map-slot promotion and backup, lake-name and zoom record validation, and the Lake UI's editing, keyboard and activation callbacks.
+- Targeted signature scan found no uncommented definitions in `Remote/source/lake_storage.cpp` or `lake_ui.cpp`; `git diff --check` passes. Comment-only; no build, test, flash or hardware check was run.
