@@ -531,3 +531,4 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 - Further Boat and Remote code review remains open, including safe consolidation opportunities and function-level comments.
 - Boat sonar power commands now fail closed on blocked or short UART writes and only start their reply timeout after the full command frame is accepted.
 - Start the Boat's 2-second application timeout at actual sonar request admission, not earlier command receipt. On authenticated session rollover, allow the latest still-fresh echo profile to be offered again to the newly connected Remote.
+- Commit `2685650600d706e15420f2236b381799fd5c8a28` was confirmed as the GitHub branch head for `platformio-unified-r30h20`.
