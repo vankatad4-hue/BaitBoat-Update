@@ -15,7 +15,7 @@ Neither carrier carries motor current, solenoid current, a motor bridge, or a re
 
 ## Combined Boat + Sonar carrier boundaries
 
-- Boat controller baseline: ESP32-S3 DevKitC-1 with N32R16V module. Sonar controller baseline: the owner-described 4 MB, 40-pin classic ESP32 DevKit clone. The exact Sonar product/revision is unresolved; official DevKitC V4 documentation shows 38 header pins, so do not release its socket footprint from the generic fit model.
+- Boat controller baseline: ESP32-S3 DevKitC-1 with N32R16V module. Sonar controller baseline: owner-confirmed 4 MB classic ESP32 board with 38 header pins (19 per row). The exact product/revision, row spacing, body and USB outline remain unresolved; keep the socket footprint provisional until manufacturer CAD is matched.
 - Preserve the canonical assignments in `Boat/source/boat_pin_assignments.h`; do not treat reserved GPIO1, GPIO2, GPIO41 or GPIO42 as spare pins.
 - Candidate external connectors: GNSS UART, GY-91/BMP280 I²C, INA231 I²C, MCP23017 I²C, nRF24 SPI/control, E22 UART/control, transducer connector, and separately keyed Sonar power/test interfaces. The Boat↔Sonar UART is an internal inter-controller path on this combined PCB, not a connector to a separate shield.
 - Boat GPIO21 RX and GPIO47 TX, Sonar GPIO22 TX/GPIO17 RX/GPIO33 RTC wake, and candidate level translator remain unsigned. GPIO47 on the selected N32R16V is a 1.8 V domain; never connect it directly to the Sonar ESP32 3.3 V domain. Keep UART/wake series links DNP until pin, translator, default-state, and voltage audits are signed. The old Open Echo direct GPIO map is not used.

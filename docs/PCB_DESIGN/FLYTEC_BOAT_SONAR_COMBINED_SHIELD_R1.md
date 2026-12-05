@@ -4,11 +4,11 @@
 
 ## Decision and trial envelope
 
-Combine the Boat ESP32-S3 carrier interface and independent 4 MB / 40-pin classic ESP32 Sonar coprocessor with the TUSS4470 front end on one custom PCB. Keep Remote on its own shield. The Open Echo shield is excluded; use the TUSS4470 circuit as the design reference. Keep motor drivers and solenoid drivers off this PCB.
+Combine the Boat ESP32-S3 carrier interface and independent 4 MB / 38-pin classic ESP32 Sonar coprocessor with the TUSS4470 front end on one custom PCB. Keep Remote on its own shield. The Open Echo shield is excluded; use the TUSS4470 circuit as the design reference. Keep motor drivers and solenoid drivers off this PCB.
 
 Use the historical **77 × 79 mm** carrier outline as a trial target because the owner asked to explore the old free-space dimensions. This is not a measured hull opening or a currently validated mechanical limit. Board height, mounting holes, cover clearance, connector access and antenna keepouts are unknown. Archived project notes also disagree between a 14 mm carrier envelope and approximately 30 mm compartment height; neither is treated as verified.
 
-The R1 concept SVG is an illustrative block layout and is not dimensionally authoritative. The current KiCad fit trial places the two approximate 54 × 28 mm DevKit outlines side by side and reserves a 71 × 14 mm bottom band for TUSS/AFE and power blocks. That modeled band may be too small for the final circuitry; the exact S3 DevKit variant, connector projections, socket/keepouts, and owner's 40-pin classic board revision still need manufacturer CAD. Use the [KiCad trial SVG](combined_fit_trial/flytec_combined_fit_trial.svg) when reviewing the modeled 77 × 79 mm envelope; neither preview establishes hull fit.
+The R1 concept SVG is an illustrative block layout and is not dimensionally authoritative. The current KiCad fit trial places the two approximate 54 × 28 mm DevKit outlines side by side and reserves a 71 × 14 mm bottom band for TUSS/AFE and power blocks. That modeled band may be too small for the final circuitry; the exact S3 DevKit variant, connector projections, socket/keepouts, and owner's 38-pin classic board revision still needs manufacturer CAD for its exact outline. Use the [KiCad trial SVG](combined_fit_trial/flytec_combined_fit_trial.svg) when reviewing the modeled 77 × 79 mm envelope; neither preview establishes hull fit.
 
 ## Electrical architecture
 
@@ -46,11 +46,11 @@ The LTspice behavioral model in [`simulation/`](simulation/README.md) verifies a
 
 Installed KiCad 10.0.8 and created a [mechanical fit-check project](combined_fit_trial/README.md). Its nominal 77 × 79 mm geometry check passes: body/courtyard rectangles are inside the outline, the trial module courtyards leave 1.20 mm between them, the AFE band begins 1.10 mm below the module courtyard, and the USB projections retain 2.60 mm edge margins. KiCad CLI reports zero DRC violations for this model.
 
-This is not a verified module fit. The selected official ESP32-DevKitC V4 documentation exposes 19 pins on each side (38 total), while the owner has described a 40-pin board. Therefore the Sonar sockets and body remain generic placeholders. The model also has no production footprints, real schematic nets, component courtyards, 3D module models, antenna copper keepouts, or connector cutouts; the zero-violation DRC does not cover those omissions. Treat the fit as a useful software geometry preview only. See [the generated KiCad SVG preview](combined_fit_trial/flytec_combined_fit_trial.svg).
+This is not a verified module fit. The owner confirmed 19 pins per side (38 total), resolving the prior pin-count discrepancy. The exact Sonar board manufacturer/revision, socket spacing, body, USB projection and antenna placement remain unverified; the regenerated 38-pin socket is still generic. The model also has no production footprints, real schematic nets, component courtyards, 3D module models, antenna copper keepouts, or connector cutouts; the zero-violation DRC does not cover those omissions. Treat the fit as a useful software geometry preview only. See [the generated KiCad SVG preview](combined_fit_trial/flytec_combined_fit_trial.svg).
 
 ## Next design steps
 
-1. Match the user's 40-pin board to an exact product/revision and import its dimension/PCB CAD; the official DevKitC V4 model is 38-pin. Import the exact S3 DevKit CAD as well.
+1. Match the owner-confirmed 38-pin Sonar board to its exact product/revision and import its dimension/PCB CAD. Import the exact S3 DevKit CAD as well.
 2. Capture the integrated schematic from the TUSS4470 TI reference and audited controller pin map. Use globally unique reference designators and the correct 1.8↔3.3 V Boat/Sonar logic interface.
 3. Perform ERC, footprints, 3D clearance and DRC against the 77 × 79 mm trial outline. The result only proves the modeled geometry; it cannot prove the hull opening.
 4. If the modeled assembly does not leave adequate AFE, connector and antenna clearance, enlarge the PCB or move the DevKit modules; do not compress unsafe RF or pulse-current spacing to satisfy the old envelope.

@@ -2,7 +2,7 @@
 
 > Superseded mechanical architecture: the active concept now combines Boat + Sonar on a single carrier. See [combined shield R1](FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md) and its [KiCad nominal fit trial](combined_fit_trial/README.md). The TUSS4470 circuit notes remain reference material; this standalone carrier is not a separate board release.
 
-**Status:** architecture and schematic-stage proposal. The Open Echo board is dropped. This custom PCB combines the user's 4 MB, 40-pin classic ESP32 DevKitC carrier with a TUSS4470 analog front-end and transducer interface. It is not fabrication-ready and the acquisition software remains disarmed.
+**Status:** architecture and schematic-stage proposal. The Open Echo board is dropped. This custom PCB combines the owner-confirmed 4 MB, 38-pin classic ESP32 carrier (exact DevKit model/revision unresolved) with a TUSS4470 analog front-end and transducer interface. It is not fabrication-ready and the acquisition software remains disarmed.
 
 ## Architecture
 

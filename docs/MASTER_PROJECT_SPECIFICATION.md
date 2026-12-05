@@ -34,7 +34,7 @@ Three processors, two logical radio endpoints:
 
 - **Boat:** ESP32-S3-DevKitC-1-N32R16V; sensors, navigation, propulsion, releases, battery, safety state and communications.
 - **Remote:** Waveshare ESP32-S3-Touch-LCD-4.3 Standard, SKU 25948, 800×480; LVGL, joystick/buttons, maps, waypoint/mission management and telemetry.
-- **Sonar:** owner-held classic ESP32 DevKit, 4 MB flash, described as 40-pin; exact clone/revision unresolved (official Espressif DevKitC V4 has 38 pins). Dedicated ultrasonic front end and processing. Bidirectional project UART to Boat. Boat forwards sonar data over the primary radio to Remote; no separate sonar radio.
+- **Sonar:** owner-confirmed classic ESP32 DevKit with 4 MB flash and 38 header pins (19 per row); exact manufacturer/revision remains unresolved. Dedicated ultrasonic front end and processing. Bidirectional project UART to Boat. Boat forwards sonar data over the primary radio to Remote; no separate sonar radio.
 
 Physical PCB topology is separable from processor roles. Latest proposal combines Boat and Sonar controllers and custom TUSS4470 front end on one carrier; Remote retains its own carrier. Separate carrier designs are historical alternatives. See section 21.
 
@@ -188,7 +188,7 @@ Owner wants Lucky D+T water temperature as a digital thermometer value in the ex
 
 ## 21. PCB and electrical requirements
 
-Latest proposal: one combined Boat/Sonar low-voltage carrier holding both DevKit modules and custom TUSS4470 AFE; separate Remote low-voltage carrier. Earlier three-board topology is historical. Preserve external MDD20A and EKM014 actuator power stages; no motor/solenoid current routed through carrier. See [combined shield R1](PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md) and [carrier requirements](BOAT_REMOTE_MODULE_CARRIER_PCB_REQUIREMENTS_R1.md). Trial 77×79 mm outline is not a measured hard limit; old 14/30 mm height notes conflict. Owner allows modular space use; measure exact hull/cover and parts. The owner's 40-pin Sonar board differs from the official 38-pin DevKitC; no production footprint approved.
+Latest proposal: one combined Boat/Sonar low-voltage carrier holding both DevKit modules and custom TUSS4470 AFE; separate Remote low-voltage carrier. Earlier three-board topology is historical. Preserve external MDD20A and EKM014 actuator power stages; no motor/solenoid current routed through carrier. See [combined shield R1](PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md) and [carrier requirements](BOAT_REMOTE_MODULE_CARRIER_PCB_REQUIREMENTS_R1.md). Trial 77×79 mm outline is not a measured hard limit; old 14/30 mm height notes conflict. Owner allows modular space use; measure exact hull/cover and parts. The owner confirmed the Sonar ESP32 has 38 header pins (19 per row); exact manufacturer/revision and mechanical CAD remain TBD, so no production footprint is approved.
 
 Provide unique keyed connectors, pin-1/mating views, signal directions and voltage domains, regulated power, fusing/decoupling/grounding, RF/analogue separation, safe default states, debug/test points, mounting and thermal analysis, BOM, schematic/CAD, PCB files, ERC/DRC, assembly and 3D clearance. The nominal fit trial and simulation are not electrical or mechanical acceptance. No fabrication/energizing until signoff.
 

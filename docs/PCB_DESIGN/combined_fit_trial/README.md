@@ -20,20 +20,19 @@ schematic are present, that DRC result does **not** validate the actual module
 body, connector access, mounting holes, analog clearances, antenna zones, nets,
 ERC or fabrication readiness.
 
-**Software-only check, 2026-12-05:** The generator reported PASS for all nominal
-rectangles, a 1.20 mm module-courtyard gap, a 1.10 mm AFE-band gap, and 2.60 mm
-USB edge margins. KiCad 10.0.8 CLI DRC reported 0 violations and 0 unconnected
-pads on the placeholder board. This confirms only the geometry and empty model
-checks; it does not validate exact module fit, electrical nets, or the hull.
+**Historical software-only check, 2026-12-05:** The previous 40-pin model
+reported PASS for its nominal rectangles and 0 KiCad DRC violations. The model
+has since been updated to the owner-confirmed 38-pin count; the results below
+apply to the regenerated 38-pin placeholder.
 
 ## Model assumptions and blocker
 
 - Boat DevKit is modeled as a 54.4 × 27.9 mm body with 22 × 2 header pads.
-- Sonar is modeled as a 54.4 × 27.9 mm generic 40-pin clone with 20 × 2 pads.
-- The classic ESP32-DevKitC V4 in Espressif's official guide has 19 pins per
-  header (38 total), not 40. The user's stated 40-pin board therefore needs
-  its exact maker/model CAD or product listing before its socket and keepout
-  footprint can be approved.
+- Sonar is modeled as a 54.4 × 27.9 mm classic ESP32 board with 19 × 2 header pads (38 total), matching the owner-confirmed pin count.
+- The owner has confirmed 38 header pins (19 per row), resolving the earlier
+  38-versus-40 count discrepancy. The exact maker/model, row spacing, body and
+  USB dimensions, and antenna placement still need manufacturer CAD before the
+  generic socket and keepout can be approved.
 - Both boards' precise USB projection and antenna placement remain placeholders.
 - The nominal USB edge margin is 2.6 mm at both ends; a real connector opening
   and insertion clearance may require board-edge notches or a larger outline.

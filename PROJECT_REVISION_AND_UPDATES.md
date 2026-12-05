@@ -496,3 +496,9 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 - Corrected the carrier requirements and candidate assembly BOM to the current two-board design: combined Boat + Sonar carrier, separate Remote carrier. The earlier three-board preview remains historical.
 - KiCad 10.0.8 mechanical fit generator passed the nominal 77 × 79 mm outline checks (1.20 mm between module courtyards, 1.10 mm to the AFE reserve, 2.60 mm USB edge margins); CLI DRC reported 0 violations and 0 unconnected pads for the placeholder PCB.
 - These results check modeled geometry only. The exact 40-pin Sonar DevKit, real footprints/connectors, hull dimensions, mounting/height clearances, electrical schematic, ERC and DRC for a routed design remain unresolved. No firmware tests/builds or physical measurements were run.
+
+### Combined Boat + Sonar carrier: owner-confirmed 38-pin board — 2026-12-05
+
+- The Sonar ESP32 count is confirmed as 38 header pins (19 per row). Updated the combined-shield mechanical placeholder, candidate BOM and design notes accordingly; exact manufacturer/revision and mechanical dimensions remain unresolved.
+- Regenerated the 77 × 79 mm fit model and SVG. Modeled rectangle checks passed; KiCad 10.0.8 DRC reported 0 violations and 0 unconnected pads. These results validate only generic unnetted placeholder geometry, not physical fit or fabrication readiness.
+- No firmware tests/builds or hardware checks were run. Next gate is importing manufacturer CAD for the exact 38-pin module. Boat VER014 and Remote VER028 remain unchanged.

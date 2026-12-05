@@ -19,7 +19,7 @@ Use for GPIO assignment, connector maps, PCB shields/carriers, Sonar and Remote 
 - The current concept combines Boat and Sonar controller hardware with the TUSS4470 front end on one carrier; Remote remains separate.
 - Motor and solenoid power-driver stages are outside the module-carrier shield scope.
 - Candidate GPIOs and light-driver suggestions remain unsigned until voltage, boot/reset state, routing, load current, default-off behavior, and power sequencing are checked.
-- The 4 MB, 40-pin classic ESP32 clone and Lucky D+T probe/monitor are not fully identified. Keep sensor decoders, RS transceivers, and production footprints unselected until exact hardware evidence exists.
+- The owner confirmed 38 header pins on the 4 MB classic ESP32 Sonar board, but its exact manufacturer/revision and mechanical CAD remain unresolved. The Lucky D+T probe/monitor is also unidentified. Keep sensor decoders, RS transceivers, and production footprints unselected until exact hardware evidence exists.
 - For the Remote, preserve the centered display, top joystick placement, and button layout in the latest approved concept; validate the real screen, battery, antennas, joystick clearances, fasteners, and print-bed envelope before claiming fit.
 
 ## Design output

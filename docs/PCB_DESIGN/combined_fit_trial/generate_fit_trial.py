@@ -4,7 +4,7 @@ Run with KiCad's bundled Python, which provides the pcbnew module:
   <KiCad>/bin/python.exe generate_fit_trial.py
 
 This deliberately does not create an electrical schematic or fabrication data.
-The generic 40-pin Sonar board outline must be replaced with exact manufacturer
+The generic 38-pin Sonar board outline must be replaced with exact manufacturer
 CAD before the footprint or fit can be considered verified.
 """
 
@@ -95,7 +95,7 @@ def main():
     # Portrait arrangement puts USB projections outward, leaving a lower band
     # and narrow right strip for the AFE, power, translator, and connectors.
     add_devkit(board, "J_BOAT", "S3 N32R16V 44P nominal", 22.75, 32.5, 22, "left")
-    add_devkit(board, "J_SONAR", "Classic ESP32 40P clone nominal", 54.25, 32.5, 20, "right")
+    add_devkit(board, "J_SONAR", "Classic ESP32 38P confirmed; outline nominal", 54.25, 32.5, 19, "right")
 
     # The right-hand strip is reserved for AFE, power, translator and probe
     # interfaces. These boxes are mechanical keep-in placeholders, not selected
@@ -144,7 +144,7 @@ def main():
     print("Nominal carrier envelope: 77 x 79 mm")
     print(f"Nominal rectangle checks: PASS; module courtyard gap={courtyard_gap:.2f} mm, AFE band gap={afe_gap:.2f} mm")
     print(f"Nominal USB edge margins: Boat={usb_edge_margins[0]:.2f} mm, Sonar={usb_edge_margins[1]:.2f} mm")
-    print("Warning: classic official DevKitC V4 is 38-pin; 40-pin Sonar clone footprint is generic/unverified.")
+    print("Owner confirmed 38 Sonar header pins; exact manufacturer outline remains generic/unverified.")
     print("Warning: board contains no schematic, nets, selected AFE footprints or fabrication-approved geometry.")
 
 

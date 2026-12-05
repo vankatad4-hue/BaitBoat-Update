@@ -1360,3 +1360,10 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Ran the existing KiCad 10.0.8 mechanical fit generator: nominal 77 × 79 mm rectangle checks passed, including 1.20 mm module-courtyard spacing, 1.10 mm AFE-band spacing, and 2.60 mm USB edge margins. KiCad CLI DRC on the stored placeholder PCB reported 0 violations and 0 unconnected pads.
 - This is software-only geometry evidence. The board contains generic module outlines and unnetted placeholders; the exact 40-pin Sonar DevKit model, real connectors/AFE footprints, hull opening, mounting holes, height, antenna zones, schematic/ERC, and electrical routing remain unverified. Zero DRC violations do not establish physical fit or fabrication readiness.
 - No firmware build/test or hardware check was run. Next design gate: match the exact Sonar DevKit revision and update its CAD outline before using this fit result as a footprint decision; retain all unapproved signal and power links as DNP.
+
+### Owner-confirmed 38-pin Sonar board fit update — 2026-12-05
+
+- The owner confirms the Sonar ESP32 board has 38 header pins (19 per row), resolving the earlier 38-versus-40 count discrepancy. The exact manufacturer, product/revision, row spacing, body, USB projection and antenna geometry remain unidentified.
+- Updated the combined Boat + Sonar mechanical trial to use 19 × 2 Sonar pads and refreshed its SVG preview. Nominal rectangle checks pass at 77 × 79 mm: 1.20 mm module-courtyard gap, 1.10 mm AFE reserve gap and 2.60 mm USB-edge margins. KiCad 10.0.8 DRC reports 0 violations and 0 unconnected pads for the placeholder board.
+- These are modeled-geometry checks only. The module outline and socket remain generic; exact footprint fit, hull/cover clearance, electrical schematic/ERC/routed-board DRC and fabrication readiness are not established. No firmware tests/builds or hardware checks were run.
+- Next CAD gate: identify the exact 38-pin board/revision and import its manufacturer CAD before treating the model as dimensionally verified. Boat VER014 and Remote VER028 remain unchanged.
