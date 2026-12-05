@@ -569,3 +569,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Reviewed the Boat application/safety boundary and pure mission supervisors; added function-level contracts to missing public methods without changing behavior.
 - Reference scan found no revision-style Markdown record with zero repository text references. This is only a candidate filter; authority consolidation remains the way to distinguish current instructions from linked history. No build, test or hardware check was run.
+
+### Remote command API and checkpoint correction — 2026-12-05
+
+- Documented the Remote command API contracts for STOP, manual control, Home/mission routing, sonar sleep/wake, independent releases and the disabled-by-default Lights output.
+- Corrected the continuation checkpoint's top-level current summary to the owner-confirmed Sonar board count and current combined-carrier proposal; retained dated historical decisions. Comment-only source changes; no build/test/hardware checks were run.

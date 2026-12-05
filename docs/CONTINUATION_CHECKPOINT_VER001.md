@@ -17,7 +17,7 @@ Active branch: `platformio-unified-r30h20` (parent `hardware-ready-dual-radio-r1
 
 ## Standing project decisions
 
-Boat ESP32-S3-DevKitC-1-N32R16V, differential brushed motors, MDD20A, EKM014, M100 PRO GNSS/compass, GY-91, INA231, MCP23017. Remote Waveshare ESP32-S3 Touch LCD 4.3, Bulgarian LVGL UI, two joysticks, physical buttons, offline SD maps, 16 waypoints. VS Code + PlatformIO primary, Arduino reference secondary. nRF24L01+ PA/LNA primary, authenticated LoRa backup. Owner-selected software-only failsafe, STOP priority, dual-link loss >10 s RTH, low battery mission abort/RTH. Sonar selection pending. Production Legacy-only; experimental workers/upload locked. Boat VER014 / Remote VER028 frozen.
+Boat ESP32-S3-DevKitC-1-N32R16V, differential brushed motors, MDD20A, EKM014, M100 PRO GNSS/compass, GY-91, INA231, MCP23017. Remote Waveshare ESP32-S3 Touch LCD 4.3, Bulgarian LVGL UI, two joysticks, physical buttons, offline SD maps, 16 waypoints. VS Code + PlatformIO primary, Arduino reference secondary. nRF24L01+ PA/LNA primary, authenticated LoRa backup. Owner-selected software-only failsafe, STOP priority, dual-link loss >10 s RTH, low battery mission abort/RTH. Sonar uses a dedicated classic ESP32 DevKit (owner-confirmed 4 MB / 38 header pins) with a candidate TUSS4470 front end on the combined Boat + Sonar carrier concept; exact DevKit variant and electrical design remain unverified. Production Legacy-only; experimental workers/upload locked. Boat VER014 / Remote VER028 frozen.
 
 **Convention:** oldest-first history, newest continuation at the bottom. Preserve historical wording and evidence, including superseded decisions. Within a date, order by milestone and original follow-up sequence where timestamps are unavailable. Historical "current" or "next" statements are not active instructions. Append future updates at the bottom only.
 
@@ -29,7 +29,8 @@ Read this file first. It supersedes the earlier Heltec/central-carrier/PCB-era c
 
 - Boat software: local 3S battery monitor, low-battery outbound hold, validated Home diversion, critical STOP and stale-ADC STOP.
 - Remote software: Boat battery voltage/estimated-percent indicator, green/yellow/red colors, Bulgarian recharge/RTH/critical STOP warnings and stale/red telemetry mission-preparation block.
-- Candidate Boat GPIO/header map and full J1/J3 crosswalk are prepared. **They are not signed** because the ESP32-S3-DevKitC-1-N32R16V board has not been purchased/inspected. Firmware pin-audit flags remain 0 and the tracker sensor profile remains uncommissioned.
+- Candidate Boat GPIO/header map and full J1/J3 crosswalk are prepared. **They are not signed** because the ESP32-S3-DevKitC-1-N32R16V board has not been purchased/inspected. Firmware pin-audit flags remain 0 and the selected hardware profile remains uncommissioned.
+- The Sonar ESP32's 4 MB flash and 38 header pins are owner-confirmed; exact 32E/32UE/clone revision and antenna geometry remain unknown. Combined Boat + Sonar and separate Remote carriers are design concepts, not fabrication-ready boards.
 - Boat and Remote remain design/software targets, not physically commissioned. Keep actual motors and solenoids disconnected until dummy-load acceptance.
 - Boat VER014 and Remote VER028 remain current version markers. No release bump or physical acceptance is authorized by CI.
 
@@ -1442,3 +1443,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Reviewed `Boat/source/boat_application_port.cpp`, `mission_controller.h`, and `mission_execution.h`. Added missing function contracts for driver attachment, sonar-power request admission, mission state transitions, and execution outcomes; no executable logic changed.
 - Static document-name reference scan found no revision-style Markdown files with zero references in repository Markdown/HTML/YAML/JSON. This does not prove every reference is current; the nine confirmed superseded documents remain in indexed archives, and the authority index is the current entry point.
 - `git diff --check` passes. No firmware build, host test, flash, or hardware check was run. Continue the function-comment audit on active Remote UI/application and review the remaining revision/checkpoint files for contradictory present-tense status.
+
+### Remote command API and checkpoint consistency — 2026-12-05
+
+- Added function contracts in `Remote/source/boat_commands.cpp` for transport binding, command stamping, STOP/clear, manual/Home transitions, sonar power, independent release requests and gated Lights. No executable statements changed; static review found no new defect in this slice.
+- Corrected the checkpoint's current standing-decision summary: Sonar selection is no longer marked pending, the owner-confirmed 4 MB / 38-header-pin classic ESP32 and combined Boat + Sonar carrier concept are represented, and exact board/electrical acceptance remains open. Historical statements elsewhere in this chronological file were left intact.
+- No build, test, flash or hardware check was run. Continue looking for present-tense contradictions in active authority documents and audit Remote input/UI code.

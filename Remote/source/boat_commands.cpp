@@ -14,6 +14,7 @@ static BoatCommandTransport commandTransport = nullptr;
 // REGISTER RADIO TRANSPORT
 // --------------------------------------------------
 
+// Bind the synchronous command adapter used by Remote UI actions for the Boat.
 void boatCommands_setTransport(BoatCommandTransport transport)
 {
     // Save the radio transmission function.
@@ -24,6 +25,8 @@ void boatCommands_setTransport(BoatCommandTransport transport)
 // INTERNAL COMMAND SENDER
 // --------------------------------------------------
 
+// Stamp one logical command and submit it through the registered transport;
+// a missing adapter fails closed and every retry keeps the assigned wire ID.
 static bool sendCommand(BoatCommand &command)
 {
     // Do not transmit if no radio transport is registered.
@@ -48,6 +51,7 @@ static bool sendCommand(BoatCommand &command)
 // EMERGENCY STOP
 // --------------------------------------------------
 
+// Submit the highest-priority emergency stop request to the radio adapter.
 bool boatCommands_sendStop()
 {
     // Create an emergency stop command.
@@ -63,6 +67,7 @@ bool boatCommands_sendStop()
 // CLEAR EMERGENCY STOP
 // --------------------------------------------------
 
+// Request STOP clear only after primary-link and calibrated neutral evidence pass locally.
 bool boatCommands_clearStop()
 {
     const auto j=joystick_getSnapshot();
@@ -80,6 +85,7 @@ bool boatCommands_clearStop()
 // CHANGE OPERATING MODE
 // --------------------------------------------------
 
+// Route mode changes through the mission protocol or restricted manual/Home paths.
 bool boatCommands_setMode(BoatMode mode)
 {
     // Reject invalid mode values.
@@ -119,6 +125,7 @@ bool boatCommands_setMode(BoatMode mode)
 // MANUAL MOTOR CONTROL
 // --------------------------------------------------
 
+// Send clamped stick outputs only while authenticated manual operation is confirmed.
 bool boatCommands_setManualMotors(int16_t left, int16_t right)
 {
     // Defense in depth: reject movement requests outside confirmed manual operation.
@@ -146,6 +153,7 @@ bool boatCommands_setManualMotors(int16_t left, int16_t right)
     return sendCommand(command);
 }
 
+// Request sonar sleep/wake on the primary link and return its correlated command ID.
 bool boatCommands_setSonarEnabled(bool enabled, uint16_t *commandId)
 {
     if (!commandId || !boatRadio_primaryConnected() || (enabled && boatState.failsafeActive))
@@ -173,9 +181,12 @@ static bool releaseRequestAllowed()
 // --------------------------------------------------
 // Combined hopper/hook commands are intentionally disabled; the new
 // independent channel functions below are the only release API.
+// Compatibility API: reject combined bait release because its channel is ambiguous.
 bool boatCommands_releaseBait(){ return false; }
+// Compatibility API: reject combined hook release because its channel is ambiguous.
 bool boatCommands_releaseHook(){ return false; }
 
+// Submit one independent hopper/hook release after all local safety gates pass.
 static bool sendIndependentRelease(BoatCommandType type)
 {
     if (!releaseRequestAllowed()) return false;
@@ -185,11 +196,16 @@ static bool sendIndependentRelease(BoatCommandType type)
     return sendCommand(command);
 }
 
+// Release only the left hopper through the independent-channel command path.
 bool boatCommands_releaseHopperLeft(){ return sendIndependentRelease(CMD_RELEASE_HOPPER_LEFT); }
+// Release only the right hopper through the independent-channel command path.
 bool boatCommands_releaseHopperRight(){ return sendIndependentRelease(CMD_RELEASE_HOPPER_RIGHT); }
+// Release only the left hook through the independent-channel command path.
 bool boatCommands_releaseHookLeft(){ return sendIndependentRelease(CMD_RELEASE_HOOK_LEFT); }
+// Release only the right hook through the independent-channel command path.
 bool boatCommands_releaseHookRight(){ return sendIndependentRelease(CMD_RELEASE_HOOK_RIGHT); }
 
+// Send an authenticated manual-mode light request only when its output path is enabled.
 bool boatCommands_setLights(bool enabled, uint16_t *commandId)
 {
     if (!REMOTE_LIGHT_COMMAND_ENABLED || !commandId || !boatRadio_primaryConnected() ||
