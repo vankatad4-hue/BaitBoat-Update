@@ -4,9 +4,11 @@
 #include "sonar_simulation_v1.h"
 #include <string.h>
 
+// Decode an unsigned 16-bit field from two little-endian payload bytes.
 static uint16_t readU16LE(const uint8_t *p) {
     return (uint16_t)p[0] | ((uint16_t)p[1] << 8);
 }
+// Decode a signed 32-bit wire value while preserving its two's-complement bits.
 static int32_t readI32LE(const uint8_t *p) {
     const uint32_t u=(uint32_t)p[0] | ((uint32_t)p[1]<<8) |
                      ((uint32_t)p[2]<<16) | ((uint32_t)p[3]<<24);
@@ -14,14 +16,17 @@ static int32_t readI32LE(const uint8_t *p) {
     memcpy(&value,&u,sizeof(value));
     return value;
 }
+// Clear every decoded field and mark the result invalid before validation.
 static void resetOut(RadioDecodedPayload &out) {
     out={}; out.kind=RADIO_PAYLOAD_INVALID;
 }
+// Require every reserved byte in an inclusive payload range to remain zero.
 static bool reservedZero(const uint8_t *p, uint8_t from, uint8_t toInclusive) {
     for(uint8_t i=from;i<=toInclusive;i++) if(p[i]!=0) return false;
     return true;
 }
 
+// Validate and decode fixed heartbeat fields, including sonar-fragment receipt.
 bool radio_decodeHeartbeatPayload(const uint8_t p[8], RadioDecodedPayload &out) {
     resetOut(out);
     if((p[0]&0xF0U)!=0 || p[4]!=0 || !reservedZero(p,5,7) ||
@@ -31,6 +36,7 @@ bool radio_decodeHeartbeatPayload(const uint8_t p[8], RadioDecodedPayload &out) 
     out.sonarProfileAckValid=p[2]!=0U;
     return true;
 }
+// Validate a correlated ACK and reject invalid command, STOP or interlock fields.
 bool radio_decodeAckPayload(const uint8_t p[8], RadioDecodedPayload &out) {
     resetOut(out);
     if(p[0]!=0 || p[1]>RADIO_ACK_INTERNAL_FAILURE || p[2]<1 || p[2]>12 ||
@@ -39,6 +45,7 @@ bool radio_decodeAckPayload(const uint8_t p[8], RadioDecodedPayload &out) {
     out.commandId=readU16LE(p+3); out.stopState=p[5]; out.interlockFlags=p[6];
     return true;
 }
+// Dispatch and range-check each supported telemetry subtype; clear output on failure.
 bool radio_decodeTelemetryPayload(const uint8_t p[8], RadioDecodedPayload &out) {
     resetOut(out); out.subtype=p[0];
     switch(p[0]) {

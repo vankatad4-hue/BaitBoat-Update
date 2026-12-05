@@ -673,3 +673,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added missing function-level comments across `Remote/source/settings_ui.cpp` for keyboard/layout events, sonar preference widgets, asynchronous Wi-Fi callbacks, display/control/map builders and category actions. Corrected the misplaced keyboard comment and described what the diagnostics page actually reports.
 - A signature scan found no remaining uncommented function definitions in this file. Comment-only; no runtime behavior changed. No build, test, flash or hardware check was run.
+
+### Remote sonar and radio-payload function contracts — 2026-12-05
+
+- Added direct function contracts to Remote's piezo alert, display-preference cache and eight-byte radio payload encoder/decoder helpers. Comments capture local-only alert behavior, preference bounds, little-endian fields, reserved-byte validation and per-subtype telemetry checks.
+- Targeted signature scan found no uncommented definitions in these files. Comment-only; no runtime behavior changed. Common staging and whitespace checks pass; no build, test, flash or hardware check was run.
