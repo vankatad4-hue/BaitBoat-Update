@@ -9,9 +9,12 @@
 typedef bool (*SessionHmac)(const uint8_t key[32],const uint8_t *data,size_t n,uint8_t out[32]);
 struct RadioSessionTranscript{uint64_t remoteNonce,boatNonce;uint8_t remoteId,boatId;};
 struct RadioSessionKeys{uint8_t frameKey[32],remoteProof[8],boatProof[8];};
+// Erase secret/session material through volatile stores so the compiler cannot elide the writes.
 inline void radioSession_wipe(void *ptr,size_t n){
  volatile uint8_t *p=static_cast<volatile uint8_t*>(ptr);while(n--)*p++=0;
 }
+// Derive role-separated proofs and a frame key from the canonical transcript;
+// clear outputs on entry and every failure path.
 inline bool radioSession_derive(const uint8_t root[32],const RadioSessionTranscript &t,SessionHmac hmac,RadioSessionKeys &out){
  radioSession_wipe(&out,sizeof(out));
  if(!root||!hmac||!t.remoteNonce||!t.boatNonce||t.remoteNonce==t.boatNonce||!t.remoteId||!t.boatId||t.remoteId==t.boatId)return false;
@@ -29,6 +32,7 @@ inline bool radioSession_derive(const uint8_t root[32],const RadioSessionTranscr
  }
  radioSession_wipe(digest,sizeof(digest));return true;
 }
+// Compare an eight-byte role proof without early exit on the first mismatch.
 inline bool radioSession_verifyProof(const uint8_t expected[8],const uint8_t supplied[8]){
  if(!expected||!supplied)return false;
  uint8_t difference=0;for(unsigned i=0;i<8;++i)difference|=expected[i]^supplied[i];return difference==0;
@@ -39,14 +43,17 @@ inline bool radioSession_verifyProof(const uint8_t expected[8],const uint8_t sup
 class RadioSessionCounter{
 public:
  static constexpr uint16_t REKEY_AT=30000;
+ // Accept a strictly increasing nonzero counter below the explicit rekey limit.
  bool accept(uint16_t counter){
   if(!counter||counter>=REKEY_AT||counter<=last_)return false;
   last_=counter;return true;
  }
+ // Allocate the next counter unless doing so would reach the rekey boundary.
  bool next(uint16_t &counter){
   if(last_>=REKEY_AT-1)return false;
   counter=++last_;return true;
  }
+ // Reset sequence state only after the caller confirms a new handshake.
  void resetAfterHandshake(){last_=0;}
 private:uint16_t last_=0;
 };

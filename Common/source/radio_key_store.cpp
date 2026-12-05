@@ -7,6 +7,8 @@
 #include <esp_flash_encrypt.h>
 #include <esp_secure_boot.h>
 #endif
+// Load a unique provisioned root key only when secure boot/encrypted NVS gates pass;
+// return a zeroed output on every unavailable, invalid-length or all-zero-key path.
 bool radioKey_get(uint8_t keyOut[32]){
  if(!keyOut)return false;
  memset(keyOut,0,32);

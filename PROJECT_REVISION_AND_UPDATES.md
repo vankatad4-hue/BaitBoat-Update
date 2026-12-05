@@ -619,3 +619,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Documented the shared sonar frame codecs/parsers, command demultiplexers, sleep policy, profile assembly/retry/receipt state and UTC discipline helpers.
 - Comment-only; noted physical OFF and measurement/transit limitations explicitly. `git diff --check` passed with CRLF handling. No build/test was run.
+
+### Common radio session and key-store contracts — 2026-12-05
+
+- Added function-level comments for session key derivation/wiping, replay counters, handshake transitions/timeouts, secure key reads and platform HMAC/nonce helpers.
+- Comments preserve that Session V2 is a candidate and physical entropy/provisioning remain unverified. No logic change or build/test run.

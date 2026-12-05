@@ -1494,3 +1494,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Added function contracts to the sonar UART data parser, power/light control parsers and demux, light transaction/sleep policy, measured echo-profile reassembler, profile sender/receipt accessors, and UTC encoder/discipline.
 - Comments preserve the distinction between measured profiles and synthetic/demo data, between software request state and physical OFF evidence, and between local UTC age and calibrated transit latency. Comment-only; CRLF-aware whitespace check passes. No build/test/hardware check was run.
+
+### Common radio session and key-store contracts — 2026-12-05
+
+- Documented session secret wiping, canonical key derivation, role proof comparison, monotonic sequence allocation, nonce serialization, handshake phase/window/timeouts, authenticated key access, secure-key-store gating and platform HMAC/nonce helpers.
+- The comments retain the existing limits: the V2 handshake is not connected to the production legacy radio owner, and hardware entropy/secure provisioning remain unverified. Comment-only; whitespace check passes; no build/test/hardware check was run.
