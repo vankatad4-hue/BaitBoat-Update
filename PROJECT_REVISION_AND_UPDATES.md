@@ -718,3 +718,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added direct implementation and public API contracts for sorted coverage-index loading, safe XYZ lookup, summary counts, Web-Mercator tile conversion and bounded square-coverage estimation.
 - Targeted signature scan and `git diff --check` pass. Comment-only; no map pack was generated/imported and no build, test or hardware check was run.
+
+### Remote dual-radio and ACK tracker contracts — 2026-12-05
+
+- Documented link freshness/authentication windows, failover and primary recovery gates, backup command allowlist, ACK session/command/deadline validation, slot recycling and timeout reporting in implementation and API headers.
+- Targeted signature scan and `git diff --check` pass. Comment-only; no build, test, radio throughput run or physical acceptance was performed.
