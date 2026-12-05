@@ -21,6 +21,8 @@ void BoatApplicationPort::updateSensorTelemetry(const BoatHardwareSample &s){
  sensorTelemetry_.waterTemperatureValid=s.waterTemperatureValid; sensorTelemetry_.waterTemperatureCentiC=s.waterTemperatureCentiC;
  sensorTelemetry_.waterTemperatureSample=s.waterTemperatureSample; sensorTelemetry_.waterTemperatureAt=s.waterTemperatureAt;
 }
+// Claim the single application owner only after validating required driver hooks;
+// start with outputs disabled and bind mission callbacks after configuration succeeds.
 bool BoatApplicationPort::attach(const BoatPhysicalDriver &driver,const BoatActuatorConfig &config){
  if(attached_||active_||!driver.read||!driver.apply||!driver.disable)return false;
  driver.disable();
@@ -76,6 +78,8 @@ void BoatApplicationPort::publishData(uint32_t now){
  const auto b=boatHardware_telemetry(telemetrySample,now,++sampleSequence_,255,radio_.missionPhase());
  for(uint8_t i=0;i<b.count;++i)radio_.sendHardwareTelemetry(b.payload[i],now);
 }
+// Admit a primary authenticated sonar power request only through the installed
+// UART request/result adapter, and bind its result to command and session identity.
 bool BoatApplicationPort::startSonarPower(const BoatCommand &cmd,ManagedLink link){
  // Sleep/wake is a primary authenticated command and is admitted only when
  // the complete UART wake/ack adapter is active on audited pins.

@@ -564,3 +564,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Reviewed the active Boat radio port's synchronous path and compile/bench-only async path; documented lifecycle, ownership, queue priority, freshness, command correlation and sonar profile contracts.
 - Comment-only; no behavior defect identified in this slice. `git diff --check` passed; no build, test, flash or hardware check was run. The code and revision-file audits remain in progress.
+
+### Boat application and mission API comments — 2026-12-05
+
+- Reviewed the Boat application/safety boundary and pure mission supervisors; added function-level contracts to missing public methods without changing behavior.
+- Reference scan found no revision-style Markdown record with zero repository text references. This is only a candidate filter; authority consolidation remains the way to distinguish current instructions from linked history. No build, test or hardware check was run.

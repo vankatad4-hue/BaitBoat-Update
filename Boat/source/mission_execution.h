@@ -16,6 +16,7 @@ struct ExecInputs{
 struct ExecOutput{ExecIntent intent;int8_t channel;uint16_t token;};
 class MissionExecution{
 public:
+ // Start a unique plan only with authenticated primary control and fresh safe navigation inputs.
  bool start(const MissionPlan &p,const ExecInputs &in,uint32_t now,bool authenticated){
   if(!authenticated||!in.primaryFresh||in.stopActive||!in.stationary||!in.releaseIdle||
      in.batteryLow||!missionNavigation_evaluate(p,in.fix,false).valid||
@@ -24,6 +25,7 @@ public:
   plan_=p;lastTransaction_=p.transaction;remaining_=p.releaseMask;phase_=EXEC_OUTBOUND;
   releaseToken_=0;releaseAt_=now;return true;
  }
+ // Irrevocably discard pending releases and place the execution model in ABORTED.
  void abort(){phase_=EXEC_ABORTED;remaining_=0;}
  // Irreversible diversion: discard all release work. Never travel with an
  // unconfirmed release pulse, invalid Home navigation or active STOP.
@@ -32,23 +34,29 @@ public:
   if(in.stopActive||!in.releaseIdle||!in.releaseInterlocks||!missionNavigation_evaluate(plan_,in.fix,true).valid){abort();return false;}
   remaining_=0;phase_=EXEC_RETURNING;return true;
  }
+ // Compute the active target/Home navigation result without changing mission state.
  MissionNavigationResult navigation(const ExecInputs &in)const{return missionNavigation_evaluate(plan_,in.fix,phase_==EXEC_RETURNING);}
+ // Check current Home navigation independently of the outbound/returning phase.
  bool homeNavigationValid(const ExecInputs &in)const{return plan_.transaction&&missionNavigation_evaluate(plan_,in.fix,true).valid;}
+ // Pause only active outbound/returning navigation and save its resume phase.
  bool pause(bool authenticated){
   if(!authenticated||(phase_!=EXEC_OUTBOUND&&phase_!=EXEC_RETURNING))return false;
   resumePhase_=phase_;phase_=EXEC_PAUSED;return true;
  }
+ // Resume the saved route only with fresh primary authorization and validated safety inputs.
  bool resume(const ExecInputs &in,bool authenticated){
   if(!authenticated||phase_!=EXEC_PAUSED||!in.primaryFresh||in.stopActive||!in.stationary||
       (in.batteryLow&&resumePhase_!=EXEC_RETURNING)||
      !in.releaseIdle||!missionNavigation_evaluate(plan_,in.fix,resumePhase_==EXEC_RETURNING).valid)return false;
   phase_=resumePhase_;return true;
  }
+ // Accept a release result only for the outstanding mission transaction/token.
  bool releaseComplete(uint16_t transaction,uint16_t token,bool success,bool verifiedIdle){
   if(phase_!=EXEC_RELEASE_WAIT||transaction!=plan_.transaction||token!=releaseToken_)return false;
   if(!success||!verifiedIdle){abort();return true;}
   phase_=EXEC_AT_TARGET;return true;
  }
+ // Advance one deterministic mission step and emit STOP, navigation, or one release intent.
  ExecOutput tick(const ExecInputs &in,uint32_t now){
   const ExecOutput stopped={INTENT_STOP,-1,0};
   if(phase_==EXEC_IDLE||phase_==EXEC_COMPLETE||phase_==EXEC_ABORTED)return stopped;
@@ -104,6 +112,7 @@ public:
   phase_=resumePhase_;
   return true;
  }
+ // Expose the current execution phase for the higher-level status mapper.
  ExecPhase phase()const{return phase_;}
 private:
  MissionPlan plan_{};ExecPhase phase_=EXEC_IDLE,resumePhase_=EXEC_IDLE;

@@ -1436,3 +1436,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Reviewed `Boat/source/boat_dual_radio_port.cpp` across legacy and dormant async paths, including session reset, prioritized TX admission, captured RX validation, command queue/ACK routing, sonar profile transfer, mission/failsafe handling, and driver accessors.
 - Added function-level contracts only. Static review found no additional behavior defect in this slice; comments do not change production worker gates or enable physical worker ownership.
 - `git diff --check` passes. No build, test, flash, or hardware check was run. Continue the active-source function-comment and dead-code audit with Remote controls/application paths and refresh the source inventory only when the local Python launcher is usable.
+
+### Boat application and mission supervisor API audit — 2026-12-05
+
+- Reviewed `Boat/source/boat_application_port.cpp`, `mission_controller.h`, and `mission_execution.h`. Added missing function contracts for driver attachment, sonar-power request admission, mission state transitions, and execution outcomes; no executable logic changed.
+- Static document-name reference scan found no revision-style Markdown files with zero references in repository Markdown/HTML/YAML/JSON. This does not prove every reference is current; the nine confirmed superseded documents remain in indexed archives, and the authority index is the current entry point.
+- `git diff --check` passes. No firmware build, host test, flash, or hardware check was run. Continue the function-comment audit on active Remote UI/application and review the remaining revision/checkpoint files for contradictory present-tense status.
