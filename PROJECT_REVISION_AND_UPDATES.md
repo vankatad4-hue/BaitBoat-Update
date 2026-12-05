@@ -514,3 +514,10 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 - Updated Boat geometry from the ESP32-S3-DevKitC-1 V1.1 drawing (62.74 × 25.40 mm; 2.54 mm pin pitch; 22.86 mm row spacing derived from 1.27 mm edge offsets; last pad 8.00 mm from USB end). Both controllers now sit landscape with USB projections facing outward; Boat's 17 × 6.2 mm box represents two ports together and Sonar's 8 × 6.2 mm box one port.
 - The 77 × 79 mm model passes nominal rectangle checks with 2.43 mm courtyard spacing, 1.83 mm Sonar-to-AFE clearance, and 0.93/8.17 mm USB edge margins. The Sonar socket retains 38 pads. KiCad 10.0.8 DRC reports 0 violations, 0 unconnected pads, and 0 footprint errors.
 - Actual board revisions, USB housings, antenna keepouts, enclosure fit, and fabrication readiness remain unverified. No firmware tests/builds or hardware checks were run.
+
+### Project dashboard and source-audit pass — 2026-12-05
+
+- Added a standalone, bilingual project-management dashboard at `docs/PROJECT_DASHBOARD.html`. It summarizes recorded workstreams and hardware gates, links to the authoritative project documents, and clearly states that it is not a live CI feed or an operator display.
+- The read-only inventory reports 334 firmware sources, 78 active compile roots and 301 reachable files; `Common/stage.py --check` passes. The three review-only headers are still referenced by example configuration checks or the intentional generated Common-source staging model, so they are retained.
+- Fixed a static-audit false positive by renaming the LVGL flag-call metric to `lvgl_object_flag_api_calls`; these LVGL 9 calls are not deprecated.
+- Added detailed contracts to the sonar simulation and acquisition helper functions reviewed so far. Full project-wide function documentation, dead-code review, and candidate file consolidation are ongoing. No firmware build/test or hardware check was run.

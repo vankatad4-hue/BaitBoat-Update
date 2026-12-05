@@ -40,6 +40,9 @@ static sonar_light_v1::Services services;
 static bool afeOff = false;
 static bool lightReady = false;
 
+// Apply a gated auxiliary-light request and report only GPIO-command evidence.
+// When the signed driver path is absent, GPIO writes fail, or the feature gate
+// is off, the response stays rejected/unknown; this function cannot sense a lamp.
 static sonar_light_v1::Frame applyLightRequest(const sonar_light_v1::Frame &request) {
   using namespace sonar_light_v1;
   Frame reply{REPLY,request.state,request.commandId,REJECTED};
@@ -57,6 +60,9 @@ static sonar_light_v1::Frame applyLightRequest(const sonar_light_v1::Frame &requ
   return reply;
 }
 
+// Turn off the analog-front-end supply, arm active-low RTC wake, then enter
+// deep sleep after the caller has flushed its acknowledgement. If wake setup
+// fails, control returns with the AFE held off instead of claiming sleep.
 static void enterSonarDeepSleep() {
   // The acquisition stack is currently compile-time disarmed, so there are no
   // ADC/TUSS tasks to stop. Future drivers must stop capture and quiet TUSS first.
@@ -78,6 +84,9 @@ static void enterSonarDeepSleep() {
     esp_deep_sleep_start();
 }
 
+// Consume a bounded batch of UART control bytes, apply only compiled and
+// audited sonar/light services, return matching acknowledgements, and sleep
+// only after the shared service policy confirms all shutdown conditions.
 static void servicePowerControl() {
   if (FLYTEC_SONAR_POWER_UART_ENABLED != 1 ||
       !sonar_pins::BOAT_UART_RX_AUDIT_SIGNED ||
@@ -115,6 +124,8 @@ static void servicePowerControl() {
 }
 #endif
 
+// Initialize USB diagnostics unconditionally; configure the separate control
+// UART and default-off GPIOs only when all independent compile/runtime audits pass.
 void setup() {
   // USB serial is the default interface. The optional command UART is separate
   // from sensor activation and still requires an explicit, signed pin audit.
@@ -144,6 +155,8 @@ void setup() {
 #endif
 }
 
+// Service optional power control cooperatively; sensor acquisition stays
+// disarmed in this placeholder target regardless of the polling interval.
 void loop() {
   // A power request only changes the coprocessor sleep state; sensor acquisition
   // remains inactive until its independent hardware commissioning gate passes.

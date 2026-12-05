@@ -30,6 +30,9 @@ enum class Status : uint8_t {
   OUTSIDE_CALIBRATED_RANGE,
 };
 
+// Validate a strictly ordered ADC table with at least two points and a single
+// monotonic temperature direction. This rejects duplicate, out-of-range, and
+// non-monotonic points before interpolation can produce a sensor value.
 inline bool validCalibration(const Calibration &calibration) {
   if (calibration.count < 2U || calibration.count > MAX_CALIBRATION_POINTS)
     return false;

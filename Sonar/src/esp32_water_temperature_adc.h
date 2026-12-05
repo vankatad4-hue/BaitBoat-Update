@@ -31,11 +31,17 @@ class Esp32WaterTemperatureAdc {
   Esp32WaterTemperatureAdc(const Esp32WaterTemperatureAdc &) = delete;
   Esp32WaterTemperatureAdc &operator=(const Esp32WaterTemperatureAdc &) = delete;
 
+  // Configure GPIO35 ADC1 only after the hardware gate, pin audit, owner
+  // approval and measured calibration are all valid. Failed setup stays off.
   bool begin(const sonar_temperature::Calibration &calibration,
              bool commissioningApproved);
+  // Forget calibration and sample cadence; the next begin() must revalidate them.
   void end();
+  // Produce at most one averaged, calibrated sample per interval; reject open,
+  // short, out-of-range and not-yet-due readings without fabricating a value.
   WaterTemperaturePollStatus poll(uint32_t nowMs,
                                   WaterTemperatureSample &sample);
+  // Report whether all begin() gates passed and ADC reads may be attempted.
   bool ready() const { return ready_; }
 
  private:

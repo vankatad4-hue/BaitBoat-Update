@@ -14,8 +14,10 @@ constexpr uint32_t ASSEMBLY_TIMEOUT_MS = 4000U;
 constexpr uint16_t DISPLAY_DEPTH_CM = 750U;
 constexpr uint16_t DISPLAY_RANGE_CM = 1500U;
 
-// Stable integer-only echo scene: weak water texture, two fish-like peaks,
-// and a bottom return. Identical profile IDs always generate identical bins.
+// Build a reproducible DEMO-only scene: weak water texture, two fish-like
+// peaks, and a bottom return. The values are display fixtures, not sonar
+// measurements. A null destination is ignored; otherwise all 128 bins are
+// overwritten, so repeated calls produce identical complete profiles.
 inline void makeProfile(uint8_t profile[BIN_COUNT]) {
   if (!profile) return;
   for (uint8_t i = 0; i < BIN_COUNT; ++i)
@@ -31,6 +33,10 @@ inline void makeProfile(uint8_t profile[BIN_COUNT]) {
 struct Fragment { uint8_t profileId; uint8_t chunk; uint8_t bins[BINS_PER_CHUNK]; };
 inline bool decode(const uint8_t payload[8], Fragment &fragment);
 
+// Encode one five-bin slice into the eight-byte heartbeat payload. The last
+// fragment contains only three profile bins and zero-fills its two padding
+// bytes. Invalid pointers, profile ID zero, or an out-of-range chunk fail;
+// when a payload buffer exists, it is cleared before validation completes.
 inline bool encodeFragment(uint8_t profileId, uint8_t chunk,
                            const uint8_t bins[BINS_PER_CHUNK], uint8_t payload[8]) {
   if (!payload) return false;
@@ -48,6 +54,9 @@ inline bool encodeFragment(uint8_t profileId, uint8_t chunk,
   return true;
 }
 
+// Validate a synthetic fragment before exposing its fields. This rejects the
+// reserved subtype/ID, invalid chunk numbers, and nonzero tail padding in the
+// final chunk; it does not mark the data as a live measurement.
 inline bool decode(const uint8_t payload[8], Fragment &fragment) {
   if (!payload || payload[0] != SUBTYPE || payload[1] == 0U || payload[2] >= CHUNK_COUNT)
     return false;
@@ -62,7 +71,9 @@ inline bool decode(const uint8_t payload[8], Fragment &fragment) {
   return true;
 }
 
-// Select one five-bin slice from a complete profile for the radio encoder.
+// Select one five-bin slice from a complete 128-bin synthetic profile and
+// encode it for the radio path. The final slice is padded with zeros by
+// encodeFragment(); malformed inputs clear the available payload and fail.
 inline bool encode(uint8_t profileId, uint8_t chunk,
                    const uint8_t profile[BIN_COUNT], uint8_t payload[8]) {
   if (!profile || chunk >= CHUNK_COUNT) {
@@ -80,6 +91,10 @@ inline bool encode(uint8_t profileId, uint8_t chunk,
 // measured-profile validity, telemetry freshness, alarms, or actuator state.
 class Reassembler {
  public:
+  // Accept a valid fragment in any order and copy a complete profile only
+  // after every chunk has arrived. A new profile ID or an assembly older than
+  // four seconds restarts collection. False means incomplete or rejected;
+  // completed remains untouched until a full profile is assembled.
   bool push(const uint8_t payload[8], uint32_t now, uint8_t completed[BIN_COUNT]) {
     Fragment f{};
     if (!completed || !decode(payload, f)) return false;
@@ -98,6 +113,7 @@ class Reassembler {
     active_ = false; received_ = 0U;
     return true;
   }
+  // Discard all partial data and restore the assembler to its initial state.
   void clear() { active_ = false; id_ = 0U; received_ = 0U; lastAt_ = 0U; memset(bins_, 0, sizeof(bins_)); }
  private:
   bool active_ = false;

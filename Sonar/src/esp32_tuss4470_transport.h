@@ -43,9 +43,12 @@ class Esp32Tuss4470Transport {
   Tuss4470TransportStatus writeRegister(uint8_t address, uint8_t value,
                                         tuss4470_spi::Response &response);
 
+  // Report whether begin() passed all gates and SPI may be used for register I/O.
   bool ready() const { return ready_; }
 
  private:
+  // Exchange one encoded 16-bit command, enforce the NCS guard, and translate
+  // response parity/controller/device diagnostics into a transport status.
   Tuss4470TransportStatus transfer(const uint8_t txFrame[2],
                                    tuss4470_spi::Response &response);
 

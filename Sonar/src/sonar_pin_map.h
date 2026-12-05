@@ -31,15 +31,20 @@ constexpr bool LIGHT_ENABLE_AUDIT_SIGNED = false; // No runtime binding; verify 
 // These helpers make the provisional allocation fail at compile time if a
 // future pin edit introduces an ESP32 classic input-only or boot-strapping pin
 // on a signal that the firmware must drive.
+// Test whether a GPIO number is bonded on the classic ESP32's GPIO0..39 range.
 constexpr bool isClassicEsp32Gpio(int gpio) { return gpio >= 0 && gpio <= 39; }
+// Identify GPIO34..39, which are input-only on the classic ESP32 module.
 constexpr bool isInputOnlyClassicEsp32Gpio(int gpio) { return gpio >= 34 && gpio <= 39; }
+// Identify GPIO6..11, reserved for the module's SPI flash connection.
 constexpr bool isClassicEsp32FlashPin(int gpio) { return gpio >= 6 && gpio <= 11; }
+// Report whether a GPIO is RTC-capable and can be used by deep-sleep wake APIs.
 constexpr bool isClassicEsp32RtcGpio(int gpio) {
   return gpio == 0 || gpio == 2 || gpio == 4 ||
          (gpio >= 12 && gpio <= 15) ||
          (gpio >= 25 && gpio <= 27) ||
          (gpio >= 32 && gpio <= 39);
 }
+// Identify boot-strapping pins whose external levels can affect reset startup.
 constexpr bool isClassicEsp32StrapPin(int gpio) {
   return gpio == 0 || gpio == 2 || gpio == 5 || gpio == 12 || gpio == 15;
 }

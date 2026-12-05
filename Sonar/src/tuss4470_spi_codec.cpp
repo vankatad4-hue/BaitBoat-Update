@@ -1,6 +1,8 @@
 #include "tuss4470_spi_codec.h"
 
 namespace {
+// Count set bits in the 16-bit command/response word for TUSS4470 odd parity.
+// The bounded loop avoids compiler/library dependencies on MCU-specific intrinsics.
 uint8_t countOnes(uint16_t value) {
   uint8_t count = 0;
   while (value != 0U) {
@@ -10,10 +12,14 @@ uint8_t countOnes(uint16_t value) {
   return count;
 }
 
+// Convert the two wire-order bytes into the codec's host-order 16-bit word.
+// The caller must pass a valid two-byte frame buffer.
 uint16_t combine(const uint8_t frame[2]) {
   return static_cast<uint16_t>((static_cast<uint16_t>(frame[0]) << 8U) | frame[1]);
 }
 
+// Construct a TUSS4470 register command, validate the six-bit address, and
+// place the parity bit so the complete 16-bit frame has odd parity.
 bool encodeCommand(bool read, uint8_t address, uint8_t data, uint8_t frame[2]) {
   if (!frame || address > 0x3FU) return false;
   const uint16_t word = static_cast<uint16_t>((read ? 0x8000U : 0U) |
@@ -35,9 +41,12 @@ bool tuss4470_spi::encodeRead(uint8_t address, uint8_t frame[2]) {
 }
 
 bool tuss4470_spi::encodeWrite(uint8_t address, uint8_t data, uint8_t frame[2]) {
+  // Writes carry the caller's register value in the low eight data bits.
   return encodeCommand(false, address, data, frame);
 }
 
+// Decode a parity-valid two-byte response into controller diagnostics, device
+// state, and register data. A parity failure leaves the output unchanged.
 bool tuss4470_spi::decode(const uint8_t frame[2], Response &response) {
   if (!frame) return false;
   const uint16_t word = combine(frame);

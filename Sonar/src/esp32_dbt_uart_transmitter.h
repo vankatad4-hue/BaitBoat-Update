@@ -65,10 +65,13 @@ class Esp32DbtUartTransmitter {
   // Send signed centi-degrees Celsius and the sensor sample counter.
   bool sendWaterTemperature(int16_t temperatureCentiC, uint8_t sample);
 
+  // Report whether UART1 was configured after all independent hardware gates passed.
   bool ready() const { return ready_; }
 
  private:
   static constexpr uint32_t BAUD_RATE = sonar_data_v1::LINK_BAUD_RATE;
+  // Encode and write one bounded sonar data frame; false means no complete
+  // frame was accepted by UART, not that Boat received or applied the data.
   bool sendDataFrame(uint8_t type, uint8_t sequence, const uint8_t *payload,
                      uint8_t length);
   bool ready_ = false;

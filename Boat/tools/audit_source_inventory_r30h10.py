@@ -227,7 +227,10 @@ def main():
         'test_only_headers': [rel(p) for p in unused if p.name in included_by_tests],
         'review_candidate_headers': [rel(p) for p in unused if p.name not in included_by_tests],
         'generated_or_identical_source_groups': [x for x in hashes.values() if len(x)>1],
-        'deprecated_lvgl_flag_calls': {
+        # LVGL 9's lv_obj_add_flag/remove_flag calls are current APIs. Count
+        # them only as visibility into UI API usage; do not report them as
+        # deprecated (the old key was a misleading false-positive label).
+        'lvgl_object_flag_api_calls': {
             rel(p): p.read_text(encoding='utf-8').count('lv_obj_add_flag(') +
                     p.read_text(encoding='utf-8').count('lv_obj_remove_flag(')
             for p in src if p.suffix in ('.cpp', '.ino') and

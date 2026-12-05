@@ -3,13 +3,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Fixed-size staging buffer for one Open Echo raw capture. This component has
-// no ADC, GPIO, timer, UART, Wi-Fi, or transducer access; a future ADC adapter
-// may append samples here and must reject any block that overflows it.
+// Fixed-size staging buffer for one raw capture sized from the selected
+// reference profile. This component has no ADC, GPIO, timer, UART, Wi-Fi, or
+// transducer access; a future ADC adapter must reject blocks that overflow it.
 namespace sonar_capture {
 
-// Open Echo's reference capture uses 5,224 samples. At 16 bits per stored
-// sample this reserves 10,448 bytes, independent of heap availability.
+// Candidate reference capture length: 5,224 samples. The fixed 16-bit array
+// therefore reserves 10,448 bytes and never depends on heap availability.
 constexpr size_t SAMPLE_CAPACITY = 5224U;
 constexpr uint16_t ADC_RAW_MAX = 4095U; // Classic ESP32 12-bit raw ADC limit.
 
@@ -96,8 +96,12 @@ class AdcCaptureBuffer {
     return complete_;
   }
 
+  // Expose the fixed sample array for read-only post-processing; callers must
+  // still require summary().complete before treating any samples as a capture.
   const uint16_t *samples() const { return samples_; }
 
+  // Return counts, duration, and distinct failure flags for the current or
+  // last attempted capture. The summary itself does not validate calibration.
   CaptureSummary summary() const {
     return {sampleCount_, durationUs_, complete_, overflow_, invalidSample_,
             driverFailure_};
