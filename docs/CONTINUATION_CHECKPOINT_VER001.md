@@ -1510,3 +1510,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Added function-level contracts to the dormant bounded RX and TX service ticks. They describe the RX two-frame bound and queue-failure behavior, and TX priority, retryable busy work, stale/inhibited retirement and completion reporting.
 - Refreshed/check-verified the generated Common source staging: `py -3 Common/stage.py --check` passes for all 46 canonical files across Boat and Remote. No generated mirror changes were needed for these headers.
 - Comment-only; no runtime behavior changed. No build, test, flash or hardware check was run. Experimental worker ownership remains disabled in production; dual-core runtime acceptance remains open.
+
+### Dual-core queue and generation-gate API review — 2026-12-05
+
+- Added function-level contracts to the shared bounded FreeRTOS frame queues, per-PHY handoff helpers, and TX generation/STOP gate. The comments record nonblocking queue behavior, sticky overflow, queue-owner lifecycle, completion routing, strictly increasing generations, STOP retry semantics and the non-revocable nature of an already admitted hardware TX.
+- Comment-only; production worker ownership and radio path are unchanged. No build, test, flash or hardware check was run. Dual-core runtime acceptance remains open.

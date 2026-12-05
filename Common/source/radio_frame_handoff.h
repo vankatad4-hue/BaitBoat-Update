@@ -15,6 +15,7 @@ struct TxRequest { RadioFrame frame; uint32_t ticket; uint32_t generation; PhyLi
 enum class TxEvidence:uint8_t { None, NrfAck, LocalReady };
 struct TxCompletion {
  uint32_t ticket; uint32_t generation; PhyLink link; bool success; TxEvidence evidence;
+ // Build terminal status for an admitted ticket; default construction is a failure sentinel.
  TxCompletion(uint32_t t=0,uint32_t g=0,PhyLink l=PhyLink::Primary,bool ok=false,TxEvidence e=TxEvidence::None):
  ticket(t),generation(g),link(l),success(ok),evidence(e){}
 };
@@ -25,13 +26,19 @@ public:
  FrameQueue()=default;
  FrameQueue(const FrameQueue&)=delete;
  FrameQueue& operator=(const FrameQueue&)=delete;
+ // Allocate the fixed-depth FreeRTOS queue once; check success before starting
+ // producers or consumers, which must remain stopped during allocation.
  bool begin(){if(!q_)q_=xQueueCreate(Depth,sizeof(T));return q_!=nullptr;}
+ // Release the queue only after every producer and consumer has stopped.
  ~FrameQueue(){if(q_)vQueueDelete(q_);}
+ // Enqueue without waiting; an uninitialized or full queue latches a sticky fault.
  bool offer(const T& item){
   if(q_&&xQueueSend(q_,&item,0)==pdTRUE)return true;
   overflow_.store(true);return false;
  }
+ // Dequeue without waiting; return false when uninitialized or currently empty.
  bool take(T& item){return q_&&xQueueReceive(q_,&item,0)==pdTRUE;}
+ // Report any prior failed enqueue; the fault is intentionally not auto-cleared.
  bool fault()const{return overflow_.load();}
 private:
  QueueHandle_t q_=nullptr;
@@ -44,27 +51,35 @@ struct RadioFrameHandoff {
  FrameQueue<TxRequest,2> primaryCritical,backupCritical;
  FrameQueue<TxCompletion,8> primaryCompletions,backupCompletions;
  // A malformed link identity must not redirect a completion into the other radio.
+ // Route terminal TX evidence only to the completion queue for its originating PHY.
  bool offerCompletion(PhyLink link,const TxCompletion& c){
   if(link==PhyLink::Primary)return primaryCompletions.offer(c);
   if(link==PhyLink::Backup)return backupCompletions.offer(c);
   return false;
  }
+ // Read completion evidence only from the queue for the requested PHY.
  bool takeCompletion(PhyLink link,TxCompletion& c){
   if(link==PhyLink::Primary)return primaryCompletions.take(c);
   if(link==PhyLink::Backup)return backupCompletions.take(c);
   return false;
  }
+ // Fail closed on invalid PHY identity or any sticky queue overflow for that link.
  bool fault(PhyLink link)const{
   if(link==PhyLink::Primary)return primaryRx.fault()||primaryTx.fault()||primaryCritical.fault()||primaryCompletions.fault();
   if(link==PhyLink::Backup)return backupRx.fault()||backupTx.fault()||backupCritical.fault()||backupCompletions.fault();
   return true;
  }
+ // Prefer application-classified critical work before routine TX for a PHY.
+ // A raw or unauthenticated frame must never enter the critical queue.
  bool takeTx(PhyLink link,TxRequest& out){
   if(link==PhyLink::Primary)return primaryCritical.take(out)||primaryTx.take(out);
   if(link==PhyLink::Backup)return backupCritical.take(out)||backupTx.take(out);
   return false;
  }
+ // Create every queue before starting either owner; partial allocation failure
+ // leaves already-created queues safe for destruction or retry.
  bool begin(){return primaryRx.begin()&&backupRx.begin()&&primaryTx.begin()&&backupTx.begin()&&primaryCritical.begin()&&backupCritical.begin()&&primaryCompletions.begin()&&backupCompletions.begin();}
+ // Report faults on either radio without clearing either sticky flag.
  bool fault()const{return fault(PhyLink::Primary)||fault(PhyLink::Backup);}
 };
 }
