@@ -646,3 +646,9 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 - Documented `DualPhyWorker` lifecycle, health supervision, bounded callback/join requirements, the dual-link polling snapshot semantics, and the isolated core-affinity diagnostic entry points.
 - Static inspection confirms the worker callback must return before its 1 ms yield and owner-side `stop()` is a blocking join; no software STOP path should depend on that join for immediate physical shutdown. The worker remains dormant in production and no logic changed.
 - No build, test, flash or hardware check was run. Dual-core runtime acceptance remains open.
+
+### Static source inventory mirror-candidate correction — 2026-12-05
+
+- Corrected `Boat/tools/audit_source_inventory_r30h10.py` so endpoint copies of canonical Common headers are not reported as unused when one endpoint does not include them directly. The Remote sonar data and power protocol files are generated Common mirrors required by the staging contract.
+- Re-ran the static inventory into a temporary report: 332 endpoint sources, 46 canonical Common sources, 77 compile roots, 21 test-only headers, zero milestone-named active sources and one retained review candidate (`Boat/source/tracker_sensor_profile.example.h`).
+- The audit and Common staging checks pass. No firmware build, host test, flash or hardware check was run; this is static reachability evidence only.

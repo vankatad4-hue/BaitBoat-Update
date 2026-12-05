@@ -195,6 +195,7 @@ def main():
     subprocess.run([sys.executable, str(ROOT/'Common/stage.py'), '--check'], check=True)
     check_guards()
     canonical = sorted(p for p in (ROOT/'Common/source').iterdir() if p.is_file() and p.suffix in EXT)
+    canonical_names = {p.name for p in canonical}
     src, roots = inventory(), build_roots()
     if any(not p.exists() for p in roots):
         raise RuntimeError('missing entrypoint')
@@ -212,7 +213,9 @@ def main():
     # Headers consumed indirectly by LVGL/ESP panel build macros are NOT dead code.
     external_config = {'Remote/source/lv_conf.h',
                        'Remote/source/esp_panel_board_custom_conf.h'}
-    unused = [p for p in src if p.suffix == '.h' and p not in used
+    # Endpoint copies of canonical Common headers are required generated mirrors,
+    # even when one firmware target does not directly include that API.
+    unused = [p for p in src if p.suffix == '.h' and p.name not in canonical_names and p not in used
               and rel(p) not in external_config]
     report = {
         'evidence': 'STATIC_SOURCE_ONLY_NOT_PHYSICAL',
