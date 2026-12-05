@@ -1,4 +1,6 @@
-# Map integration checkpoint — 2026-12-01
+# Map integration checkpoint — 2026-12-05
+
+> Current software state: OSM viewport requests, PSRAM PNG decode, SD cache integration, attribution and ONLINE/AUTO/OFFLINE selection are implemented. AUTO can show a covered offline tile while the matching online tile loads/retries. Exact-host map and menu verification remains recorded below at its source commits; the latest project-wide audit commit `f8b55b5c56ec86d1a593d632542362aaa7452e46` also passed Boat/Remote/Sonar host, no-flash targets, inventory and package workflows. No physical Wi-Fi, SD, PSRAM, TLS, GPS rotation or screen acceptance is claimed. Map work is at the hardware/network acceptance boundary unless a reproducible source defect is found.
 
 > Latest verification: menu navigation and AUTO per-tile map fallback source commit `7826e6179af4d43288574d0ba15574112668d1bb` is synced to `platformio-unified-r30h20` and documented below. Exact-head Remote host [run 47278858620](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47278858620), Boat + Remote no-flash PlatformIO [run 47278858663](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47278858663), source inventory [run 47278858603](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47278858603), ZIP packaging [run 47278858528](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47278858528), and local Remote target build all passed. No firmware was flashed. Earlier map-module verification remains detailed below.
 
@@ -30,6 +32,6 @@
 
 ## Remaining acceptance and design tasks
 
-1. On the board, verify display responsiveness and peak free PSRAM while online imagery is displayed; exercise cache and connection failure paths.
-2. Choose online-map behavior for `AUTO` when a network tile is missing: currently AUTO selects online only while connectivity is available, otherwise it falls back to the offline pack.
-3. Before manufacturing, measure the exact screen/glass, controls, antennas, radios, one-piece battery and printer bed; then render CAD and run collision/fit checks. The current front layout is left 1×4 and right 2×4.
+1. On the board, verify display responsiveness and peak free PSRAM while online imagery is displayed; exercise cache hit/miss, 200/304, interrupted transfer, SD removal/full, network loss/recovery, pan/zoom and source switching.
+2. Load a licensed fishing-area pack and confirm coverage, visible attribution, and AUTO fallback to SD while a missing online tile loads or retries. That fallback behavior is implemented; the real-area/device path still needs acceptance.
+3. Before manufacturing the Remote enclosure or carrier, measure the exact screen/glass, controls, antennas, radios, one-piece battery and printer bed; then render CAD and run collision/fit checks. The current front layout is left 1×4 and right 2×4.
