@@ -17,7 +17,9 @@ static lv_obj_t *page,*centreLabel,*estimateLabel,*packLabel,*coverageLabel,*pro
 static String stageRoot;
 static uint8_t importLake=0;
 static ImportRow *importRows=nullptr;static uint16_t importCount=0,importIndex=0;static bool importing=false;static uint8_t importStyle=0;static uint8_t copyPhase=0;static const char*copyFiles[2]={"/map-import/coverage_index.csv","/map-import/manifest.txt"};static uint32_t copied=0,totalBytes=0;
+// Create a wrapped map-manager label at the requested page position.
 static lv_obj_t*label(lv_obj_t*p,const char*t,int x,int y,int w=750){lv_obj_t*l=lv_label_create(p);lv_label_set_text(l,t);lv_obj_set_pos(l,x,y);lv_obj_set_width(l,w);lv_label_set_long_mode(l,LV_LABEL_LONG_WRAP);return l;}
+// Recalculate selected zoom sizes, SD coverage statistics and estimated import progress.
 static void refresh()
 {
     char text[220];
@@ -72,20 +74,28 @@ static void refresh()
     lv_label_set_text(coverageLabel, text);
     lv_bar_set_value(progress, needed ? (int)((uint32_t)covered * 100U / needed) : 0, LV_ANIM_OFF);
 }
-static void nLat(int d){lat=fmax(-85.0f,fmin(85.0f,lat+d*.001f));refresh();}static void nLon(int d){lon+=d*.001f;if(lon>180)lon-=360;if(lon< -180)lon+=360;refresh();}
+// Shift the map center north/south by 0.001 degrees, clamp to Mercator latitude and refresh estimates.
+static void nLat(int d){lat=fmax(-85.0f,fmin(85.0f,lat+d*.001f));refresh();}
+// Shift the map center east/west by 0.001 degrees, wrap longitude and refresh estimates.
+static void nLon(int d){lon+=d*.001f;if(lon>180)lon-=360;if(lon< -180)lon+=360;refresh();}
+// Toggle one selected zoom level and recompute required package size and current coverage.
 static void zoomToggle(lv_event_t*e){int i=(intptr_t)lv_event_get_user_data(e);chosen[i]=!chosen[i];refresh();}
+// Start a bounded staged copy using stricter size and exact-size limits for map tiles.
 static bool copyStart(const char *src,const char *dst){
  const bool tile=strstr(src,".rgb565")!=nullptr;
  const size_t limit=tile?OFFLINE_MAP_TILE_BYTES:(strstr(src,"manifest.txt")?MAP_MANIFEST_LIMIT-1U:(static_cast<size_t>(LIMIT)+1U)*48U);
  return mapCopy_start(src,dst,limit,tile?OFFLINE_MAP_TILE_BYTES:0);
 }
+// Advance the current file copy by one bounded chunk and update shared progress counters.
 static int copyChunk(){return mapCopy_step(copied,totalBytes);}
+// Stop the active copy and release the optional PSRAM import-row index.
 static void abortImport()
 {
     importing = false;
     mapCopy_cancel();
     if (importRows) { heap_caps_free(importRows); importRows = nullptr; }
 }
+// Validate the staged manifest/index and requested coverage before allocating an import plan.
 static void importStart(lv_event_t *event)
 {
     (void)event;
@@ -225,10 +235,16 @@ static void importStart(lv_event_t *event)
     importing = true;
     lv_label_set_text(importLabel, "ИМПОРТ: копиране към резервната папка...");
 }
+// Close the manager when no import is in progress, then return to the registered caller.
 bool mapManagerUI_close(){if(!page||importing)return false;lv_obj_t *old=page;page=nullptr;lv_obj_delete_async(old);if(onBack)onBack();return true;}
+// Expose the manager root for its caller's display lifecycle and parent cleanup.
 lv_obj_t *mapManagerUI_root(){return page;}
+// Route the back-button click to the guarded map-manager close operation.
 static void back(lv_event_t*e){if(lv_event_get_code(e)==LV_EVENT_CLICKED)mapManagerUI_close();}
+// Create the manager's standard blue button and attach its click handler and context.
 static void button(lv_obj_t*p,const char*t,int x,int y,int w,lv_event_cb_t cb,void*ud=nullptr){lv_obj_t*b=lv_button_create(p);lv_obj_set_size(b,w,38);lv_obj_set_pos(b,x,y);lv_obj_set_style_bg_color(b,lv_color_hex(0x174F92),LV_PART_MAIN);lv_obj_set_style_radius(b,8,LV_PART_MAIN);lv_obj_set_style_border_width(b,1,LV_PART_MAIN);lv_obj_set_style_border_color(b,lv_color_hex(0x347FC0),LV_PART_MAIN);lv_obj_set_style_text_color(b,lv_color_hex(0xFFFFFF),LV_PART_MAIN);lv_label_set_text(lv_label_create(b),t);lv_obj_center(lv_obj_get_child(b,0));lv_obj_add_event_cb(b,cb,LV_EVENT_CLICKED,ud);}
+// Build the offline-map package manager using fresh GPS when available and a safe default otherwise.
 void mapManagerUI_open(lv_obj_t*parent,float gpsLat,float gpsLon,bool gpsValid,MapManagerReturnCallback cb){onBack=cb;lat=gpsValid?gpsLat:43;lon=gpsValid?gpsLon:25;page=lv_obj_create(parent);lv_obj_set_size(page,790,440);lv_obj_center(page);lv_obj_set_style_bg_color(page,lv_color_hex(0x081522),LV_PART_MAIN);lv_obj_set_style_pad_all(page,10,LV_PART_MAIN);lv_obj_set_style_radius(page,10,LV_PART_MAIN);lv_obj_set_style_border_width(page,1,LV_PART_MAIN);lv_obj_set_style_border_color(page,lv_color_hex(0x2366A4),LV_PART_MAIN);label(page,"МЕНИДЖЪР НА ОФЛАЙН КАРТИ",8,4,400);centreLabel=label(page,"",8,38);label(page,"ПРОМЯНА НА ЦЕНТЪРА ±0.001° (~111 м)",8,70);button(page,"ШИР +",8,100,80,[](lv_event_t*){nLat(1);});button(page,"ШИР -",94,100,80,[](lv_event_t*){nLat(-1);});button(page,"ДЪЛ -",180,100,80,[](lv_event_t*){nLon(-1);});button(page,"ДЪЛ +",266,100,80,[](lv_event_t*){nLon(1);});button(page,"ТЕКУЩ GPS",354,100,130,[](lv_event_t*){if(boatState.gpsValid&&(uint32_t)(millis()-boatState.gpsLastUpdateMs)<=2000U){lat=boatState.latitude;lon=boatState.longitude;refresh();}else{lv_label_set_text(importLabel,"GPS FIX IS NOT FRESH; centre unchanged.");}});label(page,"МАЩАБ (избери)",8,151);for(int i=0;i<6;i++){lv_obj_t*b=lv_button_create(page);lv_obj_set_size(b,72,40);lv_obj_set_pos(b,8+i*80,176);lv_obj_set_style_bg_color(b,lv_color_hex(0x174F92),LV_PART_MAIN);lv_obj_set_style_radius(b,8,LV_PART_MAIN);lv_obj_set_style_border_width(b,1,LV_PART_MAIN);lv_obj_set_style_border_color(b,lv_color_hex(0x347FC0),LV_PART_MAIN);lv_obj_set_style_text_color(b,lv_color_hex(0xFFFFFF),LV_PART_MAIN);zoomLabels[i]=lv_label_create(b);lv_obj_center(zoomLabels[i]);lv_obj_add_event_cb(b,zoomToggle,LV_EVENT_CLICKED,(void*)(intptr_t)i);}estimateLabel=label(page,"ОЦЕНКА",8,230);packLabel=label(page,"СТАТУС НА ПАКЕТА",8,267);coverageLabel=label(page,"ПОКРИТИЕ",8,304);progress=lv_bar_create(page);lv_obj_set_size(progress,760,20);lv_obj_set_pos(progress,8,337);lv_bar_set_range(progress,0,100);importLabel=label(page,"ИМПОРТ: постави лицензиран пакет в /map-import/",8,361);importBtn=lv_button_create(page);lv_obj_set_size(importBtn,180,38);lv_obj_set_pos(importBtn,8,390);lv_label_set_text(lv_label_create(importBtn),"ИМПОРТ НА ПАКЕТ");lv_obj_center(lv_obj_get_child(importBtn,0));lv_obj_add_event_cb(importBtn,importStart,LV_EVENT_CLICKED,nullptr);button(page,"НАЗАД",665,390,100,back);refresh();}
+// Advance imports in bounded chunks, abort on profile changes/errors, and atomically activate a verified pack.
 void mapManagerUI_tick(){static uint32_t lastTick=0;if(!importing||millis()-lastTick<25)return;lastTick=millis();if(!lakeStorage_ready()||lakeStorage_active()!=importLake){abortImport();lv_label_set_text(importLabel,"SD/profile changed; import cancelled");return;}char src[100],dst[100];if(importIndex<importCount){ImportRow r=importRows[importIndex];const char*style=importStyle?"satellite":"street";snprintf(src,sizeof(src),"/map-import/%s/%u/%lu/%lu.rgb565",style,r.z,(unsigned long)r.x,(unsigned long)r.y);snprintf(dst,sizeof(dst),"%s/%s/%u/%lu/%lu.rgb565",stageRoot.c_str(),style,r.z,(unsigned long)r.x,(unsigned long)r.y);if(!mapCopy_active()){if(!copyStart(src,dst)){abortImport();lv_label_set_text(importLabel,"ГРЕШКА: липсва плочка или SD запис/отвор");return;}}int state=copyChunk();if(state<0){abortImport();lv_label_set_text(importLabel,"ГРЕШКА SD — старият пакет е запазен");return;}if(state==1)importIndex++;}else{if(copyPhase<2){const char*srcPath=copyFiles[copyPhase];String dstPath=stageRoot+(copyPhase==0?"/coverage_index.csv":"/manifest.txt");if(!mapCopy_active()){if(!copyStart(srcPath,dstPath.c_str())){abortImport();lv_label_set_text(importLabel,"ГРЕШКА при копиране на индекс/manifest");return;}}int state=copyChunk();if(state<0){abortImport();lv_label_set_text(importLabel,"ГРЕШКА индекс/manifest — старият пакет е запазен");return;}if(state==1)copyPhase++;}else{bool committed=copied==totalBytes&&offlineMap_validateStaged(stageRoot.c_str())&&lakeStorage_commitMap(stageRoot);abortImport();boatState.offlineMapReady=offlineMap_begin(true);mapRenderer_invalidateTiles();if(boatState.offlineMapReady)mapRenderer_setStyle(offlineMap_getStyle());importCount=0;lv_label_set_text(importLabel,committed&&boatState.offlineMapReady?"ИМПОРТЪТ ЗАВЪРШИ — ПАКЕТЪТ Е ПРОВЕРЕН":"ИМПОРТЪТ НЕ УСПЯ — ПРОВЕРИ SD");refresh();if(committed&&boatState.offlineMapReady)lv_bar_set_value(progress,100,LV_ANIM_OFF);return;}}
 char status[100];snprintf(status,sizeof(status),"ИМПОРТ %u/%u плочки | %lu/%lu байта",(unsigned)importIndex,(unsigned)importCount,(unsigned long)copied,(unsigned long)totalBytes);lv_label_set_text(importLabel,status);lv_bar_set_value(progress,totalBytes?(uint64_t)copied*100/totalBytes:0,LV_ANIM_OFF);}
