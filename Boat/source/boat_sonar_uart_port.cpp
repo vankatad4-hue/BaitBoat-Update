@@ -52,10 +52,11 @@ void BoatSonarUartPort::poll(uint32_t now) {
     Serial0.begin(sonar_data_v1::LINK_BAUD_RATE, SERIAL_8N1,
                   BOAT_SONAR_UART_RX_PIN, BOAT_SONAR_UART_TX_PIN);
     wakePulseActive_ = false;
-    powerSendAtMs_ = now + kSonarBootSettleMs;
+    // Shared post-wake deadline gates both power and auxiliary-light frames.
+    controlSendAtMs_ = now + kSonarBootSettleMs;
   }
   if (powerPending_ && !wakePulseActive_ && !powerFrameSent_ &&
-      static_cast<int32_t>(now - powerSendAtMs_) >= 0) {
+      static_cast<int32_t>(now - controlSendAtMs_) >= 0) {
     Serial0.write(powerFrame_, sizeof(powerFrame_));
     Serial0.flush();
     powerFrameSent_ = true;
@@ -64,7 +65,7 @@ void BoatSonarUartPort::poll(uint32_t now) {
   lightTx_.update(now);
   if (!wakePulseActive_ && !lightFrameSent_ &&
       lightTx_.outcome() == sonar_light_v1::Outcome::WAITING &&
-      static_cast<int32_t>(now - powerSendAtMs_) >= 0) {
+      static_cast<int32_t>(now - controlSendAtMs_) >= 0) {
     uint8_t bytes[sonar_light_v1::FRAME_SIZE]{};
     if (sonar_light_v1::encode(lightTx_.request(), bytes) &&
         Serial0.availableForWrite() >= static_cast<int>(sizeof(bytes)) &&
@@ -141,7 +142,7 @@ bool BoatSonarUartPort::requestPower(uint16_t commandId, bool enabled, uint32_t 
   } else {
     // Sonar Off is sent directly while the coprocessor is awake; it replies
     // before disabling its AFE gate and entering deep sleep.
-    powerSendAtMs_ = now;
+    controlSendAtMs_ = now;
   }
   return true;
 #else

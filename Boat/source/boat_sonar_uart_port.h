@@ -32,7 +32,7 @@ private:
   bool requestedEnabled_ = false;
   bool powerResultSuccess_ = false;
   uint16_t powerCommandId_ = 0U, powerResultId_ = 0U;
-  uint32_t powerSendAtMs_ = 0U, powerDeadlineMs_ = 0U;
+  uint32_t controlSendAtMs_ = 0U, powerDeadlineMs_ = 0U;
   uint32_t wakePulseEndMs_ = 0U;
   uint8_t powerFrame_[sonar_power_v1::FRAME_SIZE]{};
   sonar_light_v1::ReceiveParser receiveParser_{};

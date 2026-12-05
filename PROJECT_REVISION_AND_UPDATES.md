@@ -483,3 +483,9 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 - Inspected exact-head CI: Boat host, Sonar host/target, Boat+Remote no-flash PlatformIO, and project ZIP packaging passed. No local build/test, flash, or physical validation was performed in this update.
 - Added five discoverable repository skills under .agents/skills/ for project continuation, firmware CI, Sonar, map integration, and hardware design. The bundled quick validator could not run because the active Python environment lacks PyYAML; manually checked their required frontmatter, names, descriptions, and scaffold markers.
 - Boat VER014 and Remote VER028 remain unchanged.
+
+
+### Sonar control-frame wake timing audit — 2026-12-05
+
+- Reviewed the disabled auxiliary-light request path. The shared wake-pulse completion sets the candidate 500 ms boot-settle deadline before either sonar-power or light frames can be sent; the suspected early-send issue was not present.
+- Renamed the Boat UART deadline from power-specific to control-specific and documented that it gates both control frame types. This is a behavior-preserving clarity change. No build/test, flash, or hardware check was run. Runtime gates remain disabled.
