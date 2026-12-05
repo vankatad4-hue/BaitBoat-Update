@@ -549,3 +549,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Documented the SD online-tile cache, PSRAM PNG decoder worker and map-source selection functions, including their bounded I/O and buffer ownership contracts. This is a comment-only code change; static review found no new behavior issue.
 - No build, host test, flash or hardware validation was run. The broader code and revision-file audit remains active.
+
+### Dual-core worker gate audit — 2026-12-05
+
+- Static call-site review confirmed production does not instantiate/start the experimental Boat physical radio task or Remote worker runtime. Production radio ownership remains single-task and commissioning gates are unchanged.
+- Remote worker runtime now waits for a healthy worker heartbeat before servicing the PHY dispatcher, closing the dormant startup window where queued work could be serviced while watchdog health was still `Starting`. Added lifecycle and ownership comments; no test/build or hardware validation was run.

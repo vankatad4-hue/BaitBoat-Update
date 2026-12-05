@@ -29,6 +29,8 @@ class PhysicalWorker {
  uint8_t boatId_=0,remoteId_=0;
  bool nrfInitialized_=false,e22Initialized_=false,started_=false,closed_=false;
 public:
+ // Construct both PHY adapters and worker-local service state without touching
+ // hardware; pins/radio initialization are deferred to begin() inside the task.
  PhysicalWorker(int ce,int csn,SPIClass *spi,uint8_t channel,int sck,int miso,int mosi,
                 Bus &nb,Bus &eb,Events &ne,Events &ee,
                 const flytec_rtos::LoRaAirtimeProfile &profile,uint32_t tailMs,bool airtimeEvidenceSigned):
@@ -37,6 +39,7 @@ public:
  e22Admission_(e22_,e22Airtime_,tailMs,airtimeEvidenceSigned&&profile.commissioned),
  na_(nrf_,ne),ea_(e22_,ee,e22Admission_),ns_(nb),es_(eb){}
  // Bind worker-local services before begin; their lifetime must cover this worker.
+ // Attach one distinct application service per PHY before the worker begins.
  bool bindShared(SharedPhyService<RadioFrame>& primary,SharedPhyService<RadioFrame>& backup,uint8_t boat,uint8_t remote){
   if(started_||closed_||sharedNrf_||sharedE22_||&primary==&backup||!boat||!remote||boat==remote)return false;
   sharedNrf_=&primary;sharedE22_=&backup;boatId_=boat;remoteId_=remote;return true;
@@ -44,6 +47,8 @@ public:
  PhysicalWorker(const PhysicalWorker&)=delete;
  PhysicalWorker& operator=(const PhysicalWorker&)=delete;
  // Caller must enforce existing board pin/RF commissioning gates first.
+ // Initialize only requested PHYs after authorization; this method does not
+ // launch a FreeRTOS task or imply that an RF link has been physically accepted.
  bool begin(bool authorized,bool primary,const E22BoardPins &pins,bool backup){
   if(!authorized||started_||closed_)return false;
   started_=true;
@@ -51,6 +56,8 @@ public:
   if(backup)e22Initialized_=e22_.begin(pins);
   return nrfInitialized_||e22Initialized_;
  }
+ // Poll initialized PHYs, finish airtime setup only with signed evidence, then
+ // service each link's own STOP-prioritized queue without sharing its adapter.
  void step(uint32_t now,uint32_t age,bool enabled){
   if(!started_||closed_)return;
   if(nrfInitialized_)na_.poll(now);
@@ -78,6 +85,8 @@ public:
  }
  // Software closure only. Caller invalidates tickets before shutdown.
  // No claim of RF quiescence or completed application ACK.
+ // Close local adapter state after owner invalidation; physical transmit quiet
+ // remains unverified, so this method deliberately makes no quiescence claim.
  void shutdown(){
   if(closed_)return;
   closed_=true;
@@ -112,7 +121,10 @@ private:
  Lifecycle life_;
  std::atomic<uint32_t> maxUs_{0},stackRaw_{0},cycles_{0};
  std::atomic<bool> exited_{false};
+ // FreeRTOS trampoline that executes the worker lifecycle on its pinned core.
  static void entry(void *arg){static_cast<PhysicalTask*>(arg)->run();vTaskDelete(nullptr);}
+ // Construct adapters inside the task, initialize only after owner start, poll
+ // until revoked, and publish failure because physical RF quiet is not proven.
  void run(){
   {
    // Dormant local lanes support the original compile-only task constructor.
@@ -143,24 +155,36 @@ private:
   exited_.store(true,std::memory_order_release);
  }
 public:
+ // Bind immutable construction settings and queue/event storage; the caller
+ // retains every reference until exited() reports task completion.
  PhysicalTask(const Config &c,Bus &nb,Bus &eb,Events &ne,Events &ee):cfg_(c),nb_(nb),eb_(eb),ne_(ne),ee_(ee){}
  PhysicalTask(const PhysicalTask&)=delete;
  PhysicalTask& operator=(const PhysicalTask&)=delete;
  // Owner-only, before start. External lanes and masks must outlive task exit.
+ // Attach distinct application, handshake and priority storage per PHY.
  bool bindShared(HandshakeLane<RadioFrame>& nh,HandshakeLane<RadioFrame>& eh,SharedPriority& np,SharedPriority& ep,uint8_t boat,uint8_t remote){
   if(life_.phase()!=Phase::Idle||nh_||&nh==&eh||&np==&ep||&nb_==&eb_||&ne_==&ee_||!boat||!remote||boat==remote)return false;
   nh_=&nh;eh_=&eh;np_=&np;ep_=&ep;boatId_=boat;remoteId_=remote;return true;
  }
+ // Launch once only when commissioning is explicitly authorized, legacy
+ // ownership is absent, and at least one radio is configured.
  bool start(bool commissioningAuthorized,bool legacyOwnerAbsent){
   if(!commissioningAuthorized||!legacyOwnerAbsent||(!cfg_.primary&&!cfg_.backup)||!life_.start())return false;
   if(xTaskCreatePinnedToCore(entry,"boat_phy",6144,this,1,nullptr,0)!=pdPASS){life_.finish(false);exited_.store(true);return false;}
   return true;
  }
+ // Revoke the task and queued work without blocking; wait for exited() before
+ // destroying this object or any of the externally bound storage.
  void stop(){life_.stop();if(np_)np_->publish(0);if(ep_)ep_->publish(0);nb_.invalidate(0);eb_.invalidate(0);if(nh_)nh_->close();if(eh_)eh_->close();}
+ // Read the lifecycle phase for owner-side supervision.
  Phase phase()const{return life_.phase();}
+ // Confirm the FreeRTOS task has fully left run() and released local adapters.
  bool exited()const{return exited_.load(std::memory_order_acquire);}
+ // Return the largest observed worker-step duration in microseconds.
  uint32_t maxUs()const{return maxUs_.load();}
+ // Return the current stack high-water sample in FreeRTOS raw words.
  uint32_t stackRaw()const{return stackRaw_.load();}
+ // Count polling iterations for diagnostics; this is not RF health evidence.
  uint32_t cycles()const{return cycles_.load();}
 };
 }

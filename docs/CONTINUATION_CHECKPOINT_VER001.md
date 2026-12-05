@@ -1418,3 +1418,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Added function-level contracts to the Remote's SD-backed online tile cache, PNG decode worker and map-source selection helpers. The comments describe bounded SD transactions, CRC-validated metadata/body ownership, borrowed HTTP/cache buffers, PSRAM result ownership, and the prerequisites for ONLINE availability.
 - Static inspection found no new behavior defect in this slice. No runtime logic changed; no build, test, flash or hardware check was run. Current branch remains `platformio-unified-r30h20`; Boat VER014 and Remote VER028 remain frozen.
+
+### Dormant dual-core worker startup gate review — 2026-12-05
+
+- Confirmed that Boat `PhysicalTask` and Remote `RemoteWorkerRuntime` have no production construction/start call sites; the production owner remains the existing synchronous path. The Remote I2C task fence still restricts physical bus calls to its bound application task.
+- Fixed a startup ordering gap in the dormant Remote runtime: owner-side PHY service now waits for the pinned worker's first healthy heartbeat. A watchdog `Starting` state no longer permits queued PHY operations to run. The runtime remains compile/bench-only and physically uncommissioned.
+- Added function contracts around the worker lifecycle, watchdog, Remote owner fence and Boat physical worker. No builds, tests, flash or hardware checks were run.
