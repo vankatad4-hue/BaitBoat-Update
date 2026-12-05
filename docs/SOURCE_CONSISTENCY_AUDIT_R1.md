@@ -59,7 +59,7 @@ The 2026-12-01 integration connects the OSM tile client, persistent cache, PNGde
 **Action required:** validate cache, network, decoder memory, display responsiveness and source-switch failure paths on the physical Remote. Keep offline SD packs as the dependable fallback path.
 
 ### F-10 — Unused compatibility hooks and placeholders (LOW / CLEANUP)
-The unused Remote radio adapter hooks `boatRadio_setTransport`, `boatRadio_setReady`, `boatRadio_reportValidPacket`, and `boatRadio_reportFailure` were removed on 2026-12-05 after repository-wide reference search found no callers. This removes a no-op transport setter and stale external-owner seams; authenticated frame dispatch and the concrete radio adapter remain authoritative. Other UI/telemetry/sonar/map placeholders must be reviewed individually before removal.
+The unused Remote radio adapter hooks `boatRadio_setTransport`, `boatRadio_setReady`, `boatRadio_reportValidPacket`, and `boatRadio_reportFailure` and the uncalled combined-release APIs `boatCommands_releaseBait` / `boatCommands_releaseHook` were removed on 2026-12-05 after repository-wide reference searches found no callers. This removes a no-op transport setter, stale external-owner seams, and disabled ambiguous release wrappers; authenticated frame dispatch and the four independent release APIs remain authoritative. Other UI/telemetry/sonar/map placeholders must be reviewed individually before removal.
 
 ## Source-level consistency observations
 

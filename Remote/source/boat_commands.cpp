@@ -179,13 +179,6 @@ static bool releaseRequestAllowed()
 }
 
 // --------------------------------------------------
-// Combined hopper/hook commands are intentionally disabled; the new
-// independent channel functions below are the only release API.
-// Compatibility API: reject combined bait release because its channel is ambiguous.
-bool boatCommands_releaseBait(){ return false; }
-// Compatibility API: reject combined hook release because its channel is ambiguous.
-bool boatCommands_releaseHook(){ return false; }
-
 // Submit one independent hopper/hook release after all local safety gates pass.
 static bool sendIndependentRelease(BoatCommandType type)
 {

@@ -64,12 +64,6 @@ bool boatCommands_setSonarEnabled(bool enabled, uint16_t *commandId);
 constexpr bool REMOTE_LIGHT_COMMAND_ENABLED = false;
 bool boatCommands_setLights(bool enabled, uint16_t *commandId);
 
-// Request bait release.
-bool boatCommands_releaseBait();
-
-// Request hook release.
-bool boatCommands_releaseHook();
-
 // Independent fail-closed release commands for each mechanism.
 bool boatCommands_releaseHopperLeft();
 bool boatCommands_releaseHopperRight();

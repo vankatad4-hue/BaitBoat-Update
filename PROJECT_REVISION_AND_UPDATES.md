@@ -599,3 +599,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Removed four unreferenced Remote radio adapter hooks from the header and implementation after checking all repository callers. Kept `RadioSendFn`, which remains used by `DualRadioManager`.
 - Updated the corresponding F-10 source-audit note. Static check only; no build/test/hardware validation was run.
+
+### Remote disabled combined-release API cleanup — 2026-12-05
+
+- Removed two unreferenced no-op combined bait/hook release APIs after repository-wide search; retained legacy command enum values and the four active independent release methods.
+- Updated F-10 in the source-consistency report. No tests or builds were run.
