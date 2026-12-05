@@ -43,10 +43,12 @@ The primary Boat/Remote compile/link passed in CI. The Remote map renderer, PNGd
 
 **Action required:** exercise LVGL flows and map switching on the actual Waveshare display; measure memory and refresh under online tile load.
 
-### F-07 — Arduino sketch does not instantiate Boat application/radio port (BLOCKER FOR OPERATION)
-`Boat/source/firmware/Flytec_Boat.ino` is intentionally a safe placeholder. It does not call `BoatDualRadioPort`, consume the queue, apply policy, produce telemetry, execute commands or drive outputs. The source library files are not assembled into a target build by any checked-in build manifest.
+### F-07 — Boat firmware remains a guarded diagnostic target (OPEN — NOT OPERATIONAL)
+**Historical finding corrected 2026-12-05:** the current `Boat/source/firmware/Flytec_Boat.ino` does construct `BoatDualRadioPort` and `BoatApplicationPort`, calls `radio.begin()` and `application.tick()`, and conditionally runs sensor/sonar diagnostics when a private `tracker_commissioned_config.h` is present. The old statement that the sketch did not assemble or call these modules is stale.
 
-**Action required:** implement the application executor as a separately reviewed stage; keep actuators disconnected and abstract outputs until policy, watchdog, telemetry and HIL gates pass.
+The current sketch still does **not** make Boat operational: no commissioned independent physical STOP/current-zero reader is attached, no commissioned actuator driver is attached, actuator GPIO remains unassigned, and authentication key provisioning/accepted physical radio setup remain unavailable. Application calls therefore operate under fail-closed diagnostic gates; they do not prove motor/release operation. Keep outputs disconnected until the independent interlocks and bench acceptance gates are implemented and signed.
+
+**Action required:** finish safe application integration and production key/transport provisioning only after physical safety inputs, actuator hardware, pin allocation and dummy-load acceptance are ready. Do not remove the guarded target behavior or infer operational readiness from source construction or a successful compile.
 
 ### F-08 — E22 airtime accounting is RAM-only (HIGH FOR RF COMPLIANCE)
 The 60-minute bucket limiter resets when the MCU restarts and uses estimated airtime. A reboot could reset the duty accounting window. The selected E22 profile and allowed band/duty rules still require country-specific review and actual airtime measurement.

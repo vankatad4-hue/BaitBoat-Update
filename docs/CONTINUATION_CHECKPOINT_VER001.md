@@ -1527,3 +1527,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Corrected `Boat/tools/audit_source_inventory_r30h10.py` so endpoint copies of canonical Common headers are not reported as unused when one endpoint does not include them directly. The sonar data and power protocol copies in Remote are required generated mirrors.
 - Re-ran the read-only inventory into a temporary report: 332 endpoint sources, 46 canonical Common sources, 77 compile roots, 21 test-only headers, zero milestone-named active sources, and one retained review candidate (`Boat/source/tracker_sensor_profile.example.h`). The candidate is an intentionally disabled example, not safe to activate without a hardware decision.
 - The audit and Common staging checks pass. No firmware build, host test, flash or hardware check was run; this is static source reachability evidence only.
+
+### Boat diagnostic-target audit correction — 2026-12-05
+
+- Corrected stale F-07 wording in `docs/SOURCE_CONSISTENCY_AUDIT_R1.md`: the current Boat sketch constructs and ticks `BoatDualRadioPort`/`BoatApplicationPort`, starts the guarded radio adapter, and can run sensor diagnostics under a private profile. It is still not operational because no commissioned independent physical STOP/current-zero reader or actuator driver is attached, actuator GPIO is locked, and authentication/physical radio acceptance remain open.
+- The TODO/FIXME/stub scan found only intentional safe-placeholder UI/diagnostic wording and no actionable TODO/FIXME marker. No code behavior changed; no build, test, flash or hardware check was run.
