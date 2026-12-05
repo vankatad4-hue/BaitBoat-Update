@@ -1450,3 +1450,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Corrected the checkpoint's current standing-decision summary: Sonar selection is no longer marked pending, the owner-confirmed 4 MB / 38-header-pin classic ESP32 and combined Boat + Sonar carrier concept are represented, and exact board/electrical acceptance remains open. Historical statements elsewhere in this chronological file were left intact.
 - Reconciled the Boat master file's top-level current status: removed the stale ADS1115/R30H-10 “latest” wording from present-tense banners and added the current INA231, owner-confirmed Sonar board, combined-carrier concept, locked worker gates and physical-acceptance limits. Dated R30H-10/R79 text remains as clearly labeled history.
 - No build, test, flash or hardware check was run. Continue looking for present-tense contradictions in active authority documents and audit Remote input/UI code.
+
+### Remote Boat UI function-comment pass — 2026-12-05
+
+- Scanned `Remote/source/boat_ui.cpp` for implementation functions without an immediately preceding contract and documented the missing map, sonar, menu navigation, startup status, release-status, physical-action and light-control callbacks.
+- Corrected the startup-screen comment to reflect actual behavior: readiness rows update, then the main UI opens after a minimum display interval even if optional sensors are unavailable. This is comment-only; no UI behavior changed.
+- `git -c core.whitespace=cr-at-eol diff --check` passes. No build, test, flash or hardware check was run. Continue with Remote radio input/application paths and remaining source/comment coverage.

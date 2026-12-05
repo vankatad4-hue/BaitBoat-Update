@@ -73,6 +73,8 @@ static lv_obj_t *lightStatusLabel=nullptr;
 static uint16_t lightCommandId=0U;
 static uint32_t lightCommandAt=0U;
 static bool lightPending=false,lightKnown=false,lightRequestedOn=false;
+// Allow a light request only when manual control, STOP confirmation, link and
+// all Boat-side actuator safety indicators are current.
 static bool lightControlReady(){
  return REMOTE_LIGHT_COMMAND_ENABLED && boatRadio_primaryConnected() &&
      boatRadio_manualModeConfirmed() && boatState.radioConnected &&
@@ -80,6 +82,7 @@ static bool lightControlReady(){
      boatState.emergencyStopConfirmed && !boatState.emergencyStop &&
      !boatState.failsafeActive && boatState.actuatorSafetyReady;
 }
+// Submit one light toggle and retain its command identity for correlated status.
 static void requestLightAction(){
  if(!lightControlReady()||lightPending)return;
  const bool desired=lightKnown ? !lightRequestedOn : false; // unknown: establish OFF first
@@ -89,6 +92,7 @@ static void requestLightAction(){
  lightCommandId=id;lightCommandAt=started;lightRequestedOn=desired;
  lightPending=true;lightKnown=false;
 }
+// Refresh the light button from telemetry and the latest matching command result.
 static void refreshLightStatus(){
  if(!lightStatusLabel)return;
  if(!lightControlReady()){lightPending=lightKnown=false;lightCommandId=0U;}
@@ -142,6 +146,8 @@ static bool menuNavigationKeyPending = false;
 
 static StopCallback stopCallback = nullptr;
 
+// Translate queued joystick-menu navigation into LVGL key input without reading
+// the hardware joystick from LVGL's callback context.
 static void menuNavigationRead(lv_indev_t *, lv_indev_data_t *data)
 {
     data->continue_reading = false;
@@ -183,6 +189,8 @@ static lv_obj_t *currentMenuNavigationRoot()
     return const_cast<lv_obj_t *>(active);
 }
 
+// Build or refresh the focus group for the active screen and attach the
+// application-owned joystick key input device.
 static void ensureMenuNavigationGroup(lv_obj_t *root)
 {
     if (!root) return;
@@ -214,6 +222,7 @@ static void ensureMenuNavigationGroup(lv_obj_t *root)
     if (old) lv_group_delete(old);
 }
 
+// Detach and release the temporary LVGL navigation group when leaving a screen.
 static void clearMenuNavigationGroup()
 {
     if (menuNavigationIndev) lv_indev_set_group(menuNavigationIndev, nullptr);
@@ -223,6 +232,7 @@ static void clearMenuNavigationGroup()
     menuNavigationKeyPending = false;
 }
 
+// Store one mapped navigation key for the LVGL input callback to consume later.
 static void queueMenuNavigationKey(uint32_t key)
 {
     lv_obj_t *root = currentMenuNavigationRoot();
@@ -473,9 +483,11 @@ static void createHeader()
 // --------------------------------------------------
 
 static void mapZoomInEvent(lv_event_t *event){if(lv_event_get_code(event)==LV_EVENT_CLICKED){mapRenderer_zoomIn();if(mapZoomLabel){char z[8];snprintf(z,sizeof(z),"Z%u",(unsigned)mapRenderer_getZoom());lv_label_set_text(mapZoomLabel,z);}}}
+// Decrease the map zoom on a click and refresh the compact zoom indicator.
 static void mapZoomOutEvent(lv_event_t *event){if(lv_event_get_code(event)==LV_EVENT_CLICKED){mapRenderer_zoomOut();if(mapZoomLabel){char z[8];snprintf(z,sizeof(z),"Z%u",(unsigned)mapRenderer_getZoom());lv_label_set_text(mapZoomLabel,z);}}}
 // Show AUTO's current source fallback so the short selector button is actionable.
 static const char *mapSourceButtonText(MapSourceMode mode){return mode==MAP_SOURCE_AUTO&&!mapSource_onlineAvailable()?"AUTO/SD":mapSource_modeLabel(mode);}
+// Cycle AUTO/ONLINE/OFFLINE map policy and redraw the displayed source state.
 static void mapSourceCycleEvent(lv_event_t *event)
 {
     if (lv_event_get_code(event) != LV_EVENT_CLICKED) return;
@@ -483,8 +495,11 @@ static void mapSourceCycleEvent(lv_event_t *event)
     if (mapSourceLabel) lv_label_set_text(mapSourceLabel, mapSourceButtonText(mode));
     updateBoatScreen(boatState);
 }
+// Open the map manager with a bounded-fresh GPS fix and restore the Boat screen
+// when its completion callback returns.
 static void mapManagerOpenEvent(lv_event_t *event){if(lv_event_get_code(event)!=LV_EVENT_CLICKED)return;const bool gpsFresh=boatState.gpsValid&&(uint32_t)(millis()-boatState.gpsLastUpdateMs)<=2000U;mapManagerActive=true;lv_obj_add_flag(headerPanel,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(contentPanel,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(footerPanel,LV_OBJ_FLAG_HIDDEN);mapManagerUI_open(mainScreen,boatState.latitude,boatState.longitude,gpsFresh,[]{mapManagerActive=false;lv_obj_remove_flag(headerPanel,LV_OBJ_FLAG_HIDDEN);lv_obj_remove_flag(contentPanel,LV_OBJ_FLAG_HIDDEN);lv_obj_remove_flag(footerPanel,LV_OBJ_FLAG_HIDDEN);updateBoatScreen(boatState);});}
 void boatUI_refreshLakeLabel();
+// Create the map viewport, source controls and overlay widgets for the main screen.
 static void createMapPanel()
 {
     mapPanel=createPanel(contentPanel,5,5,385,315);
@@ -569,6 +584,7 @@ static bool sonarEchoHasProfile = false;
 static bool sonarLastEchoProfileWasSimulation = false;
 static uint8_t sonarScrollCounter = 0U;
 
+// Convert one normalized echo amplitude to the selected display palette color.
 static uint16_t sonarIntensityColor(uint8_t amplitude, uint8_t palette)
 {
     if (palette == 1U) { // High contrast: black, cyan, yellow, then white.
@@ -600,6 +616,7 @@ static uint16_t sonarIntensityColor(uint8_t amplitude, uint8_t palette)
     return static_cast<uint16_t>((31U << 11U) | ((g >> 2U) << 5U));
 }
 
+// Paint the rolling echo history into the display image using depth and age as axes.
 static void renderSonarEchoImage(uint16_t width, uint16_t height)
 {
     if (!sonarEchoCanvas) return;
@@ -708,6 +725,7 @@ static void renderSonarTopViewImage()
     lv_obj_invalidate(sonarTopViewCanvas);
 }
 
+// Create a clipped LVGL line object for one sonar grid or echo-arch segment.
 static void sonarLine(lv_obj_t *parent, const lv_point_precise_t *pts, uint16_t n,
                       lv_color_t color, uint8_t width)
 {
@@ -718,6 +736,7 @@ static void sonarLine(lv_obj_t *parent, const lv_point_precise_t *pts, uint16_t 
     lv_obj_set_style_line_rounded(line, true, LV_PART_MAIN);
 }
 
+// Draw the sonar range grid and render the current profile/history overlay.
 static void drawSonarPlot(uint16_t width, uint16_t height)
 {
     if (!sonarPlot) return;
@@ -812,6 +831,8 @@ static void drawSonarPlot(uint16_t width, uint16_t height)
     }
 }
 
+// Add a newly sequenced sonar profile to the bounded rolling history and reject
+// duplicate or invalid samples before they can appear as live echoes.
 static void updateSonarHistory(const BoatState &state)
 {
     const SonarDisplayPreferences preferences = sonarDisplayPreferences_get();
@@ -959,6 +980,7 @@ static void updateSonarReplay(uint32_t nowMs)
         drawSonarPlot(sonarExpanded ? 720U : 330U, sonarExpanded ? 220U : 210U);
 }
 
+// Enable or stop the explicitly simulated replay without changing measured data.
 static void setSonarReplayEnabled(bool enabled)
 {
     sonarReplayActive = enabled;
@@ -984,6 +1006,7 @@ static void setSonarReplayEnabled(bool enabled)
         drawSonarPlot(sonarExpanded ? 720U : 330U, sonarExpanded ? 220U : 210U);
 }
 
+// Build the sonar display, top-view echo circle, range controls and simulation label.
 static void createSonarPanel()
 {
     sonarPanel = createPanel(contentPanel, 400, 5, 385, 315);
@@ -1061,14 +1084,17 @@ static void touchManualEvent(lv_event_t *event)
 {
     if (lv_event_get_code(event)==LV_EVENT_CLICKED) boatCommands_setMode(MODE_MANUAL);
 }
+// Request the mission-start transition only from the current safe UI state.
 static void touchAutopilotEvent(lv_event_t *event)
 {
     if (lv_event_get_code(event)==LV_EVENT_CLICKED) boatCommands_setMode(MODE_AUTOPILOT);
 }
+// Request Home for an already active mission through the validated command API.
 static void touchReturnEvent(lv_event_t *event)
 {
     if (lv_event_get_code(event)==LV_EVENT_CLICKED) boatCommands_setMode(MODE_RETURN_HOME);
 }
+// Open mission planning and return to the main display when planning closes.
 static void openMissionEvent(lv_event_t *event)
 {
     if (lv_event_get_code(event)==LV_EVENT_CLICKED) missionUI_open(mainScreen);
@@ -1252,6 +1278,7 @@ void createBoatScreen()
     updateBoatScreen(boatState);
 }
 
+// Create the hardware-readiness loading view before transitioning to the main UI.
 void boatUI_beginStartupScreen(bool joystickReady, bool buttonsReady)
 {
     if (!mainScreen || startupScreen)
@@ -1306,6 +1333,8 @@ void boatUI_beginStartupScreen(bool joystickReady, bool buttonsReady)
     updateBoatScreen(boatState);
 }
 
+// Refresh readiness rows and, after a minimum readable display interval, load
+// the normal UI regardless of optional sensor availability.
 static void updateStartupScreen(const BoatState &state)
 {
     if (!startupScreen)
@@ -1460,6 +1489,8 @@ static void updateMapMissionMarkers(const BoatState &state)
     if(mapZoomLabel){char z[8];snprintf(z,sizeof(z),"Z%u",(unsigned)mapRenderer_getZoom());lv_label_set_text(mapZoomLabel,z);}
 }
 
+// Apply one consolidated state snapshot to every visible Boat, map, sonar,
+// battery and mission widget; this function performs UI updates only.
 void updateBoatScreen(const BoatState &state)
 {
     updateStartupScreen(state);
@@ -1748,11 +1779,13 @@ void boatUI_setStopCallback(StopCallback callback)
     stopCallback = callback;
 }
 
+// Refresh the map header using the active lake's stored name and one-based index.
 void boatUI_refreshLakeLabel(){if(mapTitle){char name[LAKE_NAME_BYTES],caption[64];lakeStorage_getName(lakeStorage_active(),name,sizeof(name));snprintf(caption,sizeof(caption),"%02u %s",(unsigned)lakeStorage_active()+1,name);lv_label_set_text(mapTitle,caption);}}
 
 static lv_obj_t *releaseStatusScreen=nullptr;
 static lv_obj_t *releaseStatusText=nullptr;
 static lv_timer_t *releaseStatusTimer=nullptr;
+// Refresh the transient release-status dialog from correlated Boat telemetry.
 static void updateReleaseStatus(lv_timer_t *){
  if(!releaseStatusText)return;
  char s[300];snprintf(s,sizeof(s),"STOP: %s\nРАДИО: %s\nБЛОКИРОВКА: %s\nПОТВЪРЖДЕНИЕ: %u",
@@ -1761,12 +1794,14 @@ static void updateReleaseStatus(lv_timer_t *){
  boatState.actuatorSafetyReady?"ГОТОВО":"БЛОКИРАНО",(unsigned)releaseGuard_state());
  lv_label_set_text(releaseStatusText,s);
 }
+// Close the release-status overlay and release its timer/widget resources.
 static bool closeReleaseStatus(){
  if(!releaseStatusScreen||lv_screen_active()!=releaseStatusScreen)return false;
  if(releaseStatusTimer){lv_timer_delete(releaseStatusTimer);releaseStatusTimer=nullptr;}
  lv_obj_t *old=releaseStatusScreen;releaseStatusScreen=nullptr;releaseStatusText=nullptr;
  lv_screen_load(mainScreen);lv_obj_delete_async(old);return true;
 }
+// Open the release-status overlay and begin its bounded periodic refresh.
 static void openReleaseStatus(){
  if(releaseStatusScreen)return;
  releaseStatusScreen=lv_obj_create(nullptr);
@@ -1781,11 +1816,13 @@ static void openReleaseStatus(){
  lv_screen_load(releaseStatusScreen);
 }
 
+// Report whether the focused menu input group currently owns joystick navigation.
 bool boatUI_joystickNavigationActive()
 {
     return currentMenuNavigationRoot() != nullptr;
 }
 
+// Reconcile LVGL focus objects with the active screen after its widget tree changes.
 void boatUI_refreshMenuNavigationGroup()
 {
     // Settings can replace its right-hand category controls without changing
@@ -1794,6 +1831,7 @@ void boatUI_refreshMenuNavigationGroup()
     menuNavigationRoot = nullptr;
 }
 
+// Convert joystick direction/neutral transitions into focus movement or selection.
 void boatUI_updateJoystickNavigation(uint32_t nowMs)
 {
     lv_obj_t *root = currentMenuNavigationRoot();
@@ -1829,6 +1867,7 @@ void boatUI_updateJoystickNavigation(uint32_t nowMs)
     }
 }
 
+// Route one physical button action to its UI/command operation.
 void boatUI_physicalAction(uint8_t id){
  if(!mainScreen)return;
  if(id==14){
