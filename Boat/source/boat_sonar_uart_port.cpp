@@ -57,10 +57,22 @@ void BoatSonarUartPort::poll(uint32_t now) {
   }
   if (powerPending_ && !wakePulseActive_ && !powerFrameSent_ &&
       static_cast<int32_t>(now - controlSendAtMs_) >= 0) {
-    Serial0.write(powerFrame_, sizeof(powerFrame_));
+    // Do not wait for an ACK to a frame that the local UART did not accept in
+    // full. A short write is indeterminate; report failure and never resend a
+    // partial binary request as though it were a valid command.
+    const bool frameAccepted =
+        Serial0.availableForWrite() >= static_cast<int>(sizeof(powerFrame_)) &&
+        Serial0.write(powerFrame_, sizeof(powerFrame_)) == sizeof(powerFrame_);
     Serial0.flush();
-    powerFrameSent_ = true;
-    powerDeadlineMs_ = now + 1200U;
+    if (frameAccepted) {
+      powerFrameSent_ = true;
+      powerDeadlineMs_ = now + 1200U;
+    } else {
+      powerResultId_ = powerCommandId_;
+      powerResultSuccess_ = false;
+      powerResultReady_ = true;
+      powerPending_ = false;
+    }
   }
   lightTx_.update(now);
   if (!wakePulseActive_ && !lightFrameSent_ &&

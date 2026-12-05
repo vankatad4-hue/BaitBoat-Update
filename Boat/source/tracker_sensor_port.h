@@ -29,9 +29,13 @@ struct TrackerSensorConfig{
 };
 class TrackerSensorPort{
 public:
+ // Bind the selected GNSS UART and I2C bus; construction performs no pin setup.
  TrackerSensorPort(HardwareSerial &serial,TwoWire &wire):serial_(serial),wire_(wire){}
+ // Validate the signed local profile, then initialize buses and optional sensors.
  bool begin(const TrackerSensorConfig &cfg);
+ // Drain a bounded GNSS batch and poll configured sensors without waiting for them.
  void poll(uint32_t now);
+ // Copy recent sensor data into a Boat snapshot, clearing stale/invalid values.
  void copySensors(BoatHardwareSample &sample,uint32_t now)const;
  // Normalized acquisition-to-telemetry boundary. A future direct TUSS4470
  // reader or the DBT adapter may publish here after validating a real depth;
@@ -46,34 +50,50 @@ public:
  // Bounded adapter for an owner-supplied dedicated serial stream. The caller
  // chooses and verifies that stream/pin mapping; this method never configures it.
  void pollOpenEchoDbt(Stream &stream,uint32_t now);
+ // Invalidate sonar summary freshness after a source or transport fault.
  void invalidateSonar(){sonarValid_=false;}
  // Accepts already converted Celsius from the eventual waterproof probe.
  // No water-temperature sensor model or electrical interface is selected yet.
  bool publishWaterTemperature(int16_t temperatureCentiC,uint8_t sample,uint32_t now);
+ // Mark the current temperature unavailable until a new valid sample arrives.
  void invalidateWaterTemperature(){waterTemperatureValid_=false;}
  // Fresh receiver UTC, separate from position/actuator safety. No PPS.
+ // Select the configured GNSS decoder and preserve its freshness contract.
  flytec_utc::Sample utcSnapshot(uint32_t now)const{
   if(!configured_)return {};
   return cfg_.gnssBaud==115200?
       m100Ubx_.snapshot(now).utc:gnss_.utcSnapshot(now);
  }
+ // Indicate whether the GY-91 IMU identity/configuration sequence succeeded.
  bool imuReady()const{return imuReady_;}
+ // Indicate whether the M100's integrated QMC5883L was identified/configured.
  bool m100CompassReady()const{return m100CompassReady_;}
+ // Begin automatic calibration only when both compass sources are available.
  bool startAutomaticFigure8(uint32_t now){return autoFigure8_.start(now,imuReady_,m100CompassReady_);}
+ // Abort candidate capture without applying or storing calibration.
  void abortAutomaticFigure8(){autoFigure8_.abort();}
+ // Return the automatic calibration state for diagnostics or UI display.
  Figure8AutoState automaticFigure8State()const{return autoFigure8_.state();}
+ // Copy candidate offsets/scales only when the session completed successfully.
  bool automaticFigure8Candidates(Figure8Candidate &gy,Figure8Candidate &m100)const{return autoFigure8_.candidates(gy,m100);}
+ // Start paired manual calibration only when both compass sources are ready.
  bool startFigure8Calibration(){if(!imuReady_||!m100CompassReady_)return false;gy91Figure8_.start();m100Figure8_.start();return true;}
+ // Finish both candidate fits; a partial result is reported as failure.
  bool finishFigure8Calibration(Figure8Candidate &gy91,Figure8Candidate &m100){
   const bool a=gy91Figure8_.finish(gy91),b=m100Figure8_.finish(m100);return a&&b;
  }
+ // Start a GY-91-only calibration session after confirming the IMU is ready.
  bool beginCompassCalibration(){if(!imuReady_)return false;compassCal_.start();return true;}
+ // Return a completed fit without persisting or applying its offsets.
  bool finishCompassCalibration(CompassCalibrationCandidate &candidate){return compassCal_.finish(candidate);}
+ // Report whether manual compass calibration is still collecting samples.
  bool compassCalibrationActive()const{return compassCal_.active();}
+ // Copy compensated BMP280 data only while its last successful sample is fresh.
  bool weather(int32_t &temperatureCentiC,uint32_t &pressurePa,uint32_t now)const{
   if(!bmpValid_||(uint32_t)(now-bmpAt_)>5000U)return false;
   temperatureCentiC=bmpTemp_;pressurePa=bmpPressure_;return true;
  }
+ // Copy IMU vectors only when their shared acquisition timestamp is recent.
  bool rawMotion(SensorVector &a,SensorVector &m,uint32_t now)const{if(!rawValid_||now-rawAt_>=300U)return false;a=rawAccel_;m=rawMag_;return true;}
 private:
  HardwareSerial &serial_;TwoWire &wire_;
@@ -97,12 +117,24 @@ private:
  uint32_t headingAt_=0,voltageAt_=0,adcAt_=0,imuPollAt_=0;
  double adjust_[3]={1,1,1};
  SensorVector rawAccel_{},rawMag_{};uint32_t rawAt_=0;bool rawValid_=false;
+ // Write one register/value pair and return whether the I2C transaction completed.
  bool writeReg(uint8_t address,uint8_t reg,uint8_t value);
+ // Read an exact register block with a repeated start; reject short bus reads.
  bool readRegs(uint8_t address,uint8_t reg,uint8_t *dst,uint8_t length);
+ // Start a legacy ADS1115 conversion for profiles that have not selected INA231.
  bool writeAdc(uint16_t value);
+ // Identify and configure the GY-91 MPU9250 and its AK8963 magnetometer.
  bool initializeImu();
- bool initializeBmp();void pollBmp(uint32_t now);
- bool initializeM100Compass();void pollM100Compass(uint32_t now);
+ // Probe supported BMP280 addresses and load the sensor's compensation terms.
+ bool initializeBmp();
+ // Read, compensate and timestamp one BMP280 pressure/temperature sample.
+ void pollBmp(uint32_t now);
+ // Identify and configure the M100's integrated QMC5883L compass.
+ bool initializeM100Compass();
+ // Decode one bounded M100 compass sample and add it to calibration sessions.
+ void pollM100Compass(uint32_t now);
+ // Acquire fresh GY-91 motion/magnetic data and update heading/calibration state.
  void pollImu(uint32_t now);
+ // Poll the selected INA231 voltage path or the legacy ADS1115 fallback.
  void pollAdc(uint32_t now);
 };

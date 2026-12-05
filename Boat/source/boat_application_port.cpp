@@ -5,6 +5,8 @@
 #include "boat_software_output_boundary.h"
 #include <string.h>
 BoatApplicationPort *BoatApplicationPort::active_=nullptr;
+// Copy only optional weather/sonar fields into a separate telemetry snapshot;
+// leave the driver's safety sample untouched by sensor-only updates.
 void BoatApplicationPort::updateSensorTelemetry(const BoatHardwareSample &s){
  // This is a copied read-only telemetry snapshot. Keep the actuator driver's
  // local safety sample untouched even if optional sensors are stale/bad.
@@ -28,16 +30,20 @@ bool BoatApplicationPort::attach(const BoatPhysicalDriver &driver,const BoatActu
  radio_.setMissionInputs(readMission);radio_.setMissionPreparationGate(prepareGate);
  return true;
 }
+// Return mission input only while this singleton owns an attached driver and a
+// successful physical read from the current application cycle is available.
 bool BoatApplicationPort::readMission(ExecInputs &in){
  in={};if(!active_||!active_->attached_||!active_->sampleOK_)return false;
  in=boatHardware_inputs(active_->sample_,millis(),active_->executor_.stopped());return true;
 }
+// Require safe, fresh physical conditions before exposing a prepared mission.
 bool BoatApplicationPort::prepareGate(){
  if(!active_||!active_->sampleOK_)return false;
  const auto in=boatHardware_inputs(active_->sample_,millis(),false);
  return active_->executor_.stopped()&&!in.stopActive&&in.stationary&&in.releaseIdle&&in.releaseInterlocks&&
         in.fix.batteryHealthy&&active_->sample_.batteryBand<BOAT_BATTERY_RED;
 }
+// Finish the pending one-shot manual release with the latest local safety status.
 void BoatApplicationPort::finishManual(bool success){
  if(!manualPending_)return;
  manualPending_=false;
@@ -45,6 +51,8 @@ void BoatApplicationPort::finishManual(bool success){
  const auto status=boatHardware_status(sample_,now,executor_.stopped(),radio_.missionPhase(),radio_.detachedReturnActive(),radio_.primaryFresh(now));
  radio_.completeApplicationAction(manualRelease_,generation_,success,status.stopState,(status.safetyFlags&1)?1:0);
 }
+// Merge optional sensor telemetry with the current driver sample, offer only
+// new complete sonar profiles, and enqueue the bounded telemetry messages.
 void BoatApplicationPort::publishData(uint32_t now){
  BoatHardwareSample telemetrySample=sample_;
  telemetrySample.weatherValid=sensorTelemetry_.weatherValid;telemetrySample.weatherTemperatureCentiC=sensorTelemetry_.weatherTemperatureCentiC;
@@ -77,8 +85,11 @@ bool BoatApplicationPort::startSonarPower(const BoatCommand &cmd,ManagedLink lin
  if(!sonarPowerRequest_(static_cast<uint16_t>(cmd.commandId),cmd.activate,millis()))return false;
  sonarPowerCommand_=cmd;sonarPowerReplyLink_=link;
  sonarPowerGeneration_=radio_.sessionGeneration();sonarPowerPending_=true;
+ sonarPowerStartedAt_=millis();
  return true;
 }
+// Consume the correlated power result; timeout is measured from successful
+// application-level request admission, not when the command first entered RX.
 void BoatApplicationPort::serviceSonarPower(uint32_t now){
  if(!sonarPowerPending_||!sonarPowerResult_)return;
  uint16_t commandId=0U;bool success=false;
@@ -86,11 +97,12 @@ void BoatApplicationPort::serviceSonarPower(uint32_t now){
   radio_.completeApplicationAction(sonarPowerCommand_,sonarPowerGeneration_,success,2,0,sonarPowerReplyLink_);
   sonarPowerPending_=false;sonarPowerCommand_={};return;
  }
- if(static_cast<uint32_t>(now-sonarPowerCommand_.createdAtMs)>2000U){
+ if(static_cast<uint32_t>(now-sonarPowerStartedAt_)>2000U){
   radio_.completeApplicationAction(sonarPowerCommand_,sonarPowerGeneration_,false,2,0,sonarPowerReplyLink_);
   sonarPowerPending_=false;sonarPowerCommand_={};
  }
 }
+// Start an authorized light transaction and capture session/timing identity.
 bool BoatApplicationPort::startLights(const BoatCommand &cmd,ManagedLink link,uint32_t now){
  const auto phase=radio_.missionPhase();
  const bool manual=phase==MC_IDLE||phase==MC_COMPLETE||phase==MC_ABORTED;
@@ -104,6 +116,7 @@ bool BoatApplicationPort::startLights(const BoatCommand &cmd,ManagedLink link,ui
  lightPending_=true;lightCommand_=cmd;lightGeneration_=radio_.sessionGeneration();
  lightStartedAt_=now;return true;
 }
+// Invalidate the pending transaction and send a failure/unknown application result.
 void BoatApplicationPort::cancelLights(){
  if(!lightPending_)return;
  if(lightCancel_)lightCancel_();
@@ -111,6 +124,8 @@ void BoatApplicationPort::cancelLights(){
  radio_.completeApplicationAction(lightCommand_,lightGeneration_,false,2,0,LINK_NRF_PRIMARY);
  lightPending_=false;lightCommand_={};
 }
+// Preserve the light result only while manual mode, link, driver and session
+// remain valid; otherwise cancel confirmation without claiming lamp state.
 void BoatApplicationPort::serviceLights(uint32_t now){
  if(!lightPending_)return;
  const auto phase=radio_.missionPhase();
@@ -126,6 +141,8 @@ void BoatApplicationPort::serviceLights(uint32_t now){
   lightPending_=false;lightCommand_={};
  }
 }
+// Fail closed after a sensor/driver/safety contradiction: latch STOP, cancel
+// pending actions, and request the driver's local output-disable callback.
 void BoatApplicationPort::fault(){
  // In a fault path a same-tick pre-STOP sensor sample CANNOT confirm a
  // newly commanded physical STOP. Return an error/UNKNOWN to any pending
@@ -142,6 +159,7 @@ void BoatApplicationPort::fault(){
  }
  cancelLights();
 }
+// Execute one bounded owner-loop turn and maintain fail-closed output behavior.
 void BoatApplicationPort::tick(){
  // Diagnostic default: poll and discard, never simulate a physical input.
  if(!attached_){
@@ -217,6 +235,10 @@ void BoatApplicationPort::tick(){
   else if(!executor_.releaseBusy()&&in.releaseIdle&&!radio_.requestLowBatteryReturnHome()){fault();return;}
  }
  if(generation_!=radio_.sessionGeneration()){
+  // A new authenticated session has a fresh Remote profile receiver. Permit
+  // the latest still-fresh sonar profile to be offered again even if its ID
+  // matches the last profile transmitted in the prior session.
+  sonarProfileIdSeen_=false;
   // A normal radio re-handshake must not permanently fault the physical
   // driver: the radio watchdog has already commanded zero outputs. An
   // in-flight solenoid action is different; its result is uncertain, so latch

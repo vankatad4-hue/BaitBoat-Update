@@ -522,3 +522,12 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 - Fixed a static-audit false positive by renaming the LVGL flag-call metric to `lvgl_object_flag_api_calls`; these LVGL 9 calls are not deprecated.
 - Added detailed contracts to the sonar simulation and acquisition helper functions reviewed so far. Full project-wide function documentation, dead-code review, and candidate file consolidation are ongoing. No firmware build/test or hardware check was run.
 - Committed as `6690b1346640197c67091c187439dbdf233945db`; the exact branch ref was confirmed on GitHub. This is an intermediate audit checkpoint, not completion of the full code review.
+
+### Boat dead-code and function-documentation pass — 2026-12-05
+
+- Removed the standalone `BoatCommandPolicy` implementation and its isolated test/CI step after a repository-wide symbol search showed no firmware caller. Active command handling uses the Boat radio/application and safety-supervisor path. Historical records were retained.
+- Added function contracts to the active command FIFO, sonar UART adapter, and sensor-port interfaces. No runtime or hardware behavior was intentionally enabled.
+- The manual Boat/Remote file count is now 332 source files and 77 top-level build roots. Automated reachability was not rerun because this session's Python launcher could not start; no tests/builds/hardware checks were run.
+- Further Boat and Remote code review remains open, including safe consolidation opportunities and function-level comments.
+- Boat sonar power commands now fail closed on blocked or short UART writes and only start their reply timeout after the full command frame is accepted.
+- Start the Boat's 2-second application timeout at actual sonar request admission, not earlier command receipt. On authenticated session rollover, allow the latest still-fresh echo profile to be offered again to the newly connected Remote.
