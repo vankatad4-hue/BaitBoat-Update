@@ -589,7 +589,8 @@ static void buildDisplaySection(lv_obj_t *parent)
     makeButton(parent, "ПРОМЕНИ ВРЕМЕТО", 18, 280, 190, timeoutEvent);
 }
 
-// Build a clear placeholder for categories whose hardware integration is not yet complete.
+// Show current software/resource, SD, radio, key-provisioning and STOP state.
+// These diagnostics do not claim physical radio, interlock or actuator acceptance.
 static void buildDiagnosticsSection(lv_obj_t *parent){
     makeSectionTitle(parent,"СИСТЕМНА ДИАГНОСТИКА",18,12);
     char text[180];
@@ -664,7 +665,8 @@ static void buildControlsSection(lv_obj_t *parent)
     makeButton(parent,"ОТВОРИ КАЛИБРИРАНЕ",12,282,220,openCalibrationEvent);
 }
 
-// Map source preference selector. ONLINE is reserved until provider implementation.
+// Refresh connectivity/probe status while the implemented OSM ONLINE/AUTO/OFFLINE
+// selector remains independent from the display-only hotspot diagnostics.
 static void refreshMapConnectivityStatus(lv_timer_t *timer)
 {
     (void)timer;

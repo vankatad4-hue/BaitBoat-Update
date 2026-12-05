@@ -657,3 +657,9 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Corrected stale F-07 wording in `docs/SOURCE_CONSISTENCY_AUDIT_R1.md`: the current Boat sketch constructs and ticks `BoatDualRadioPort`/`BoatApplicationPort`, starts the guarded radio adapter, and can run sensor diagnostics under a private profile. It is still not operational because no commissioned independent physical STOP/current-zero reader or actuator driver is attached, actuator GPIO is locked, and authentication/physical radio acceptance remain open.
 - The TODO/FIXME/stub scan found only intentional safe-placeholder UI/diagnostic wording and no actionable TODO/FIXME marker. No code behavior changed; no build, test, flash or hardware check was run.
+
+### Remote settings and map-document consistency pass — 2026-12-05
+
+- Corrected a stale `settings_ui.cpp` comment that still described ONLINE maps as reserved; the current selector is the implemented OSM ONLINE/AUTO/OFFLINE path. Clarified that the System page shows software/resource, SD, radio, key and STOP status without claiming physical acceptance.
+- Marked the original Google Maps policy and the 2026-11-16 Remote code review as historical baselines. Their old “implementation pending/placeholders” statements now point readers to the current Remote master status and map checkpoint.
+- Comment/documentation only; no runtime behavior changed. No build, test, flash or hardware check was run.

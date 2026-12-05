@@ -2,6 +2,8 @@
 
 Reviewed baseline: `Flytec_Remote_LVGL_9_6_0_Sonar_Settings_Update.zip` from the Library.
 
+> **Historical baseline notice — 2026-12-05:** This review predates the Remote's current map renderer/cache, hotspot settings, measured/demo sonar screen and joystick menu navigation. Its remaining-issues list describes the old ZIP baseline and is not the current backlog. Use [Remote project master status](PROJECT_MASTER_STATUS.md) and the [continuation checkpoint](../../docs/CONTINUATION_CHECKPOINT_VER001.md) for present status. Display, hotspot, SD, radio, sonar and physical hardware acceptance still require their own verification.
+
 ## Changes made in this revision
 
 1. **Settings startup null-widget access:** the initial Settings open path previously attempted to set the state of Display-category widgets before those widgets existed. Removed that access; the stored backlight state is applied directly, and the Display category restores its own widgets when opened.

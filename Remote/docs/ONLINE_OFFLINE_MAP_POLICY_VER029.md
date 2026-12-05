@@ -1,6 +1,8 @@
-# Online Google Maps + licensed offline SD maps — design decision
+# Online/offline map policy — original decision and current implementation
 
-**Status:** Accepted architecture; implementation pending.  
+> **CURRENT STATUS — 2026-12-05:** The original Google Maps proposal below was superseded by the project decision to use standard OpenStreetMap raster tiles online and licensed/imported map packs offline. The Remote source now contains HTTPS viewport requests, PSRAM PNG decoding, SD cache, attribution, and ONLINE/AUTO/OFFLINE selection. Exact hotspot, TLS, cache, display and licensing/attribution behavior still require device acceptance. See the [Remote master status](PROJECT_MASTER_STATUS.md) and [map continuation checkpoint](../../docs/MAP_CONTINUATION_CHECKPOINT_VER001.md).
+
+**Historical status at creation:** Accepted Google Maps architecture; implementation pending.
 **Decision date:** 2026-11-20  
 **Baseline:** Remote ver028 / Boat ver014.
 
@@ -12,7 +14,7 @@ authorized online provider adapter is not available. Online requests and
 firmware-side area downloads remain unimplemented; physical display and SD
 acceptance is outstanding.
 
-## User-approved behavior
+## Historical user-approved behavior (Google proposal)
 - When the remote has Internet access, offer Google Maps online viewing through an authorized Google Maps Platform service.
 - When Internet is unavailable, automatically show the locally stored offline map on SD.
 - Autopilot, GPS, waypoint storage, Home/Return Home and boat-control safety must never depend on Internet or map-provider availability.
@@ -51,5 +53,5 @@ Continue the existing Flytec XYZ RGB565 renderer format:
 4. Authorized online provider adapter and connectivity detection; API key provisioning, attribution, rate limiting and no persistent Google tile cache.
 5. Bench tests: network loss, SD removal, invalid packs, overlapping downloads, zoom coverage, UI responsiveness, attribution visibility and map-only failure while mission/safety features continue.
 
-## Not yet implemented or verified
-This document records the accepted architecture only. Online Google map display, offline area downloader, UI selector, coverage index, provider integration and hardware testing are not implemented in ver028.
+## Historical implementation checklist
+The statements below recorded the ver028 baseline on 2026-11-20. The online Google provider was not selected; current software uses the OSM path described in the current-status banner. Physical hotspot, TLS, SD, cache and display acceptance remain open.
