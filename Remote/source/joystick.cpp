@@ -51,6 +51,7 @@ static bool calibrationMode = false;
 static CentreCaptureState centreState = CENTRE_IDLE;
 static uint8_t centreCount = 0;
 static CentreSampler centreSampler;
+// Stop center sampling with an explicit failure state; never leave a partial capture running.
 static void failCentre() { if (centreState == CENTRE_RUNNING) centreState = CENTRE_FAILED; }
 static bool endpointCapture = false;
 static bool calibrationValid = false; // No motor output until a real calibration succeeds.
@@ -72,6 +73,7 @@ static bool uiHandbackNeutralRequired = false;
 
 // Persistent control settings and validated joystick calibration (ESP32 NVS).
 static Preferences joystickPrefs;
+// Validate one persisted axis against ADC bounds and minimum travel on both sides.
 static bool axisSetValid(const AxisCalibration &a)
 {
     return a.minimum >= ADC_MINIMUM && a.maximum <= ADC_MAXIMUM &&
@@ -79,10 +81,13 @@ static bool axisSetValid(const AxisCalibration &a)
            a.centre-a.minimum >= MINIMUM_AXIS_SPAN &&
            a.maximum-a.centre >= MINIMUM_AXIS_SPAN;
 }
+// Accept calibration only when all four axes and the dead-zone value are valid.
 static bool fullCalibrationValid(const JoystickCalibration &v)
 {
     return axisSetValid(v.leftX)&&axisSetValid(v.leftY)&&axisSetValid(v.rightX)&&axisSetValid(v.rightY)&&v.deadZone>=10&&v.deadZone<=120;
 }
+// Persist calibration and layout with a validity marker written last so partial
+// NVS updates cannot be loaded as a complete calibration.
 static bool saveCalibrationNvs()
 {
     if (!joystickPrefs.begin("flytec-joy",false)) { calibrationValid=false; snapshot.calibrationValid=false; return false; }
@@ -99,6 +104,7 @@ static bool saveCalibrationNvs()
     if (!ok) { calibrationValid=false; snapshot.calibrationValid=false; }
     return ok;
 }
+// Restore saved controls or fail closed to default ranges with calibration invalid.
 static void loadCalibrationNvs()
 {
     joystickPrefs.begin("flytec-joy",true);
@@ -122,6 +128,7 @@ static void loadCalibrationNvs()
 // RAW VALUE LIMITING
 // --------------------------------------------------
 
+// Clamp one ADC sample into the supported 12-bit input range.
 static int limitRaw(int value)
 {
     return constrain(value, ADC_MINIMUM, ADC_MAXIMUM);
@@ -186,6 +193,7 @@ static int16_t normaliseAxis(
 // NORMALISE ALL FOUR AXES
 // --------------------------------------------------
 
+// Normalize all four ADC channels using their independent calibration endpoints.
 static JoystickValues normaliseAll(const JoystickRaw &raw)
 {
     JoystickValues result;
@@ -225,6 +233,7 @@ static JoystickValues normaliseAll(const JoystickRaw &raw)
 // NEUTRAL CHECK
 // --------------------------------------------------
 
+// Require every normalized axis to remain inside the neutral-motion threshold.
 static bool valuesAreNeutral(const JoystickValues &v)
 {
     // All four axes must be inside this normalised range.
@@ -240,6 +249,7 @@ static bool valuesAreNeutral(const JoystickValues &v)
 // UPDATE ENDPOINT CAPTURE
 // --------------------------------------------------
 
+// Track per-axis extrema while calibration mode is capturing stick travel.
 static void updateEndpointCapture(const JoystickRaw &raw)
 {
     // Record the smallest left X reading.
@@ -291,6 +301,7 @@ snapshot.calibration.rightY.maximum = capturedMaximum.rightY;
 // VALIDATE ONE AXIS
 // --------------------------------------------------
 
+// Verify endpoint travel surrounds the captured center with adequate ADC span.
 static bool validAxis(
     int minimum,
     int centre,
@@ -321,6 +332,7 @@ static bool validAxis(
 // INITIALISE JOYSTICK MODULE
 // --------------------------------------------------
 
+// Reset volatile control state, load NVS settings and publish calibration validity.
 void joystick_begin()
 {
     // Clear the latest readings.
@@ -354,15 +366,20 @@ void joystick_begin()
 // REGISTER HARDWARE READER
 // --------------------------------------------------
 
+// Register the hardware-specific reader for all four analog joystick channels.
 void joystick_setReadCallback(JoystickReadCallback callback)
 {
     // Store the function that reads physical joystick axes.
     readCallback = callback;
 }
 
+// Queue one Slow/Fast profile toggle for the next validated control update.
 void joystick_requestSpeedToggle() { manualSpeed.requestToggle(); }
+// Report whether the current manual speed profile is the slower sonar-reading mode.
 bool joystick_speedSlow() { return manualSpeed.slow(); }
 
+// Revoke propulsion arming when joystick focus moves to menus and require a
+// neutral handback before restoring manual control.
 void joystick_setUiNavigationActive(bool active)
 {
     if (uiNavigationActive == active) return;
@@ -401,6 +418,7 @@ void joystick_setLayout(ControlLayout layout)
 // GET CONTROL LAYOUT
 // --------------------------------------------------
 
+// Return the active TANK or STEERING axis-mapping selection.
 ControlLayout joystick_getLayout()
 {
     return selectedLayout;
@@ -428,6 +446,7 @@ void joystick_setAutopilotOverride(
 // GET AUTOPILOT OVERRIDE
 // --------------------------------------------------
 
+// Return the configured behavior for an autonomous-to-manual override request.
 AutopilotOverride joystick_getAutopilotOverride()
 {
     return selectedOverride;
@@ -492,6 +511,7 @@ bool joystick_calibrationExit()
 // CAPTURE CENTRE POSITION
 // --------------------------------------------------
 
+// Start timed center sampling only in stopped calibration mode with a valid reader.
 bool joystick_calibrateCentre()
 {
     if (!calibrationMode || !readCallback || endpointCapture ||
@@ -503,6 +523,8 @@ bool joystick_calibrateCentre()
     return true;
 }
 
+// Sample the center estimator and invalidate persisted calibration until a
+// newly captured set of all four axis endpoints is committed.
 static void serviceCentre(const JoystickRaw &raw)
 {
     if (centreState != CENTRE_RUNNING) return;
@@ -532,6 +554,7 @@ static void serviceCentre(const JoystickRaw &raw)
 // START ENDPOINT CAPTURE
 // --------------------------------------------------
 
+// Begin four-axis endpoint capture from a successful initial hardware sample.
 bool joystick_beginEndpointCapture()
 {
     // Endpoint capture requires calibration mode.
@@ -565,6 +588,7 @@ bool joystick_beginEndpointCapture()
 // FINISH ENDPOINT CAPTURE
 // --------------------------------------------------
 
+// Validate and persist all four captured ranges atomically or retain the old invalid state.
 bool joystick_endEndpointCapture()
 {
     // There must be an active capture.
@@ -643,6 +667,7 @@ bool joystick_endEndpointCapture()
 // SET DEAD ZONE
 // --------------------------------------------------
 
+// Set and persist the bounded ADC dead zone used by all four normalized axes.
 void joystick_setDeadZone(int deadZone)
 {
     // Match the calibration screen slider: 10 to 120 ADC counts.
@@ -655,6 +680,7 @@ void joystick_setDeadZone(int deadZone)
 // RETURN CURRENT SNAPSHOT
 // --------------------------------------------------
 
+// Return a stable copy of readings, calibration state and capture progress.
 JoystickSnapshot joystick_getSnapshot()
 {
     // Return a copy of the latest readings and settings.
@@ -674,6 +700,7 @@ JoystickSnapshot joystick_getSnapshot()
 // CHECK NEUTRAL POSITION
 // --------------------------------------------------
 
+// Report neutral only when the latest physical joystick sample is valid.
 bool joystick_isNeutral()
 {
     // Invalid readings cannot be considered neutral.
@@ -689,6 +716,7 @@ bool joystick_isNeutral()
 // GET NORMALISED VALUES
 // --------------------------------------------------
 
+// Return the latest four normalized stick values without performing a hardware read.
 JoystickValues joystick_getValues()
 {
     return snapshot.values;
@@ -698,6 +726,8 @@ JoystickValues joystick_getValues()
 // MAIN JOYSTICK UPDATE
 // --------------------------------------------------
 
+// Sample and validate all axes, service calibration/menu gates, then send only
+// rate-limited manual or mission-stick commands allowed by current interlocks.
 void joystick_update()
 {
     // Never queue a speed change across an invalid sample, menu or STOP gate.

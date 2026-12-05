@@ -589,3 +589,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added function-level contracts throughout the Remote radio adapter for ownership, handshake/session reset, command and mission admission, authenticated receive validation, STOP status correlation, transport servicing and public status/time accessors.
 - Static signature scan found no undocumented implementation functions in that file. Comment-only; `git diff --check` passed with CRLF handling. No build, test or hardware check was run.
+
+### Remote input and ordinary-intent function contracts — 2026-12-05
+
+- Added function comments for joystick calibration/control state, physical button I2C/debounce/interlocks and the dormant worker ordinary-intent ledger.
+- Targeted signature scan found no uncommented implementations in the three files; CRLF-aware `git diff --check` passed. No firmware build, host test or hardware check was run.

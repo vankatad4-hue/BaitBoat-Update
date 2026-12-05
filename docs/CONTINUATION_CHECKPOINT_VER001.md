@@ -1462,3 +1462,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Added function-level contracts across `Remote/source/boat_radio.cpp`: session and worker lifecycle, command admission, mission upload/control, inbound authentication and sequence validation, bounded legacy RX/TX, status accessors, UTC reporting and STOP trace hooks.
 - A signature scan found no undocumented function implementations remaining in this file; its remaining matches are static object constructors and forward declarations. Comment-only; no runtime behavior changed and no new behavior defect was concluded from this documentation pass.
 - `git -c core.whitespace=cr-at-eol diff --check` passes. No build, host test, flash or hardware check was run. The project-wide function-comment and outdated-code review remains open.
+
+### Remote joystick, button and ordinary-intent API comments — 2026-12-05
+
+- Documented calibration/NVS validity, center and endpoint capture, normalized stick reads, neutral/menu handback, and rate-limited control behavior in `Remote/source/joystick.cpp`.
+- Documented expander I2C ownership, boot-held-button fault handling, debounce and release-key interlocks in `physical_button_scanner.cpp`; documented staged command identity, age checks and transport-revocation semantics in `remote_ordinary_intent.h`.
+- The targeted implementation-signature scan found no undocumented functions in these files. Comment-only; CRLF-aware `git diff --check` passes. No build, test, flash or hardware check was run.

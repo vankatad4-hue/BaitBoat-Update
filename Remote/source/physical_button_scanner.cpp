@@ -13,9 +13,14 @@ static uint32_t debounceAt[16]={};
 static bool confirmStable=true, confirmCandidate=true, ready=false;
 static uint32_t confirmAt=0;
 static bool inputFault=false,releaseBlocked=false,okOwned=false;
+// Write one expander register only from the authorized Remote I2C owner task.
 static bool wr(uint8_t a,uint8_t r,uint8_t v){if(!flytec_rtos::remoteI2cAllowed())return false;Wire.beginTransmission(a);Wire.write(r);Wire.write(v);return Wire.endTransmission()==0;}
+// Read one expander register using a repeated start and the same I2C ownership fence.
 static bool rd(uint8_t a,uint8_t r,uint8_t &v){if(!flytec_rtos::remoteI2cAllowed())return false;Wire.beginTransmission(a);Wire.write(r);if(Wire.endTransmission(false)!=0)return false;if(Wire.requestFrom((int)a,1)!=1)return false;v=(uint8_t)Wire.read();return true;}
+// Register the callback that receives debounced logical button transitions.
 void physicalButtons_setCallback(PhysicalButtonCallback f){cb=f;}
+// Configure expander inputs/pullups, sample boot state and fail safe if a button
+// is already held so it cannot silently trigger an action after startup.
 bool physicalButtons_begin(){
  ready=false;inputFault=false;releaseBlocked=false;okOwned=false;releaseGuard_cancel();
  if(!wr(BTN_EXP,IODIRA,0xFF)||!wr(BTN_EXP,IODIRB,0xFF)||!wr(BTN_EXP,GPPUA,0xFF)||!wr(BTN_EXP,GPPUB,0xFF))return false;
@@ -29,6 +34,8 @@ bool physicalButtons_begin(){
  if(stable!=0xFFFF||!confirmStable){inputFault=true;releaseBlocked=true;okOwned=true;if(cb)cb(remote_pins::BUTTON_STOP_ID,true);}
  ready=true;return true;
 }
+// Read and debounce both button banks, latch input faults, and coordinate STOP,
+// OK and release-key sequences with the release interlock guard.
 void physicalButtons_update(uint32_t now){
  if(!ready)return;
  uint8_t a=0,b=0,c=0;
@@ -68,6 +75,7 @@ void physicalButtons_update(uint32_t now){
  releaseGuard_tick(now);
  if(!releases&&rk&&(stable&0x0F00U)==0x0F00U&&confirmStable&&(raw&STOP_BUTTON_MASK))releaseBlocked=false;
 }
+// Return the last debounced 16-button state; active-low presses are cleared bits.
 uint16_t physicalButtons_state(){return stable;}
 
 
