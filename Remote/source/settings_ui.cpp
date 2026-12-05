@@ -134,13 +134,14 @@ static void stopWiFiUiTimers(bool clearDeletedWidgets)
     if (clearDeletedWidgets) mapWiFiLabel = nullptr;
 }
 
-// Hide the virtual keyboard without deleting the entered text.
+// Cycle the Wi-Fi keyboard through its supported Bulgarian/English layouts.
 static void keyboardLanguageEvent(lv_event_t *event){
     if(lv_event_get_code(event)!=LV_EVENT_CLICKED||!keyboard)return;
     keyboardLayout=(keyboardLayout+1U)%3U;
     lv_keyboard_set_mode(keyboard,flytecKeyboardMode(keyboardLayout));
     lv_label_set_text(lv_obj_get_child(keyboardLanguage,0),flytecKeyboardNextLabel(keyboardLayout));
 }
+// Detach and hide the virtual keyboard while preserving the field's entered text.
 static void hideKeyboard()
 {
     if (keyboard != nullptr) {
@@ -182,6 +183,7 @@ bool settingsUI_close()
         lv_screen_load(returnToScreen);
     return true;
 }
+// Route the Settings Back button through the shared keyboard/screen close logic.
 static void backEvent(lv_event_t *event){(void)event;settingsUI_close();}
 
 // Save non-secret display preferences in NVS.
@@ -258,12 +260,14 @@ static void saveSonarPreferences()
     if (sonarStatus) lv_label_set_text(sonarStatus, "ЛОКАЛНИЯТ ИЗГЛЕД Е ПРИЛОЖЕН; НАСТРОЙКИТЕ НА ХАРДУЕРА НЕ СЕ ИЗПРАЩАТ.");
 }
 
+// Persist/apply a local sonar-display preference after a widget changes.
 static void sonarPreferenceChanged(lv_event_t *event)
 {
     (void)event;
     saveSonarPreferences();
 }
 
+// Create and register a bounded integer slider for local sonar preferences.
 static lv_obj_t *makeSonarSlider(lv_obj_t *parent, const char *caption, int y,
                                  int minValue, int maxValue, int initial,
                                  lv_obj_t **store)
@@ -280,6 +284,7 @@ static lv_obj_t *makeSonarSlider(lv_obj_t *parent, const char *caption, int y,
     return slider;
 }
 
+// Create and register a selectable local sonar preference list.
 static lv_obj_t *makeSonarDropdown(lv_obj_t *parent, const char *caption, int y,
                                    const char *options, uint16_t selected,
                                    lv_obj_t **store)
@@ -295,6 +300,7 @@ static lv_obj_t *makeSonarDropdown(lv_obj_t *parent, const char *caption, int y,
     return dropdown;
 }
 
+// Create and register a local sonar display/alarm preference switch.
 static lv_obj_t *makeSonarSwitch(lv_obj_t *parent, const char *caption, int y,
                                  bool enabled, lv_obj_t **store)
 {
@@ -391,6 +397,7 @@ static void wifiScanPoll(lv_timer_t *timer)
     (void)timer;
 }
 
+// Start or resume a nonblocking station scan and schedule result polling.
 static void scanWiFiEvent(lv_event_t *event)
 {
     (void)event;
@@ -415,6 +422,7 @@ static void scanWiFiEvent(lv_event_t *event)
     wifiScanTimer = lv_timer_create(wifiScanPoll, 250, nullptr);
 }
 
+// Update connection feedback and stop polling on success or the 20 s deadline.
 static void wifiConnectPoll(lv_timer_t *timer)
 {
     if (WiFi.status() == WL_CONNECTED)
@@ -496,6 +504,7 @@ static void wifiHotspotSwitchEvent(lv_event_t *event)
     beginPhoneHotspot(ssid, password);
 }
 
+// Save the entered hotspot credentials and begin an asynchronous station join.
 static void connectWiFiEvent(lv_event_t *event)
 {
     (void)event;
@@ -517,6 +526,7 @@ static void connectWiFiEvent(lv_event_t *event)
     beginPhoneHotspot(ssid, password);
 }
 
+// Build the hotspot credentials, scan/connect actions, and live status controls.
 static void buildWiFiSection(lv_obj_t *parent)
 {
     makeSectionTitle(parent, "ИНТЕРНЕТ ПРЕЗ ТЕЛЕФОНЕН HOTSPOT", 18, 12);
@@ -571,6 +581,7 @@ static void buildWiFiSection(lv_obj_t *parent)
     if (wifiConnectActive && wifiConnectTimer == nullptr) wifiConnectTimer = lv_timer_create(wifiConnectPoll, 500, nullptr);
 }
 
+// Build board-supported backlight and stored-only theme/timeout preferences.
 static void buildDisplaySection(lv_obj_t *parent)
 {
     makeSectionTitle(parent, "ДИСПЛЕЙ", 18, 12);
@@ -614,6 +625,7 @@ static lv_obj_t *controlDeadZoneLabel = nullptr;
 static lv_obj_t *controlLayoutLabel = nullptr;
 static lv_obj_t *controlOverrideLabel = nullptr;
 
+// Change tank/steering joystick layout only while inputs are valid and neutral.
 static void layoutSettingsEvent(lv_event_t *event)
 {
     (void)event;
@@ -625,12 +637,14 @@ static void layoutSettingsEvent(lv_event_t *event)
     joystick_setLayout(joystick_getLayout()==CONTROL_TANK?CONTROL_STEERING:CONTROL_TANK);
     lv_label_set_text(controlLayoutLabel,joystick_getLayout()==CONTROL_TANK?"СХЕМА: ТАНК":"СХЕМА: КОРМИЛО");
 }
+// Toggle the local joystick override policy and refresh its label.
 static void overrideSettingsEvent(lv_event_t *event)
 {
     (void)event;
     joystick_setAutopilotOverride(joystick_getAutopilotOverride()==OVERRIDE_TEMPORARY?OVERRIDE_TO_MANUAL:OVERRIDE_TEMPORARY);
     lv_label_set_text(controlOverrideLabel,joystick_getAutopilotOverride()==OVERRIDE_TEMPORARY?"ОВЕРРАЙД: ВРЕМЕНЕН":"ОВЕРРАЙД: РЪЧЕН РЕЖИМ");
 }
+// Apply a released dead-zone slider value through the joystick calibration API.
 static void controlDeadZoneEvent(lv_event_t *event)
 {
     (void)event;
@@ -639,11 +653,13 @@ static void controlDeadZoneEvent(lv_event_t *event)
     char label[64]; snprintf(label,sizeof(label),"МЪРТВА ЗОНА: %d ADC единици",value);
     lv_label_set_text(controlDeadZoneLabel,label);
 }
+// Open joystick calibration and return to the screen that launched Settings.
 static void openCalibrationEvent(lv_event_t *event)
 {
     (void)event;
     joystickCalibrationUI_open(returnToScreen);
 }
+// Build safe local joystick layout, override, dead-zone and calibration controls.
 static void buildControlsSection(lv_obj_t *parent)
 {
     makeSectionTitle(parent,"СТИКОВЕ / УПРАВЛЕНИЕ",12,12);
@@ -683,6 +699,7 @@ static void refreshMapConnectivityStatus(lv_timer_t *timer)
     snprintf(label, sizeof(label), "HOTSPOT: СВЪРЗАН | %s", status);
     lv_label_set_text(mapWiFiLabel, label);
 }
+// Advance and display the persisted AUTO/ONLINE/OFFLINE map-source selection.
 static void mapSourceCycleEvent(lv_event_t *event)
 {
     (void)event;
@@ -692,6 +709,7 @@ static void mapSourceCycleEvent(lv_event_t *event)
         lv_label_set_text(mapSourceLabel, mode);
     }
 }
+// Build map source controls and periodic hotspot/internet reachability status.
 static void buildMapSection(lv_obj_t *parent)
 {
     makeSectionTitle(parent, "ИЗТОЧНИК НА КАРТАТА", 18, 12);

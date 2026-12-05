@@ -668,3 +668,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Marked the 2026-11-29 map implementation paragraph as historical, and added current-status links to the older GPS/map plan, R2 firmware integration review, and R3 telemetry/command contract. Updated the radio design status to distinguish implemented source adapters from unverified physical pinout, key provisioning and RF acceptance.
 - These are status-label corrections; retained the dated technical history. No firmware behavior changed and no build, test, flash or hardware check was run.
+
+### Remote settings function-contract pass — 2026-12-05
+
+- Added missing function-level comments across `Remote/source/settings_ui.cpp` for keyboard/layout events, sonar preference widgets, asynchronous Wi-Fi callbacks, display/control/map builders and category actions. Corrected the misplaced keyboard comment and described what the diagnostics page actually reports.
+- A signature scan found no remaining uncommented function definitions in this file. Comment-only; no runtime behavior changed. No build, test, flash or hardware check was run.
