@@ -1598,3 +1598,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Documented link freshness/authentication windows, failover and primary recovery gates, backup command allowlist, ACK session/command/deadline validation, slot recycling and timeout reporting in implementation and API headers.
 - Targeted signature scan and `git diff --check` pass. Comment-only; no build, test, radio throughput run or physical acceptance was performed.
+
+### Remote offline-map runtime contracts — 2026-12-05
+
+- Documented coverage stats, tile read/cancel/start/step ownership, staged-pack validation and active style queries in implementation and API headers. Added an explicit standard string header for the implementation's `memcpy`/`strncpy` calls.
+- Targeted signature scan and `git diff --check` pass. This was an include hygiene fix plus documentation; no build, map import, test or hardware check was run.

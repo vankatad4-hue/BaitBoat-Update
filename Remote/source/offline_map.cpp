@@ -7,6 +7,7 @@
 #include <FS.h>
 #include <SD.h>
 #include <esp_heap_caps.h>
+#include <string.h>
 
 static String g_map_root;
 static OfflineMapStyle g_style=OFFLINE_MAP_STREET;
@@ -77,18 +78,22 @@ bool offlineMap_getAttribution(char *buffer, size_t bufferSize)
     return true;
 }
 
+// Return the validated coverage-index totals for UI diagnostics.
 void offlineMap_getCoverageStats(uint16_t &planned,uint16_t &present,uint16_t &missing){mapCoverage_getStats(planned,present,missing);}
 
 // One cooperative reader; all calls occur on the existing UI/control loop.
 static File tileInput;
 static uint16_t *tileBuffer=nullptr;
 static size_t tileOffset=0;
+// Report whether the cooperative tile reader owns an open file or staging buffer.
 bool offlineMap_tileReadActive(){return static_cast<bool>(tileInput)||tileBuffer!=nullptr;}
+// Close and release the current partial tile transfer, resetting its offset for the next request.
 void offlineMap_cancelTile(){
     if(tileInput)tileInput.close();
     if(tileBuffer)heap_caps_free(tileBuffer);
     tileBuffer=nullptr;tileOffset=0;
 }
+// Open a covered tile and allocate its exact RGB565 staging buffer for cooperative reads.
 bool offlineMap_startTile(OfflineMapStyle style,uint8_t zoom,uint32_t x,uint32_t y){
     offlineMap_cancelTile();
     if(!offlineMap_hasMapData()||style!=g_style||zoom>22||
@@ -103,6 +108,7 @@ bool offlineMap_startTile(OfflineMapStyle style,uint8_t zoom,uint32_t x,uint32_t
     if(!tileBuffer){offlineMap_cancelTile();return false;}
     return true;
 }
+// Read one bounded tile chunk; return pending, completed buffer, or an error with cleanup.
 int offlineMap_stepTile(uint16_t *&completed){
     completed=nullptr;
     if(!tileBuffer||!tileInput||!offlineMap_hasMapData()){offlineMap_cancelTile();return -1;}
@@ -126,7 +132,9 @@ void offlineMap_freeTile(uint16_t *pixels)
     }
 }
 
+// Validate a staged map's manifest and complete coverage index before slot promotion.
 bool offlineMap_validateStaged(const char *root){
     return lakeStorage_ready() && offlineMap_checkManifest(root);
 }
+// Return the style parsed from the currently accepted pack manifest.
 OfflineMapStyle offlineMap_getStyle(){return g_style;}
