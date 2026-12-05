@@ -640,3 +640,9 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added function-level contracts to the shared bounded FreeRTOS frame queues, per-PHY handoff helpers, and TX generation/STOP gate. The comments record nonblocking queue behavior, sticky overflow, queue-owner lifecycle, completion routing, strictly increasing generations, STOP retry semantics and the non-revocable nature of an already admitted hardware TX.
 - Comment-only; production worker ownership and radio path are unchanged. No build, test, flash or hardware check was run. Dual-core runtime acceptance remains open.
+
+### Dual-PHY worker lifecycle contract review — 2026-12-05
+
+- Documented `DualPhyWorker` lifecycle, health supervision, bounded callback/join requirements, the dual-link polling snapshot semantics, and the isolated core-affinity diagnostic entry points.
+- Static inspection confirms the worker callback must return before its 1 ms yield and owner-side `stop()` is a blocking join; no software STOP path should depend on that join for immediate physical shutdown. The worker remains dormant in production and no logic changed.
+- No build, test, flash or hardware check was run. Dual-core runtime acceptance remains open.

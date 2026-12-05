@@ -9,6 +9,7 @@
 namespace flytec_rtos {
 template<class Primary,class Backup> class DualPhyPoll {
 public:
+ // Bind independent PHY adapters, shared queues and the admission gate.
  DualPhyPoll(Primary& p,Backup& b,RadioFrameHandoff& h,TxGenerationGate& g):
   primary_(p),backup_(b),handoff_(h),gate_(g){}
  DualPhyPoll(const DualPhyPoll&)=delete;
@@ -28,6 +29,7 @@ public:
   status_.store(4U|(p?1U:0U)|(b?2U:0U),std::memory_order_release);
  }
  struct Status{bool observed;bool primaryPollOk;bool backupPollOk;};
+ // Read the latest completed iteration; status is not a connectivity assertion.
  Status status()const{
   const auto v=status_.load(std::memory_order_acquire);
   return {(v&4U)!=0,(v&1U)!=0,(v&2U)!=0};
