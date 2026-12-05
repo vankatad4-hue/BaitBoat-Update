@@ -521,3 +521,4 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 - The read-only inventory reports 334 firmware sources, 78 active compile roots and 301 reachable files; `Common/stage.py --check` passes. The three review-only headers are still referenced by example configuration checks or the intentional generated Common-source staging model, so they are retained.
 - Fixed a static-audit false positive by renaming the LVGL flag-call metric to `lvgl_object_flag_api_calls`; these LVGL 9 calls are not deprecated.
 - Added detailed contracts to the sonar simulation and acquisition helper functions reviewed so far. Full project-wide function documentation, dead-code review, and candidate file consolidation are ongoing. No firmware build/test or hardware check was run.
+- Committed as `6690b1346640197c67091c187439dbdf233945db`; the exact branch ref was confirmed on GitHub. This is an intermediate audit checkpoint, not completion of the full code review.
