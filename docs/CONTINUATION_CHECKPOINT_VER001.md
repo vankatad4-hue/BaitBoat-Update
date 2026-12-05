@@ -1413,3 +1413,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Moved nine explicitly superseded or unreferenced revision documents into indexed Boat, Remote and project archive folders after checking repository references. Updated the moved files' current-authority links and marked the still-linked R2 sonar record as historical before archiving it. Existing release and progress evidence remains intact.
 - Added function contracts throughout the Remote map renderer API and implementation, covering tile-slot ownership, online/offline/AUTO selection, async network/cache/decode lifecycle, pan/heading projection and overlay updates. This is a comment-only source change.
 - No build, test, flash or hardware check was run. Broader revision-file link audit and code review remain in progress.
+
+### Remote map cache and decoder API audit — 2026-12-05
+
+- Added function-level contracts to the Remote's SD-backed online tile cache, PNG decode worker and map-source selection helpers. The comments describe bounded SD transactions, CRC-validated metadata/body ownership, borrowed HTTP/cache buffers, PSRAM result ownership, and the prerequisites for ONLINE availability.
+- Static inspection found no new behavior defect in this slice. No runtime logic changed; no build, test, flash or hardware check was run. Current branch remains `platformio-unified-r30h20`; Boat VER014 and Remote VER028 remain frozen.

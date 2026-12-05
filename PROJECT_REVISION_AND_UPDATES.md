@@ -544,3 +544,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 - Archived nine superseded or unreferenced Boat, Remote and project revision documents after checking references; added archive indexes and repaired current-authority/relative links. Retained linked historical records and reference-circuit design documents in place.
 - Documented the Remote map renderer functions and their tile/network/cache ownership boundaries. This source change is comments only. No firmware build, host test, flash or physical check was run.
 - The project-wide revision link audit and source comment/dead-code review remain open.
+
+### Remote map cache and decoder contracts — 2026-12-05
+
+- Documented the SD online-tile cache, PSRAM PNG decoder worker and map-source selection functions, including their bounded I/O and buffer ownership contracts. This is a comment-only code change; static review found no new behavior issue.
+- No build, host test, flash or hardware validation was run. The broader code and revision-file audit remains active.

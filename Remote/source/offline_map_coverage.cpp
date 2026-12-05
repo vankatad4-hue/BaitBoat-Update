@@ -18,6 +18,8 @@ static bool calculationCapped = false;
 
 static int compareKey(const CoverageRecord &r, uint8_t z, uint32_t x, uint32_t y)
 {
+    // Lexicographically compare a packed coverage row with an XYZ query key;
+    // binary search depends on the CSV rows being strictly ordered this way.
     if (r.z != z) return r.z < z ? -1 : 1;
     if (r.x != x) return r.x < x ? -1 : 1;
     if (r.y != y) return r.y < y ? -1 : 1;
@@ -26,6 +28,8 @@ static int compareKey(const CoverageRecord &r, uint8_t z, uint32_t x, uint32_t y
 
 static bool parseUnsignedField(const char *text, unsigned long maxValue, unsigned long &out)
 {
+    // Accept decimal digits only and reject overflow or values outside the
+    // field-specific limit before storing parsed coverage metadata.
     if (!text || !*text) return false;
     for (const char *p = text; *p; ++p) if (*p < '0' || *p > '9') return false;
     errno = 0;
@@ -38,6 +42,8 @@ static bool parseUnsignedField(const char *text, unsigned long maxValue, unsigne
 
 bool mapCoverage_begin(const char *root)
 {
+    // Load a bounded, strictly sorted coverage CSV into PSRAM and reject bad
+    // headers, malformed rows, duplicates, out-of-range tile keys or oversized input.
     if (rows) { heap_caps_free(rows); rows = nullptr; }
     rowCount = presentCount = missingCount = 0;
     valid = false;
@@ -117,9 +123,12 @@ bool mapCoverage_begin(const char *root)
     return valid;
 }
 
+// Report whether a complete nonempty coverage index was accepted.
 bool mapCoverage_hasIndex() { return valid; }
 bool mapCoverage_tilePresent(uint8_t z, uint32_t x, uint32_t y)
 {
+    // Binary-search the validated sorted index; unknown or invalid keys are
+    // conservatively reported as uncovered.
     if (!valid || z > 22) return false;
     int lo = 0, hi = (int)rowCount - 1;
     while (lo <= hi)
@@ -133,28 +142,34 @@ bool mapCoverage_tilePresent(uint8_t z, uint32_t x, uint32_t y)
 }
 void mapCoverage_getStats(uint16_t &planned, uint16_t &ok, uint16_t &missing)
 {
+    // Return the accepted row totals or zeros when no valid index is loaded.
     planned = valid ? rowCount : 0; ok = valid ? presentCount : 0; missing = valid ? missingCount : 0;
 }
 
 static constexpr double MERCATOR_LIMIT = 85.05112878;
 static int tileX(double lon, uint8_t z)
 {
+    // Convert longitude to a wrapped Web-Mercator tile column at zoom z.
     const double wrapped = fmod(lon + 180.0, 360.0);
     const double normalized = (wrapped < 0.0 ? wrapped + 360.0 : wrapped) / 360.0;
     return (int)floor(normalized * (1UL << z));
 }
 static int tileY(double lat, uint8_t z)
 {
+    // Clamp latitude to the Mercator limit and convert it to a tile row.
     lat = fmax(-MERCATOR_LIMIT, fmin(MERCATOR_LIMIT, lat));
     const double r = lat * M_PI / 180.0;
     return (int)floor((1.0 - asinh(tan(r)) / M_PI) * 0.5 * (1UL << z));
 }
 
+// Report whether the most recent square-coverage estimate hit its work budget.
 bool mapCoverage_calculationCapped() { return calculationCapped; }
 
 void mapCoverage_checkSquare(double lat, double lon, uint16_t sideM, const uint8_t *zooms,
                              uint8_t count, uint16_t &needed, uint16_t &covered, uint16_t &miss)
 {
+    // Estimate tile coverage for a square centered on a geographic point over
+    // the requested zooms, bounding total work for extreme inputs.
     needed = covered = miss = 0;
     calculationCapped = false;
     if (!valid || !zooms || !count || !isfinite(lat) || !isfinite(lon) || lat < -90.0 || lat > 90.0)

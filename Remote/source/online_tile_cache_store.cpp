@@ -58,6 +58,8 @@ char activeMetaTempPath[140] = {};
 
 uint32_t crc32Update(uint32_t crc, const uint8_t *data, size_t length)
 {
+    // Extend the reflected CRC-32 state over a bounded byte range; streaming
+    // reads/writes use this to validate large PNG bodies without a second copy.
     for (size_t i = 0U; i < length; ++i) {
         crc ^= data[i];
         for (uint8_t bit = 0U; bit < 8U; ++bit)
@@ -68,17 +70,21 @@ uint32_t crc32Update(uint32_t crc, const uint8_t *data, size_t length)
 
 uint32_t crc32(const uint8_t *data, size_t length)
 {
+    // Compute a complete IEEE CRC-32 for small fixed-format sidecar records.
     return crc32Update(0xFFFFFFFFUL, data, length) ^ 0xFFFFFFFFUL;
 }
 
 uint32_t recordChecksum(const CacheRecord &record)
 {
+    // Protect every sidecar field before recordCrc, excluding the checksum word.
     return crc32(reinterpret_cast<const uint8_t *>(&record),
                   offsetof(CacheRecord, recordCrc));
 }
 
 bool makePaths(const online_tile_request::TileKey &key)
 {
+    // Validate the XYZ key and derive bounded image, metadata and staging paths
+    // beneath the selected lake's OSM directory.
     if (!online_tile_request::valid(key))
         return false;
     char relative[80] = {};
@@ -103,6 +109,8 @@ bool makePaths(const online_tile_request::TileKey &key)
 
 bool noLongFileOwner()
 {
+    // Avoid competing with SD consumers whose file handles are held across
+    // application-loop updates, even though each cache operation is short.
     // Both readers are cooperative and run on the application loop. Their
     // open handles span updates, so the cache waits until they have closed.
     return !offlineMap_tileReadActive() && !mapCopy_active();
@@ -110,6 +118,8 @@ bool noLongFileOwner()
 
 bool enoughCardSpaceFor(uint32_t pngBytes)
 {
+    // Reserve ten percent of the SD card and account for temporary plus final
+    // copies before starting a replace transaction.
     const uint64_t total = SD.totalBytes();
     const uint64_t used = SD.usedBytes();
     if (total == 0U || used >= total)
@@ -124,6 +134,8 @@ bool enoughCardSpaceFor(uint32_t pngBytes)
 
 bool recordValid(const CacheRecord &record, const online_tile_request::TileKey &key)
 {
+    // Reject malformed, mismatched, unsupported or checksum-invalid metadata
+    // before it can direct an SD read or conditional network request.
     return record.magic == RECORD_MAGIC && record.version == RECORD_VERSION &&
         record.zoom == key.zoom && record.x == key.x && record.y == key.y &&
         record.pngSize > 0U && record.pngSize <= ONLINE_TILE_MAX_PNG_BYTES &&
@@ -137,6 +149,7 @@ bool recordValid(const CacheRecord &record, const online_tile_request::TileKey &
 
 bool readRecord(const char *path, CacheRecord &record)
 {
+    // Load exactly one sidecar record and close its handle before returning.
     File file = SD.open(path, FILE_READ);
     if (!file || file.size() != sizeof(record)) {
         if (file) file.close();
@@ -149,6 +162,8 @@ bool readRecord(const char *path, CacheRecord &record)
 
 bool writeRecordFile(const char *path, CacheRecord &record)
 {
+    // Write and reread one sidecar record so a short/corrupt metadata write is
+    // detected before the temporary record is promoted to the active filename.
     record.recordCrc = recordChecksum(record);
     if (SD.exists(path) && !SD.remove(path))
         return false;
@@ -165,6 +180,7 @@ bool writeRecordFile(const char *path, CacheRecord &record)
 
 void failRead()
 {
+    // Free a partially filled PSRAM tile and publish one failed read state.
     if (pendingRead.pngData)
         heap_caps_free(pendingRead.pngData);
     pendingRead = {};
@@ -173,6 +189,7 @@ void failRead()
 
 void finishWrite(bool stored)
 {
+    // Release the borrowed HTTP pointer and publish the final write result.
     writePng = nullptr;
     writeStored = stored;
     cacheState = ONLINE_TILE_CACHE_WRITE_READY;
@@ -180,6 +197,8 @@ void finishWrite(bool stored)
 
 bool buildRecord(const OnlineTileClientResult &response, CacheRecord &record)
 {
+    // Convert a validated HTTP 200 response into persistent metadata only when
+    // its headers permit caching and a trustworthy UTC clock is available.
     if (response.error != ONLINE_TILE_ERROR_NONE || response.httpStatus != HTTP_CODE_OK ||
         !response.pngData || response.pngSize == 0U ||
         response.pngSize > ONLINE_TILE_MAX_PNG_BYTES || response.responseHeadersTruncated ||
@@ -220,6 +239,8 @@ bool buildRecord(const OnlineTileClientResult &response, CacheRecord &record)
 
 bool onlineTileCache_begin(bool sdReady)
 {
+    // Enable the cache only after both the caller and lake-storage layer confirm
+    // the SD card is ready; otherwise keep all cache operations unavailable.
     cacheState = sdReady && lakeStorage_ready()
         ? ONLINE_TILE_CACHE_IDLE : ONLINE_TILE_CACHE_UNAVAILABLE;
     return cacheState == ONLINE_TILE_CACHE_IDLE;
@@ -227,11 +248,14 @@ bool onlineTileCache_begin(bool sdReady)
 
 OnlineTileCacheState onlineTileCache_state()
 {
+    // Expose the cache transaction stage to the renderer's cooperative scheduler.
     return cacheState;
 }
 
 bool onlineTileCache_startRead(const online_tile_request::TileKey &key)
 {
+    // Validate metadata and allocate one PSRAM response buffer, then schedule a
+    // chunked body read for a single cached tile.
     if (cacheState != ONLINE_TILE_CACHE_IDLE || !lakeStorage_ready() || !noLongFileOwner() ||
         !makePaths(key))
         return false;
@@ -286,6 +310,7 @@ bool onlineTileCache_startRead(const online_tile_request::TileKey &key)
 
 void onlineTileCache_clearFailure()
 {
+    // Return a failed cache transaction to idle so the caller may fetch online.
     if (cacheState != ONLINE_TILE_CACHE_FAILED)
         return;
     cacheState = ONLINE_TILE_CACHE_IDLE;
@@ -293,6 +318,8 @@ void onlineTileCache_clearFailure()
 
 bool onlineTileCache_takeRead(OnlineTileCacheRead &read)
 {
+    // Transfer a completed cached body and its slot token to the caller; the
+    // cache remains locked until the owner releases the buffer.
     if (cacheState != ONLINE_TILE_CACHE_READ_READY || read.pngData || read.ownsCacheSlot)
         return false;
     read = pendingRead;
@@ -304,6 +331,7 @@ bool onlineTileCache_takeRead(OnlineTileCacheRead &read)
 
 void onlineTileCache_releaseRead(OnlineTileCacheRead &read)
 {
+    // Free the caller-owned cached PNG and release the held cache slot once.
     const bool heldByCache = read.ownsCacheSlot &&
         cacheState == ONLINE_TILE_CACHE_READ_HELD;
     if (read.pngData)
@@ -315,6 +343,8 @@ void onlineTileCache_releaseRead(OnlineTileCacheRead &read)
 
 bool onlineTileCache_invalidate(const online_tile_request::TileKey &key)
 {
+    // Remove image, metadata and temporary files for a corrupt entry only when
+    // the cache is idle and other loop-owned SD readers have closed their files.
     // A held read or another SD owner must finish before touching this entry.
     if (cacheState != ONLINE_TILE_CACHE_IDLE || !lakeStorage_ready() ||
         !noLongFileOwner() || !makePaths(key))
@@ -332,6 +362,8 @@ bool onlineTileCache_invalidate(const online_tile_request::TileKey &key)
 
 bool onlineTileCache_startWrite(const OnlineTileClientResult &response)
 {
+    // Validate cache policy, space and response ownership before borrowing the
+    // HTTP buffer for a bounded, staged SD write.
     if (cacheState != ONLINE_TILE_CACHE_IDLE || !lakeStorage_ready() || !noLongFileOwner())
         return false;
 
@@ -392,6 +424,8 @@ bool onlineTileCache_startWrite(const OnlineTileClientResult &response)
 
 bool onlineTileCache_writeReady(bool &stored)
 {
+    // Return the completed write outcome and reopen the cache slot for the next
+    // lookup or response transaction.
     if (cacheState != ONLINE_TILE_CACHE_WRITE_READY)
         return false;
     stored = writeStored;
@@ -401,6 +435,8 @@ bool onlineTileCache_writeReady(bool &stored)
 
 bool onlineTileCache_revalidate304(const OnlineTileClientResult &response)
 {
+    // Refresh validators and expiry for a matching cached body after HTTP 304;
+    // delete the entry when updated policy forbids storage.
     if (cacheState != ONLINE_TILE_CACHE_IDLE || !lakeStorage_ready() || !noLongFileOwner() ||
         response.error != ONLINE_TILE_ERROR_NONE || response.httpStatus != HTTP_CODE_NOT_MODIFIED ||
         !network_clock::valid() ||
@@ -464,6 +500,8 @@ bool onlineTileCache_revalidate304(const OnlineTileClientResult &response)
 
 void onlineTileCache_service()
 {
+    // Advance one bounded 4 KiB SD operation and verify the full PNG CRC before
+    // publishing a read or replacing persistent cache files.
     if (cacheState != ONLINE_TILE_CACHE_READING && cacheState != ONLINE_TILE_CACHE_WRITING)
         return;
     if (!lakeStorage_ready()) {

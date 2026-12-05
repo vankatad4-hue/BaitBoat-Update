@@ -35,6 +35,8 @@ struct DrawTarget {
 
 int drawPngRow(PNGDRAW *line)
 {
+    // Copy one validated-width PNG row into the PSRAM RGB565 tile buffer and
+    // flag out-of-range rows so malformed images cannot overrun the allocation.
     if (!line || !line->pUser)
         return 0;
     DrawTarget *target = static_cast<DrawTarget *>(line->pUser);
@@ -50,6 +52,8 @@ int drawPngRow(PNGDRAW *line)
 
 void workerTask(void *)
 {
+    // Consume a single borrowed PNG job on the dedicated core-0 worker, decode
+    // with per-row/PNG CRC checks, and publish pixels through the guarded slot.
     for (;;) {
         DecodeJob job = {};
         portENTER_CRITICAL(&stateMux);
@@ -103,6 +107,8 @@ void workerTask(void *)
 
 bool onlineTileDecode_begin()
 {
+    // Start the low-priority pinned decoder once; report task-allocation failure
+    // so callers can keep online imagery unavailable without blocking the UI.
     if (workerTaskHandle)
         return true;
     const BaseType_t created = xTaskCreatePinnedToCore(
@@ -120,6 +126,7 @@ bool onlineTileDecode_begin()
 
 OnlineTileDecodeState onlineTileDecode_state()
 {
+    // Return a synchronized snapshot of the worker lifecycle state.
     portENTER_CRITICAL(&stateMux);
     const OnlineTileDecodeState state = decoderState;
     portEXIT_CRITICAL(&stateMux);
@@ -129,6 +136,8 @@ OnlineTileDecodeState onlineTileDecode_state()
 bool onlineTileDecode_submit(const online_tile_request::TileKey &key,
                              const uint8_t *pngData, size_t pngSize)
 {
+    // Queue one validated tile job and borrow its compressed buffer until the
+    // completed or failed result is transferred back to the caller.
     if (!workerTaskHandle || !pngData || pngSize == 0U || pngSize > 256U * 1024U ||
         !online_tile_request::valid(key))
         return false;
@@ -146,6 +155,8 @@ bool onlineTileDecode_submit(const online_tile_request::TileKey &key,
 
 bool onlineTileDecode_takeResult(OnlineTileDecodeResult &result)
 {
+    // Transfer one completed RGB565 allocation to the caller and reserve the
+    // decoder slot until releaseResult() completes its cleanup.
     portENTER_CRITICAL(&stateMux);
     const bool ready = !result.ownsResultSlot &&
         (decoderState == ONLINE_TILE_DECODE_COMPLETE || decoderState == ONLINE_TILE_DECODE_FAILED);
@@ -161,6 +172,7 @@ bool onlineTileDecode_takeResult(OnlineTileDecodeResult &result)
 
 void onlineTileDecode_releaseResult(OnlineTileDecodeResult &result)
 {
+    // Free caller-owned decoded pixels and return the worker to its idle state.
     const bool ownsSlot = result.ownsResultSlot;
     if (result.pixels)
         heap_caps_free(result.pixels);
