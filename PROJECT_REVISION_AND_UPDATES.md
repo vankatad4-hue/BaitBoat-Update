@@ -604,3 +604,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Removed two unreferenced no-op combined bait/hook release APIs after repository-wide search; retained legacy command enum values and the four active independent release methods.
 - Updated F-10 in the source-consistency report. No tests or builds were run.
+
+### Common protocol function contracts — 2026-12-05
+
+- Added function-level comments to the authenticated radio-frame and mission-upload codec implementations, including freshness, digest, timeout and duplicate handling contracts.
+- Comment-only; static whitespace validation passed. Shared inline wire-helper and endpoint-mirror checks remain in progress. No build/test was run.

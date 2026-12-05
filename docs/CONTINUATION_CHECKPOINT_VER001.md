@@ -1478,3 +1478,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Removed the unused `boatCommands_releaseBait()` and `boatCommands_releaseHook()` no-op wrappers after full repository search found no callers. The Remote exposes the four independently named, safety-gated hopper/hook functions; legacy wire enum values remain for decoder rejection/compatibility.
 - Updated the source consistency audit note. No source file or wire value was removed. No build/test/hardware validation was run.
+
+### Common radio-frame and mission codec contracts — 2026-12-05
+
+- Added function comments to `Common/source/radio_protocol.cpp` for CRC, HMAC tag handling, frame initialization/seal/verify and wrap-safe tick freshness.
+- Documented `Common/source/mission_protocol.cpp` field serialization, coordinate/plan validation, canonical digest, mission message encoding, assembler timeout/duplicate/cancellation rules and prepared-plan retrieval.
+- Comment-only; CRLF-aware whitespace validation passes. No build or test was run. Continue with Common inline wire helpers and mirror/staging consistency.

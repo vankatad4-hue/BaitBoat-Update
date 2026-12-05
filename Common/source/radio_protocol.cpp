@@ -13,6 +13,8 @@ uint16_t radio_crc16(const uint8_t *data, size_t length) {
     return crc;
 }
 
+// Compute the truncated frame HMAC, rejecting invalid buffers and clearing the
+// temporary full digest before returning from success or error paths.
 static bool hmacTag(const uint8_t key[32], const uint8_t *data, size_t length, uint8_t out[8]) {
     // Compute the frame tag and erase the full digest after retaining 8 bytes.
     if (!key || !out || (!data && length)) return false;
@@ -28,6 +30,7 @@ static bool hmacTag(const uint8_t key[32], const uint8_t *data, size_t length, u
     return true;
 }
 
+// Zero the packed frame and populate its authenticated addressing/session header.
 void radio_frameInit(RadioFrame &f, RadioMessageType type, uint8_t src, uint8_t dst,
                      uint16_t seq, uint16_t cmdId, uint32_t nowMs, uint8_t sessionEpoch) {
     // Clear unused payload/flags, then initialize the authenticated header.
@@ -44,6 +47,7 @@ void radio_frameInit(RadioFrame &f, RadioMessageType type, uint8_t src, uint8_t 
     f.sessionEpoch = sessionEpoch;
 }
 
+// Recompute the corruption check, then authenticate the header and payload with HMAC.
 bool radio_frameSeal(RadioFrame &f, const uint8_t key[32]) {
     // Add CRC for corruption detection before HMAC authenticates the frame.
     f.crc16 = radio_crc16((const uint8_t*)&f, offsetof(RadioFrame, crc16));
@@ -51,6 +55,7 @@ bool radio_frameSeal(RadioFrame &f, const uint8_t key[32]) {
     return hmacTag(key, (const uint8_t*)&f, offsetof(RadioFrame, authTag), f.authTag);
 }
 
+// Validate frame marker/version, CRC and constant-time HMAC before dispatch.
 bool radio_frameVerify(const RadioFrame &f, const uint8_t key[32]) {
     // Reject malformed or damaged frames first, then compare the HMAC in constant time.
     if (f.magic[0] != RADIO_FRAME_MAGIC0 || f.magic[1] != RADIO_FRAME_MAGIC1 ||
@@ -64,6 +69,7 @@ bool radio_frameVerify(const RadioFrame &f, const uint8_t key[32]) {
     return diff == 0;
 }
 
+// Compare short sender-local time windows using wrap-safe 16-bit subtraction.
 bool radio_tickFresh(uint16_t receivedTick, uint16_t nowTick, uint16_t maxAgeMs) {
     // Modular subtraction tolerates one 16-bit wrap for short local-age windows.
     const uint16_t age = (uint16_t)(nowTick - receivedTick);
