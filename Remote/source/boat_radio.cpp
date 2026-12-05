@@ -78,16 +78,19 @@ static uint32_t g_lastPrimaryHeartbeat=0;
 // receipt until it ages out so the Boat can safely retry lost profile chunks.
 static portMUX_TYPE g_sonarProfileAckMux=portMUX_INITIALIZER_UNLOCKED;
 static sonar_profile_ack_v1::Receipt g_sonarProfileAck;
+// Store the latest authenticated primary sonar-fragment receipt for heartbeat echo.
 static void sonarProfileAckRecord(uint8_t profileId,uint8_t chunk,uint32_t now){
     portENTER_CRITICAL(&g_sonarProfileAckMux);
     g_sonarProfileAck.record(profileId,chunk,now);
     portEXIT_CRITICAL(&g_sonarProfileAckMux);
 }
+// Copy a still-fresh sonar receipt under the same short critical section.
 static void sonarProfileAckSnapshot(uint32_t now,uint8_t &profileId,uint8_t &chunk){
     portENTER_CRITICAL(&g_sonarProfileAckMux);
     g_sonarProfileAck.snapshot(now,profileId,chunk);
     portEXIT_CRITICAL(&g_sonarProfileAckMux);
 }
+// Invalidate fragment receipt state across authentication/session changes.
 static void sonarProfileAckClear(){
     portENTER_CRITICAL(&g_sonarProfileAckMux);
     g_sonarProfileAck.clear();
@@ -118,6 +121,8 @@ static MissionPlan g_missionPlan{};
 static uint16_t g_missionId=0;
 static uint32_t g_missionStarted=0;
 static RadioSessionCounter g_boatSequenceGuard,g_boatPrimarySequenceGuard,g_boatBackupSequenceGuard;
+// Clear authenticated command, mission, ACK and sonar-receipt state and restart
+// handshake timing without reinitializing or transferring physical radio ownership.
 static void resetSession(uint32_t now){
     if(g_radioOwner.worker()){
         const bool defer=g_workerControl.backupRecentlyUsed(now);
@@ -142,6 +147,8 @@ void boatRadio_workerFault(bool primaryFault,bool backupFault){
     if(backupFault){g_loraConfigured=false;g_linkManager.setTransportReady(LINK_LORA_BACKUP,false);g_backupStopConfirmed=false;}
     if(!g_nrfReady&&!g_loraConfigured)boatRadio_retireWorker();
 }
+// Retire the experimental worker owner, invalidate session keys and return to
+// the locked state; this does not prove that RF hardware is electrically quiet.
 void boatRadio_retireWorker(){
     if(!g_radioOwner.worker())return;
     g_nrfReady=false;g_loraConfigured=false;g_begun=false;
@@ -149,6 +156,7 @@ void boatRadio_retireWorker(){
     radioSession_wipe(g_rootKey,32);g_rootReady=false;
     g_radioOwner.retire();
 }
+// Send a root-key-authenticated handshake on configured links with backup pacing.
 static bool sendHandshake(const SessionHandshakePacket &packet,uint32_t now){
     if(!g_radioOwner.legacy()||!g_rootReady)return false;
     RadioFrame f;radio_frameInit(f,(RadioMessageType)packet.type,REMOTE_DEVICE_ID,BOAT_DEVICE_ID,0,0,now,0);
@@ -166,12 +174,15 @@ static bool sendHandshake(const SessionHandshakePacket &packet,uint32_t now){
     }
     return sent;
 }
+// Require an established key epoch and sequence headroom before application TX.
 static bool sessionReady(){return g_session.established()&&g_txSequence<RadioSessionCounter::REKEY_AT-1;}
+// Map internal link ownership to the public API's stable enum.
 static BoatRadioLink toPublicLink(ManagedLink link) {
     if(link==LINK_NRF_PRIMARY) return RADIO_LINK_NRF24_PRIMARY;
     if(link==LINK_LORA_BACKUP) return RADIO_LINK_LORA_BACKUP;
     return RADIO_LINK_NONE;
 }
+// Map internal failover state to the public UI status enum.
 static BoatRadioState toPublicState(ManagedState state) {
     switch(state) {
         case LINK_PRIMARY:return RADIO_STATE_PRIMARY;
@@ -183,6 +194,8 @@ static BoatRadioState toPublicState(ManagedState state) {
     }
 }
 
+// Encode and admit one command on its selected link while preserving STOP
+// queueing and the backup link's restricted command/airtime policy.
 static bool radioSendTransport(ManagedLink link,const BoatCommand &command){
     if(!sessionReady())return false;
     const uint32_t now=millis();
@@ -240,6 +253,8 @@ static bool radioSendTransport(ManagedLink link,const BoatCommand &command){
     return false;
 }
 
+// Claim the legacy owner and initialize only radios whose independent audit
+// gates are signed; return configured readiness, not authenticated connectivity.
 bool boatRadio_begin() {
     if(!g_radioOwner.claimLegacy())return false;
 #if REMOTE_R30H3_STOP_TRACE_ENABLED
@@ -279,6 +294,8 @@ bool boatRadio_begin() {
     return g_begun; // configured hardware, not a connected/authenticated boat link
 }
 
+// Apply local STOP/manual/mission interlocks, then queue or transmit a command
+// while keeping transport admission distinct from Boat execution confirmation.
 bool boatRadio_sendCommand(const BoatCommand &command) {
     if(!g_radioOwner.legacy()&&!g_radioOwner.worker())return false;
 #if REMOTE_R30H3_STOP_TRACE_ENABLED
@@ -346,6 +363,8 @@ bool boatRadio_sendCommand(const BoatCommand &command) {
     return queued;
 }
 
+// Require fresh battery, confirmed STOP and authenticated primary control
+// before making the mission-upload path available.
 static bool missionPreparationSafe(){
     if(!g_radioOwner.legacy())return false;
     const uint32_t now=millis();
@@ -360,6 +379,7 @@ static bool missionPreparationSafe(){
            !boatState.motorLeftActive && !boatState.motorRightActive &&
            !boatState.failsafeActive && sessionReady();
 }
+// Send one authenticated mission-upload frame using the primary nRF transport.
 static bool sendMissionPreparation(const uint8_t payload[8]){
     if(!g_radioOwner.legacy()||!g_nrfReady||!sessionReady())return false;
     RadioFrame frame;
@@ -368,6 +388,7 @@ static bool sendMissionPreparation(const uint8_t payload[8]){
     memcpy(frame.payload,payload,8);
     return radio_frameSeal(frame,g_authKey)&&g_nrf.sendFrame(frame);
 }
+// Allocate a nonzero mission transaction and start the guarded upload state machine.
 bool boatRadio_prepareMission(MissionPlan plan){
     if(!g_radioOwner.legacy())return false;
     if(!missionPreparationSafe()||boatRadio_missionLocked())return false;
@@ -377,19 +398,32 @@ bool boatRadio_prepareMission(MissionPlan plan){
     if(!g_missionUpload.begin(plan,now,true))return false;
     g_missionControl.reset();g_missionPlan=plan;g_missionStarted=now;return true;
 }
+// Expose the bounded upload state for UI progress and error reporting.
 MissionUploadState boatRadio_missionUploadState(){return g_missionUpload.state();}
+// Check whether the session's primary radio is ready for mission control feedback.
 static bool missionPrimaryReady(){
  return sessionReady()&&g_nrfReady&&g_linkManager.active()==LINK_NRF_PRIMARY&&g_linkManager.primaryHealthy(millis());
 }
+// Return the latest mission phase reported by the authenticated Boat endpoint.
 MissionControlPhase boatRadio_missionPhase(){return g_missionControl.phase();}
+// Require both a healthy primary link and age-bounded mission feedback.
 bool boatRadio_missionFeedbackFresh(){return missionPrimaryReady()&&g_missionControl.fresh(millis());}
+// Report whether a mission control request is still awaiting a result.
 bool boatRadio_missionControlPending(){return g_missionControl.pending();}
+// Report whether a mission control outcome is ambiguous and needs UI caution.
 bool boatRadio_missionControlUnknown(){return g_missionControl.unknown();}
+// Return the last acknowledged mission-control result.
 MissionControlResult boatRadio_missionControlResult(){return g_missionControl.result();}
+// Keep ordinary controls locked while mission upload or mission execution owns them.
 bool boatRadio_missionLocked(){return g_missionUpload.state()==UPLOAD_ACTIVE||g_missionUpload.state()==UPLOAD_PREPARED||g_missionControl.locked();}
+// Require a fresh authenticated backup STOP status within its shorter UI validity window.
 bool boatRadio_backupStopConfirmed(){return g_backupStopConfirmed&&sessionReady()&&g_loraConfigured&&g_linkManager.backupHealthy(millis())&&(uint32_t)(millis()-g_backupStopStatusAt)<=BACKUP_STOP_STATUS_MAX_AGE_MS;}
+// Report the STOP interlock until matching ACK and fresh sequenced Boat status confirm it.
 bool boatRadio_stopConfirmationPending(){return g_stopMustConfirm;}
+// Allow manual actuation only after fresh primary manual status and cleared mission/STOP gates.
 bool boatRadio_manualModeConfirmed(){return !g_manualConfirmRequired&&!g_stopMustConfirm&&!boatRadio_missionLocked()&&telemetry.statusValid&&telemetry.statusPrimary&&millis()-telemetry.statusReceivedAtMs<1000U&&telemetry.reportedMode==MODE_MANUAL;}
+// Queue one mission operation only on a fresh primary link and with neutral-stick
+// evidence for starts/resumes; preserve local STOP and actuator-safety interlocks.
 bool boatRadio_missionControl(MissionControlOp op){
     if(!g_radioOwner.legacy())return false;
  if(!missionPrimaryReady()||!g_missionControl.transaction())return false;
@@ -402,6 +436,7 @@ bool boatRadio_missionControl(MissionControlOp op){
  if(queued){g_manualConfirmRequired=true;g_manualTransitionAt=millis();}
  return queued;
 }
+// Send rate-limited mission sticks, forcing neutral until override is confirmed.
 bool boatRadio_sendMissionSticks(int16_t left,int16_t right,bool neutral){
     if(!g_radioOwner.legacy())return false;
  if(!boatRadio_missionFeedbackFresh()||!g_missionControl.transaction())return false;
@@ -416,6 +451,8 @@ bool boatRadio_sendMissionSticks(int16_t left,int16_t right,bool neutral){
  if(!missionStickEncode(input,frame.payload)||!radio_frameSeal(frame,g_authKey))return false;
  g_lastStickTx=now;return g_nrf.sendFrame(frame);
 }
+// Cancel a mission upload/control transaction and let the Boat independently expire
+// any preparation whose cancellation could not be acknowledged.
 void boatRadio_cancelMissionPreparation(){
     if(!g_radioOwner.legacy())return;
     if(g_missionControl.transaction()){boatRadio_missionControl(MCTRL_CANCEL);return;}
@@ -424,6 +461,8 @@ void boatRadio_cancelMissionPreparation(){
     if(missionPlan_encode(g_missionPlan,MISSION_CANCEL,payload))sendMissionPreparation(payload);
     g_missionUpload.fail(); // cancellation unconfirmed; receiver preparation expires independently
 }
+// Decode an already authenticated frame, update only matching session records,
+// and apply distinct safety rules to primary and backup status.
 static bool dispatchValidatedPayload(ManagedLink link,const RadioFrame &frame,uint32_t now) {
     RadioDecodedPayload decoded{};
     switch(frame.type) {
@@ -506,10 +545,13 @@ static bool dispatchValidatedPayload(ManagedLink link,const RadioFrame &frame,ui
             return false;
     }
 }
+// Check an inclusive payload byte range for the all-zero probe request form.
 static bool payloadBytesZero(const uint8_t *p,uint8_t start,uint8_t end) {
     for(uint8_t i=start;i<=end;i++)if(p[i]!=0)return false;
     return true;
 }
+// Validate captured RX age, addressing, authentication, epoch, per-link and
+// cross-link sequence before dispatching data or refreshing link health.
 static void validateInboundCaptured(ManagedLink link,const RadioFrame &frame,uint32_t capturedAt){
     const uint32_t now=millis();
     if(!flytec_rtos::remoteI2cAllowed()||!flytec_rtos::remoteRxFresh(now,capturedAt))return;
@@ -553,6 +595,7 @@ static void validateInboundCaptured(ManagedLink link,const RadioFrame &frame,uin
         frame.payload[0]==flytec_time::SUBTYPE))return;
     g_linkManager.reportValidRx(link,true,capturedAt);
 }
+// Timestamp a frame drained by the legacy owner and pass it through shared validation.
 static void validateInboundFrame(ManagedLink link,const RadioFrame &frame){
     validateInboundCaptured(link,frame,millis());
 }
@@ -561,6 +604,8 @@ static void prepareRemoteCycle(uint32_t now);
 static void serviceRemoteLegacyRx();
 static void serviceRemoteLegacyTx(uint32_t now);
 static void advanceRemoteApplication(uint32_t now);
+// Run exactly one radio-owner path: consume bounded worker handoffs or service
+// legacy PHY RX/TX, then advance application-level mission and ACK state.
 void boatRadio_update() {
     if(!g_begun) return;
     const uint32_t now=millis();
@@ -609,6 +654,7 @@ void boatRadio_update() {
     serviceRemoteLegacyTx(now);
     advanceRemoteApplication(now);
 }
+// Enforce handshake timeout/rekey and start the next authenticated handshake window.
 static void prepareRemoteCycle(uint32_t now){
     // Link inactivity is supervised by DualRadioManager; do not wipe the
     // authenticated session merely because both RF paths were quiet. This
@@ -621,6 +667,8 @@ static void prepareRemoteCycle(uint32_t now){
         SessionHandshakePacket packet{};if(g_session.remotePacket(packet))sendHandshake(packet,now);
     }
 }
+// Poll each configured legacy bridge, revoke unhealthy transports and drain
+// bounded received frames through authenticated validation.
 static void serviceRemoteLegacyRx(){
     // R30H-15: release TX completions before heartbeat can claim the slot.
     // No RF on default-locked builds: g_nrfReady remains false until signoff.
@@ -648,6 +696,8 @@ static void serviceRemoteLegacyRx(){
         }
     }
 }
+// Prioritize STOP retries, mission control and paced heartbeats on the legacy
+// transports without treating buffer admission as peer receipt.
 static void serviceRemoteLegacyTx(uint32_t now){
     if(g_stopPending&&(!sessionReady()||!g_loraConfigured||
        (uint32_t)(millis()-g_backupStopStartedMs)>=BACKUP_STOP_RETRY_LIFETIME_MS))
@@ -716,6 +766,8 @@ static void serviceRemoteLegacyTx(uint32_t now){
         }
     }
 }
+// Advance ACK/link/clock state and keep the mission upload safe, bounded and
+// restricted to the legacy application owner.
 static void advanceRemoteApplication(uint32_t now){
     g_ackTracker.update(now);
     g_linkManager.tick(millis());
@@ -738,11 +790,13 @@ static void advanceRemoteApplication(uint32_t now){
 
 }
 
+// Return disciplined Boat-derived UTC only while the authenticated primary link is healthy.
 bool boatRadio_utcNow(uint64_t &unixMs){
     const uint32_t at=millis();
     return sessionReady()&&g_linkManager.primaryHealthy(at)&&
            g_gpsUtcClock.utcNow(at,unixMs);
 }
+// Report display-only clock quality without affecting control freshness or STOP state.
 flytec_r30h6::ClockReport boatRadio_utcQuality(){
     // Display/status path only; a stale/unauthenticated primary link makes
     // the quality INVALID, without touching STOP, radio freshness or RTH.
@@ -750,18 +804,30 @@ flytec_r30h6::ClockReport boatRadio_utcQuality(){
     return flytec_r30h6::report(g_gpsUtcClock,now,false,
               sessionReady()&&g_linkManager.primaryHealthy(now));
 }
+// Report a connected authenticated session and a currently usable radio route.
 bool boatRadio_isConnected(){return g_session.established()&&g_linkManager.connected(millis());}
+// Return the public representation of the current primary/backup route.
 BoatRadioLink boatRadio_getActiveLink(){return toPublicLink(g_linkManager.active());}
+// Return the current public failover state for UI/status reporting.
 BoatRadioState boatRadio_getState(){return toPublicState(g_linkManager.state());}
+// Report freshness-qualified primary radio health.
 bool boatRadio_primaryConnected(){return g_linkManager.primaryHealthy(millis());}
+// Report freshness-qualified backup radio health.
 bool boatRadio_backupConnected(){return g_linkManager.backupHealthy(millis());}
+// Retrieve the bounded ACK record matching one logical command ID.
 bool boatRadio_getCommandAck(uint16_t commandId,RadioCommandAckRecord &record){return g_ackTracker.get(commandId,record);}
+// Count unexpired command acknowledgements still tracked by the Remote.
 uint8_t boatRadio_pendingCommandAcks(){return g_ackTracker.pendingCount();}
+// Retained source-compatibility hook; this concrete adapter owns a fixed transport.
 void boatRadio_setTransport(RadioSendFn transport){(void)transport;} // fixed in this adapter
+// Change transport readiness only while the synchronous legacy path owns the PHYs.
 void boatRadio_setReady(ManagedLink link,bool ready){if(!g_radioOwner.legacy())return;g_linkManager.setTransportReady(link,ready);}
+// Retained no-op compatibility hook; only authenticated frame dispatch updates link health.
 void boatRadio_reportValidPacket(ManagedLink link,bool authenticated,uint32_t receivedAtMs){(void)link;(void)authenticated;(void)receivedAtMs;} // only verified dispatch updates health
+// Report a legacy transport failure to the dual-radio failover manager.
 void boatRadio_reportFailure(ManagedLink link){if(!g_radioOwner.legacy())return;g_linkManager.reportFailure(link);}
 
+// Take the next optional stop-latency software trace record, if tracing is enabled.
 bool boatRadio_takeR30H3StopTrace(remote_r30h3::Record &out){
 #if REMOTE_R30H3_STOP_TRACE_ENABLED
     return g_stopTrace.take(out);
@@ -770,6 +836,7 @@ bool boatRadio_takeR30H3StopTrace(remote_r30h3::Record &out){
     return false;
 #endif
 }
+// Return the optional stop-trace overflow count, or zero when tracing is disabled.
 uint32_t boatRadio_r30h3TraceOverflows(){
 #if REMOTE_R30H3_STOP_TRACE_ENABLED
     return g_stopTrace.overflows();

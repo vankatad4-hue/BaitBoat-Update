@@ -584,3 +584,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added missing function-level comments to map/sonar rendering, LVGL menu navigation, startup status, release status, light controls and physical-action dispatch in `Remote/source/boat_ui.cpp`.
 - Corrected the startup contract to match its minimum display-delay behavior. Comment-only; validated whitespace with CRLF-aware `git diff --check`. No build or test was run.
+
+### Remote radio/application contract comments — 2026-12-05
+
+- Added function-level contracts throughout the Remote radio adapter for ownership, handshake/session reset, command and mission admission, authenticated receive validation, STOP status correlation, transport servicing and public status/time accessors.
+- Static signature scan found no undocumented implementation functions in that file. Comment-only; `git diff --check` passed with CRLF handling. No build, test or hardware check was run.

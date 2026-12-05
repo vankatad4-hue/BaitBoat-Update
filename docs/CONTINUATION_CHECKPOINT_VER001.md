@@ -1456,3 +1456,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Scanned `Remote/source/boat_ui.cpp` for implementation functions without an immediately preceding contract and documented the missing map, sonar, menu navigation, startup status, release-status, physical-action and light-control callbacks.
 - Corrected the startup-screen comment to reflect actual behavior: readiness rows update, then the main UI opens after a minimum display interval even if optional sensors are unavailable. This is comment-only; no UI behavior changed.
 - `git -c core.whitespace=cr-at-eol diff --check` passes. No build, test, flash or hardware check was run. Continue with Remote radio input/application paths and remaining source/comment coverage.
+
+### Remote radio/application API contract pass — 2026-12-05
+
+- Added function-level contracts across `Remote/source/boat_radio.cpp`: session and worker lifecycle, command admission, mission upload/control, inbound authentication and sequence validation, bounded legacy RX/TX, status accessors, UTC reporting and STOP trace hooks.
+- A signature scan found no undocumented function implementations remaining in this file; its remaining matches are static object constructors and forward declarations. Comment-only; no runtime behavior changed and no new behavior defect was concluded from this documentation pass.
+- `git -c core.whitespace=cr-at-eol diff --check` passes. No build, host test, flash or hardware check was run. The project-wide function-comment and outdated-code review remains open.
