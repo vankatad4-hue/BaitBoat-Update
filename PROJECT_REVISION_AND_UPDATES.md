@@ -574,3 +574,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Documented the Remote command API contracts for STOP, manual control, Home/mission routing, sonar sleep/wake, independent releases and the disabled-by-default Lights output.
 - Corrected the continuation checkpoint's top-level current summary to the owner-confirmed Sonar board count and current combined-carrier proposal; retained dated historical decisions. Comment-only source changes; no build/test/hardware checks were run.
+
+### Boat master-status current banner reconciliation — 2026-12-05
+
+- Replaced the stale Boat master top-level “latest/active” R30H-10 and R79 wording with a current Boat + Sonar status, including INA231, the owner-confirmed 4 MB / 38-header-pin Sonar ESP32, combined-carrier concept, locked experimental workers and outstanding physical acceptance.
+- Relabeled the superseded R30H-10/R79 banners as dated historical records without deleting their evidence. This documentation correction was checked with `git diff --check`; no build, test or hardware check was run.
