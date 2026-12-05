@@ -1425,3 +1425,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Fixed a startup ordering gap in the dormant Remote runtime: owner-side PHY service now waits for the pinned worker's first healthy heartbeat. A watchdog `Starting` state no longer permits queued PHY operations to run. The runtime remains compile/bench-only and physically uncommissioned.
 - Added function contracts around the worker lifecycle, watchdog, Remote owner fence and Boat physical worker. No builds, tests, flash or hardware checks were run.
 - Updated the canonical `Common/source/radio_worker.h` and refreshed both local endpoint mirrors; SHA-256 hashes match across Common, Boat and Remote. `py -3 Common/stage.py --check` could not start because Windows denied launching the `py.exe` app stub, so the script itself was not rerun.
+
+### Boat radio-priority helper documentation — 2026-12-05
+
+- Added function contracts throughout the dormant Boat shared-radio priority, handshake-lane, worker PHY service and lifecycle policy header. The comments explain STOP-first arbitration, per-PHY ownership, stale-ticket retirement, and the difference between local admission and peer/application confirmation.
+- No runtime logic changed. No build, host test, flash or hardware check was run. Further source-comment/dead-code audit remains active.

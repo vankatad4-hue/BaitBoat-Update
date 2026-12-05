@@ -555,3 +555,7 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 - Static call-site review confirmed production does not instantiate/start the experimental Boat physical radio task or Remote worker runtime. Production radio ownership remains single-task and commissioning gates are unchanged.
 - Remote worker runtime now waits for a healthy worker heartbeat before servicing the PHY dispatcher, closing the dormant startup window where queued work could be serviced while watchdog health was still `Starting`. Added lifecycle and ownership comments; no test/build or hardware validation was run.
 - Updated the canonical Common radio-worker header and refreshed both local generated endpoint mirrors; all three file hashes match. The Python `stage.py --check` launcher could not start in this environment, so no automated staging check or firmware build was completed.
+
+### Boat radio arbitration API comments — 2026-12-05
+
+- Documented the Boat's shared-priority, handshake, PHY-service and lifecycle helpers, including STOP-first queue separation and deferred ticket retirement. Comment-only; no build/test/hardware check was run.
