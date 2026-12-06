@@ -1782,3 +1782,10 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - A rejected, duplicate, or timed-out Sonar power command does not prove that the previous coprocessor state is unchanged: UART delivery, sleep entry, or a radio ACK may have been lost. The Remote now discards its remembered power state on these terminal outcomes, displays an unconfirmed state, and offers the wake/On reconciliation action again.
 - Successful EXECUTED ACK remains the only event that updates the remembered standby state. The behavior remains software intent/ACK handling, not physical AFE or sleep-current confirmation.
 - Static review and line-ending-aware `git diff --check` pass. No builds/tests or hardware checks were run.
+
+### Sonar power UI verification and deterministic demo transport — 2026-12-06
+
+- Built Remote `remote_waveshare_43_diagnostic` successfully after the Sonar power startup/recovery changes (no upload). Built Boat `boat_n32r16v_diagnostic` and the explicit `boat_sonar_simulation_compile` target successfully. The latter confirms the opt-in demo sender compiles; the default production macro remains 0.
+- Added a diagnostic-only Boat path that offers one deterministic simulation profile when no measured sonar profile is available and the authenticated primary link is fresh. It uses the bounded sonar fragment scheduler and simulation-specific wire subtype; Remote retains it in a separate cache and labels it `SIMULATION: NOT A LIVE READING`.
+- GitHub CI for commit `bb8b07d70b5744a05a7f5625ef79c5f983539937` passed Boat host tests, Remote host tests (including the end-to-end synthetic payload/reassembly/display test), sonar host/target tests, R30H-118 mock target, and the Boat + Remote no-flash PlatformIO compile. No hardware was flashed or physically tested.
+- Production dual-core ownership remains disabled by `BOAT_R30H121_PHYSICAL_OWNER=0` and its compile-time assertion. Local branch and origin were synchronized at `bb8b07d7` before this checkpoint update.
