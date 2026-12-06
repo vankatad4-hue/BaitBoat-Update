@@ -1675,3 +1675,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Confirmed the Sonar ESP32 ADC DMA capture, TUSS4470 SPI transport, UART transmitter, and ADC temperature reader are intentionally compile-only commissioning adapters. The standalone Sonar target includes src/*.cpp and has dedicated ADC/SPI/UART/temperature API compile profiles; src/main.cpp does not instantiate the sensor path and hardware enable remains compile-locked off. Their missing production caller is an explicit integration gap, not evidence that these adapters are obsolete.
 - No source files were removed or merged from this usage audit. Removing the isolated adapters would erase reviewed integration work without reducing the active firmware's runtime footprint.
 - The local branch was fetched from origin/platformio-unified-r30h20; no upstream commits were ahead and the working tree was clean at cd76c3c5 before this documentation update. No build, test, or hardware run was performed.
+
+### Remote firmware source-filter cleanup — 2026-12-06
+
+- Excluded Remote/source/mission_lifecycle.cpp from the normal PlatformIO firmware source filter. Repository usage scan found no firmware caller; its only consumer is the portable mission protocol regression test. The pure feedback state machine remains available to that test, so this trims compile scope without deleting coverage.
+- Static caller/source-filter inspection and git diff --check pass. Firmware build and host tests were not run.

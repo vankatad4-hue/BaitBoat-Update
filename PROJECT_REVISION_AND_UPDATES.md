@@ -799,3 +799,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 - Verified the Remote SC18IS606 bridge has a production firmware caller, a worker compile caller, and host tests; retain its files.
 - Verified Sonar ADC DMA, TUSS4470 SPI, UART transmit, and ADC temperature adapters are included by the compile-only target/API profiles but not instantiated by src/main.cpp. This is an intentional hardware commissioning/integration boundary, not safe dead-code removal.
 - No source code was changed. Branch fetch confirmed no upstream advance before this note; no build, test, or physical validation was run.
+
+### Remote firmware source-filter cleanup — 2026-12-06
+
+- Excluded the unreferenced mission_lifecycle.cpp reference model from the Remote production PlatformIO source set; retained it for its portable mission protocol regression test. No production behavior was changed.
+- Static inspection and git diff --check pass. No firmware build or host tests were run.
