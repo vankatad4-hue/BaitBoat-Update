@@ -1510,10 +1510,13 @@ void updateBoatScreen(const BoatState &state)
                     sonarEchoHasProfile = sonarHistoryHasSample = false;
                 }
                 drawSonarPlot(sonarExpanded ? 720U : 330U, sonarExpanded ? 220U : 210U);
-            } else if (ack.state == RADIO_CMD_ACK_REJECTED || ack.state == RADIO_CMD_ACK_TIMEOUT) {
+            // A duplicate ACK ends tracking but does not confirm the peer's current power state.
+            } else if (ack.state == RADIO_CMD_ACK_DUPLICATE ||
+                       ack.state == RADIO_CMD_ACK_REJECTED ||
+                       ack.state == RADIO_CMD_ACK_TIMEOUT) {
                 sonarPowerRequestPending = false;
                 lv_obj_clear_state(sonarPowerButton, LV_STATE_DISABLED);
-                if (sonarStatus) lv_label_set_text(sonarStatus, "СОНАР: НЯМА ПОТВЪРЖДЕНИЕ / ОТКАЗ");
+                if (sonarStatus) lv_label_set_text(sonarStatus, "СОНАР: НЕПОТВЪРДЕН СТАТУС / ОТКАЗ");
             }
         }
     }

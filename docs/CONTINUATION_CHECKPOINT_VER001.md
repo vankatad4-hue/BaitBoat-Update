@@ -1764,3 +1764,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Reviewed Boat sensor snapshot freshness gates and Remote telemetry projection for depth, water temperature, completed echo profiles, and synthetic sonar preview profiles. Expired measurements are validity-gated; synthetic profiles use a separate payload/cache/state path and cannot set live sonar validity, alarms, or actuator-safety fields.
 - No telemetry-source mixing or stale-value display defect was identified in the reviewed paths. No code change was indicated; builds and tests were not run.
+
+### Sonar power duplicate-ACK handling — 2026-12-06
+
+- The Remote ACK tracker classifies `DUPLICATE` as terminal, but the Sonar power-button handler previously handled only EXECUTED, REJECTED, and TIMEOUT. A duplicate terminal ACK could leave the button disabled indefinitely.
+- The handler now clears its pending state and re-enables the button for a duplicate ACK while preserving the prior assumed standby state and showing an unconfirmed-status message. This does not treat deduplication as proof of the coprocessor's current power state.
+- Static call-site review and line-ending-aware `git diff --check` pass. No build or test was run; sonar and UART activation gates remain disabled.
