@@ -4,6 +4,7 @@
 #include "sonar_echo_profile_v1.h"
 #include <string.h>
 namespace{
+ // Validate all signed pin/address/baud choices before any bus or UART setup.
  bool validPins(const TrackerSensorConfig &c){
   if(!c.pinAuditSigned||!(c.gnssBaud==9600||c.gnssBaud==115200)||(c.imuAddress!=0x68&&c.imuAddress!=0x69)||
      (boat_r27::INA231_MODULE_SELECTED ?
@@ -13,20 +14,26 @@ namespace{
   for(unsigned i=0;i<4;++i){if(pins[i]<0||pins[i]>48)return false;for(unsigned j=0;j<i;++j)if(pins[i]==pins[j])return false;}
   return true;
  }
+ // Decode one signed big-endian sensor word.
  int16_t big(const uint8_t *p){return (int16_t)(((uint16_t)p[0]<<8)|p[1]);}
+ // Decode one signed little-endian sensor word.
  int16_t little(const uint8_t *p){return (int16_t)(((uint16_t)p[1]<<8)|p[0]);}
 }
+// Write one register value to a selected I2C sensor.
 bool TrackerSensorPort::writeReg(uint8_t address,uint8_t reg,uint8_t value){
  wire_.beginTransmission(address);wire_.write(reg);wire_.write(value);return wire_.endTransmission()==0;
 }
+// Read exactly the requested register block using a repeated-start I2C transaction.
 bool TrackerSensorPort::readRegs(uint8_t address,uint8_t reg,uint8_t *dst,uint8_t length){
  wire_.beginTransmission(address);wire_.write(reg);
  if(wire_.endTransmission(false)!=0||wire_.requestFrom(address,length)!=(size_t)length)return false;
  for(uint8_t i=0;i<length;++i){const int v=wire_.read();if(v<0)return false;dst[i]=(uint8_t)v;}return true;
 }
+// Start one conversion on the legacy ADS1115 battery-measurement path.
 bool TrackerSensorPort::writeAdc(uint16_t value){
  wire_.beginTransmission(cfg_.adcAddress);wire_.write((uint8_t)1);wire_.write((uint8_t)(value>>8));wire_.write((uint8_t)value);return wire_.endTransmission()==0;
 }
+// Identify/configure the GY-91 MPU9250 and AK8963, including magnetometer calibration factors.
 bool TrackerSensorPort::initializeImu(){
  uint8_t v=0;const uint8_t a=cfg_.imuAddress,mag=0x0c;
  if(!readRegs(a,0x75,&v,1)||v!=0x71)return false;
@@ -41,6 +48,7 @@ bool TrackerSensorPort::initializeImu(){
  if(!writeReg(mag,0x0a,0))return false;
  delay(2);return writeReg(mag,0x0a,0x12); // continuous 8 Hz, 16-bit; 20 ms polling avoids overrun
 }
+// Validate the local sensor profile, start assigned buses and probe optional sensors.
 bool TrackerSensorPort::begin(const TrackerSensorConfig &cfg){
  if(configured_||!validPins(cfg))return false;
  cfg_=cfg;
@@ -55,6 +63,7 @@ bool TrackerSensorPort::begin(const TrackerSensorConfig &cfg){
  imuReady_=initializeImu();bmpReady_=initializeBmp();m100CompassReady_=initializeM100Compass();configured_=true;
  return true; // GNSS and ADC diagnostics remain possible if IMU not identified
 }
+// Poll fresh IMU/magnetometer data and update raw motion, calibration and heading snapshots.
 void TrackerSensorPort::pollImu(uint32_t now){
  if(!imuReady_||now-imuPollAt_<20U)return;
  imuPollAt_=now;uint8_t st=0,mag[7],accel[6];
@@ -70,6 +79,7 @@ void TrackerSensorPort::pollImu(uint32_t now){
  headingValid_=carrierHeading(a,m,cfg_.heading,heading_);
  if(headingValid_)headingAt_=now;
 }
+// Poll the commissioned INA231 path or the legacy ADC fallback without blocking for conversion.
 void TrackerSensorPort::pollAdc(uint32_t now){
  // R28 selected INA231: the real TwoWire transport is integrated but
  // cannot start while INA231_PHYSICAL_COMMISSIONED=false (R27/R28).
@@ -94,6 +104,7 @@ void TrackerSensorPort::pollAdc(uint32_t now){
  voltageValid_=readRegs(cfg_.adcAddress,0,v,2)&&carrierBatteryMv(big(v),cfg_.battery,voltage_);
  if(voltageValid_)voltageAt_=now;
 }
+// Service bounded GNSS bytes and all due sensor acquisition functions once per application pass.
 void TrackerSensorPort::poll(uint32_t now){
  if(!configured_)return;
  // Bounded RX work; at 115200 baud service frequently enough to prevent backlog.
@@ -101,6 +112,7 @@ void TrackerSensorPort::poll(uint32_t now){
  pollImu(now);pollAdc(now);pollBmp(now);pollM100Compass(now);
  autoFigure8_.update(now);
 }
+// Copy GNSS, heading, battery, weather, sonar and temperature values with independent freshness gates.
 void TrackerSensorPort::copySensors(BoatHardwareSample &s,uint32_t now)const{
  if(cfg_.gnssBaud==115200){
   const auto g=m100Ubx_.snapshot(now);
@@ -134,6 +146,7 @@ void TrackerSensorPort::copySensors(BoatHardwareSample &s,uint32_t now)const{
  s.waterTemperatureSample=waterTemperatureSample_;s.waterTemperatureAt=waterTemperatureAt_;
 }
 
+// Accept a sonar summary only when source health, flags and depth/range relation are valid.
 bool TrackerSensorPort::publishSonarSummary(uint16_t depthCm,uint16_t rangeCm,uint8_t health,uint8_t alarmFlags,uint8_t sample,uint32_t now){
  // Range zero means the source protocol reports depth only. If range is known,
  // reject an impossible depth. Health 1/2 follows the compact summary contract.
@@ -141,12 +154,14 @@ bool TrackerSensorPort::publishSonarSummary(uint16_t depthCm,uint16_t rangeCm,ui
  sonarDepthCm_=depthCm;sonarRangeCm_=rangeCm;sonarHealth_=health;sonarAlarmFlags_=alarmFlags;sonarSample_=sample;sonarAt_=now;sonarValid_=true;return true;
 }
 
+// Publish one complete nonzero-ID 128-bin echo profile with its acquisition timestamp.
 bool TrackerSensorPort::publishSonarEchoProfile(uint8_t profileId,const uint8_t bins[128],uint32_t now){
  if(!bins||profileId==0U){sonarProfileValid_=false;return false;}
  memcpy(sonarProfileBins_,bins,sizeof(sonarProfileBins_));
  sonarProfileId_=profileId;sonarProfileAt_=now;sonarProfileValid_=true;return true;
 }
 
+// Feed one DBT character and publish depth only when a complete valid sentence is decoded.
 bool TrackerSensorPort::feedOpenEchoDbtByte(char byte,uint32_t now){
  uint16_t depthCm=0;
  if(!openEchoDbt_.feed(byte,now,depthCm))return false;
@@ -156,6 +171,7 @@ bool TrackerSensorPort::feedOpenEchoDbtByte(char byte,uint32_t now){
  return publishSonarSummary(depthCm,0,2,0,++openEchoSample_,now);
 }
 
+// Drain a bounded number of bytes from the caller-owned serial stream into the DBT decoder.
 void TrackerSensorPort::pollOpenEchoDbt(Stream &stream,uint32_t now){
  // Cap parsing work per loop so a noisy or disconnected serial stream cannot
  // monopolize Boat radio, watchdog, or application servicing.
@@ -164,6 +180,7 @@ void TrackerSensorPort::pollOpenEchoDbt(Stream &stream,uint32_t now){
  }
 }
 
+// Accept already converted water temperature only within the configured broad physical bounds.
 bool TrackerSensorPort::publishWaterTemperature(int16_t temperatureCentiC,uint8_t sample,uint32_t now){
  // Broad freshwater/saltwater operating range. The chosen probe must be
  // checked against its own data sheet before its driver calls this boundary.
@@ -171,6 +188,7 @@ bool TrackerSensorPort::publishWaterTemperature(int16_t temperatureCentiC,uint8_
  waterTemperatureCentiC_=temperatureCentiC;waterTemperatureSample_=sample;waterTemperatureAt_=now;waterTemperatureValid_=true;return true;
 }
 
+// Probe supported BMP280 addresses, validate calibration data and configure normal measurements.
 bool TrackerSensorPort::initializeBmp(){
  uint8_t id=0,cal[24]={};
  for(uint8_t address: {0x76,0x77}){
@@ -182,6 +200,7 @@ bool TrackerSensorPort::initializeBmp(){
  }
  return false;
 }
+// Read and compensate one due BMP280 pressure/temperature sample with a local timestamp.
 void TrackerSensorPort::pollBmp(uint32_t now){
  if(!bmpReady_||(uint32_t)(now-bmpPollAt_)<1000U)return;
  bmpPollAt_=now;uint8_t b[6]={};
@@ -192,6 +211,7 @@ void TrackerSensorPort::pollBmp(uint32_t now){
  if(bmpValid_)bmpAt_=now;
 }
 
+// Require the M100 QMC5883L identity before configuring its measurement registers.
 bool TrackerSensorPort::initializeM100Compass(){
  uint8_t id=0;
  // QMC5883L identity is 0xFF at register 0x0D. No blind fallback for
@@ -199,6 +219,7 @@ bool TrackerSensorPort::initializeM100Compass(){
  if(!readRegs(0x0d,0x0d,&id,1)||!m100Qmc5883lIdentity(id))return false;
  return writeReg(0x0d,0x0b,0x01)&&writeReg(0x0d,0x09,0x1d);
 }
+// Decode one due compass sample and forward it to active manual/automatic calibration sessions.
 void TrackerSensorPort::pollM100Compass(uint32_t now){
  if(!m100CompassReady_||(uint32_t)(now-m100CompassPollAt_)<100U)return;
  m100CompassPollAt_=now;

@@ -758,3 +758,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added direct contracts for command deduplication, cross-radio command classification, link-loss STOP policy, sonar UART startup gates, wake pulse sequencing, power/light request correlation and bounded mixed binary/DBT parsing.
 - Targeted signature scan and `git diff --check` pass. No firmware build, sonar bench, radio test or physical acceptance was run.
+
+### Boat tracker sensor acquisition contracts — 2026-12-06
+
+- Added direct contracts for pin/profile validation, endian decoding, IMU/ADC/BMP280/M100 initialization and polling, freshness-gated Boat snapshot copy, sonar summary/profile publication, DBT parsing and water-temperature input validation.
+- Targeted signature scan and `git diff --check` pass. The functions still depend on the exact commissioned sensor wiring/interface; no build or hardware validation was performed.
