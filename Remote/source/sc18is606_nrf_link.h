@@ -9,16 +9,27 @@
 // RF is gated OFF in boat_radio.cpp until independent physical signoff.
 class Sc18is606NrfLink {
 public:
+    // Bind the I2C bridge/CE adapters and the selected RF channel.
     Sc18is606NrfLink(Sc18is606Io&io,Mcp23017CePort&ce,uint8_t address,uint8_t channel);
+    // Configure the role-specific nRF pipe addresses and verify radio setup.
     bool begin(bool remoteRole);
+    // Service one bounded TX/RX pass; call repeatedly from the owning task.
     void update();
+    // Submit one validated frame for transmission and report local FIFO admission.
     bool sendFrame(const RadioFrame&frame);
+    // Dequeue one previously validated received frame when available.
     bool receiveFrame(RadioFrame&frame);
+    // Report local bridge/radio readiness; this is not physical RF acceptance.
     bool ready()const{return ready_&&port_.ready();}
+    // Report whether one transmitted frame awaits nRF completion status.
     bool txPending()const{return txPending_;}
+    // Return the outcome of the most recently completed local nRF transmission.
     bool lastTxSuccess()const{return lastTxSuccess_;}
+    // Return the count of frames admitted to the local transmit path.
     uint32_t txCount()const{return txCount_;}
+    // Return the count of valid CRC-checked frames queued from the receive FIFO.
     uint32_t rxCount()const{return rxCount_;}
+    // Return the count of failed or timed-out local transmit attempts.
     uint32_t txFailCount()const{return txFailCount_;}
     // Owner-task diagnostic only: full queue observations, not lost frames.
     uint32_t rxFullPollCount() const { return rxFullPollCount_; }

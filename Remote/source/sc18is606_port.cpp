@@ -1,6 +1,7 @@
 #include "sc18is606_port.h"
 #include <string.h>
 
+// Send a bounded bridge command, retrying only when the caller says replay is safe.
 bool Sc18is606Port::command(const uint8_t*data,size_t count,bool retry){
     if(!data||count==0||count>MAX_TRANSFER+1)return false;
     // SC18IS606 can NACK its I2C address while it processes a previous
@@ -18,6 +19,7 @@ bool Sc18is606Port::command(const uint8_t*data,size_t count,bool retry){
     }
     return false;
 }
+// Poll a bounded bridge read until data arrives or the software time budget expires.
 bool Sc18is606Port::fetch(uint8_t*data,size_t count){
     if(!data||count==0||count>MAX_TRANSFER)return false;
     const uint32_t start=io_.tickMs();
@@ -33,6 +35,7 @@ bool Sc18is606Port::fetch(uint8_t*data,size_t count){
     }
     return false;
 }
+// Probe bridge identity, hold CE low and configure its SPI mode before reporting ready.
 bool Sc18is606Port::begin(){
     ready_=false;
     if(address_<0x28||address_>0x2f||!ce_.beginLow())return false;
@@ -54,11 +57,13 @@ bool Sc18is606Port::begin(){
     }
     ready_=true;return true;
 }
+// Drive the external active-high nRF CE through the MCP23017 port expander.
 bool Sc18is606Port::ce(bool high){
     if(!ready_)return false;
     if(ce_.write(high))return true;
     disable();return false;
 }
+// Transfer one bounded SPI transaction through SS0, disabling the bridge on ambiguous failure.
 bool Sc18is606Port::transfer(const uint8_t*tx,uint8_t*rx,size_t count){
     if(!ready_||!tx||!rx||count==0||count>MAX_TRANSFER)return false;
     uint8_t commandData[MAX_TRANSFER+1]={0x01};
@@ -69,6 +74,7 @@ bool Sc18is606Port::transfer(const uint8_t*tx,uint8_t*rx,size_t count){
     }
     return true;
 }
+// Revoke bridge readiness and request best-effort CE low through the expander.
 void Sc18is606Port::disable(){
     ready_=false;
     ce_.disable(); // best effort only; not an independent hardware cutoff

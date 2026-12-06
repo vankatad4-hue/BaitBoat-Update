@@ -738,3 +738,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added direct implementation contracts for bounded HTTP header handling, request-worker scheduling, result-buffer ownership, asynchronous PNG decode, and renderer handoff/release.
 - Targeted signature scan and `git diff --check` pass. Git reported its CRLF normalization warning for the edited client source; no build, HTTPS request, decode test or hardware check was run.
+
+### Remote SC18IS606 bridge and NRF link contracts — 2026-12-06
+
+- Documented bounded bridge command/read retries, CE control, nRF register and pipe setup, TX/RX FIFO service, frame validation, queue ownership and transport readiness/diagnostic accessors.
+- Targeted signature scan and `git diff --check` pass. No firmware build, radio test or physical acceptance was run; RF remains gated by the existing signoff policy.

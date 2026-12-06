@@ -15,43 +15,52 @@ constexpr uint8_t STAT_RX_DR=0x40,STAT_TX_DS=0x20,STAT_MAX_RT=0x10;
 constexpr uint8_t CONFIG_RX=0x0f,CONFIG_TX=0x0e; // 16-bit CRC, PWR_UP
 constexpr uint32_t TX_STUCK_MS=90;
 }
+// Bind a bridge port, CE expander and nRF channel for one radio role.
 Sc18is606NrfLink::Sc18is606NrfLink(Sc18is606Io&io,Mcp23017CePort&ce,uint8_t addr,uint8_t channel)
     :port_(io,ce,addr),channel_(channel){}
+// Shut down uncertain transport state and revoke bridge readiness after any protocol failure.
 void Sc18is606NrfLink::trip(){
     ready_=false;txPending_=false;lastTxSuccess_=false;
     port_.disable(); // never authorize new traffic on an uncertain bridge
 }
+// Write an nRF24 single-byte register value over the bridge.
 bool Sc18is606NrfLink::regWrite(uint8_t reg,uint8_t value){
     const uint8_t tx[2]={(uint8_t)(0x20|(reg&0x1f)),value};
     uint8_t rx[2]={};
     return port_.transfer(tx,rx,2);
 }
+// Read an nRF24 single-byte register value over the bridge.
 bool Sc18is606NrfLink::regRead(uint8_t reg,uint8_t&value){
     const uint8_t tx[2]={(uint8_t)(reg&0x1f),0xff};
     uint8_t rx[2]={};
     if(!port_.transfer(tx,rx,2))return false;
     value=rx[1];return true;
 }
+// Write one bounded nRF24 address register payload of up to five bytes.
 bool Sc18is606NrfLink::regWriteBytes(uint8_t reg,const uint8_t*data,size_t count){
     if(!data||count==0||count>5)return false;
     uint8_t tx[6]={(uint8_t)(0x20|(reg&0x1f))},rx[6]={};
     memcpy(tx+1,data,count);
     return port_.transfer(tx,rx,count+1);
 }
+// Send one command-only transaction to the nRF24 and discard its returned status byte.
 bool Sc18is606NrfLink::command(uint8_t code){
     uint8_t rx=0;
     return port_.transfer(&code,&rx,1);
 }
+// Read the nRF status and reject the bridge's invalid/status-error indicator bit.
 bool Sc18is606NrfLink::pollStatus(uint8_t&status){
     const uint8_t nop=0xff;
     return port_.transfer(&nop,&status,1) && (status&0x80U)==0U;
 }
+// Put the nRF into receive mode with CE sequencing and verify all transport operations succeed.
 bool Sc18is606NrfLink::listen(){
     if(!port_.ce(false)||!regWrite(REG_CONFIG,CONFIG_RX)){trip();return false;}
     delayMicroseconds(150);
     if(!port_.ce(true)){trip();return false;}
     return true;
 }
+// Configure and verify the fixed RF profile, role-specific pipes, FIFOs and receive mode.
 bool Sc18is606NrfLink::begin(bool remoteRole){
     ready_=false;txPending_=false;lastTxSuccess_=false;
     rxHead_=rxTail_=rxCountQueued_=0;txCount_=rxCount_=txFailCount_=0;
@@ -89,6 +98,7 @@ bool Sc18is606NrfLink::begin(bool remoteRole){
     if(!port_.ce(true)){trip();return false;}
     ready_=true;return true;
 }
+// Admit one correctly framed packet to the nRF transmit FIFO and begin its bounded completion wait.
 bool Sc18is606NrfLink::sendFrame(const RadioFrame&frame){
     if(!ready()||txPending_||
        frame.magic[0]!=RADIO_FRAME_MAGIC0||
@@ -110,6 +120,7 @@ bool Sc18is606NrfLink::sendFrame(const RadioFrame&frame){
     ++txCount_;
     return true; // buffer admission; authenticated Boat ACK still required
 }
+// Read one FIFO payload and enqueue it only after radio-frame magic and CRC validation.
 bool Sc18is606NrfLink::queueRx(){
     uint8_t tx[RADIO_FRAME_SIZE+1]={CMD_R_RX},rx[RADIO_FRAME_SIZE+1]={};
     for(size_t i=1;i<sizeof(tx);i++)tx[i]=0xff;
@@ -127,6 +138,7 @@ bool Sc18is606NrfLink::queueRx(){
     }
     return true;
 }
+// Poll transmit completion and receive FIFO with bounded per-pass work for UI/control fairness.
 void Sc18is606NrfLink::update(){
     if(!ready())return;
     uint8_t status=0;
@@ -157,6 +169,7 @@ void Sc18is606NrfLink::update(){
     if(rxCountQueued_==4U && rxFullPollCount_!=UINT32_MAX) ++rxFullPollCount_;
     if((status&STAT_RX_DR)!=0U && !regWrite(REG_STATUS,STAT_RX_DR))trip();
 }
+// Transfer one queued validated frame to the caller, preserving ownership of remaining queue items.
 bool Sc18is606NrfLink::receiveFrame(RadioFrame&frame){
     if(!ready()||rxCountQueued_==0)return false;
     frame=rxQueue_[rxHead_];
