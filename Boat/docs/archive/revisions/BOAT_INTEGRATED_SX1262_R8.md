@@ -1,3 +1,5 @@
+
+> **SUPERSEDED:** This Heltec integrated-SX1262 architecture is not the active Boat design. Current baseline is the ESP32-S3 DevKitC + M100 PRO + external E22; see [R20/R27 hardware selection](../../BOAT_HARDWARE_SELECTION_R20.md).
 # R8 Heltec onboard SX1262 engineering checkpoint
 2026-11-21 — source integration, NOT hardware acceptance.
 
@@ -56,7 +58,7 @@ Native safety/coil schematic capture contract: [BOAT_SAFETY_SOLENOID_CAPTURE_R8.
 - Boat portable host tests **#64 PASSED** on same source SHA: https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/44868167361 . New test includes 10-signal GPIO feasibility, LoRa airtime and 1% interval model; simulated checks only.
 - Snapshot ZIP CI #1110 **PASSED** on source SHA 9c96f937: https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/44868167366 . Newer docs-only snapshots also generated; official release markers remain 028/014 and their immutable releases were NOT authorized.
 - Code fix after transport insertion: shared SPI selects inactive before bus init, then RF24 init and SX1262 init; RadioLib constructor requires `SPIClass&`, corrected. Commits `ca82b7dc`, `9c96f937`.
-- R8 superseding purchasing list and pin schedule: `Boat/docs/BOAT_BOM_CANDIDATES_R8.md`, `Boat/docs/BOAT_HARDWARE_PIN_CONNECTIONS_R8.csv` (commit `2ed54e3`). Electrical capture drafting spec: `Boat/docs/BOAT_SAFETY_SOLENOID_CAPTURE_R8.md` (commit `7bb4968`). These are *not* native KiCad power/coil circuits.
+- R8 superseding purchasing list and pin schedule: `Boat/docs/archive/revisions/BOAT_BOM_CANDIDATES_R8.md`, `Boat/docs/archive/revisions/BOAT_HARDWARE_PIN_CONNECTIONS_R8.csv` (commit `2ed54e3`). Electrical capture drafting spec: `Boat/docs/BOAT_SAFETY_SOLENOID_CAPTURE_R8.md` (commit `7bb4968`). These are *not* native KiCad power/coil circuits.
 - The **remaining blocker** is an authoritative V1.2 signed pin map and verified Remote-to-Boat backup LoRa PHY. Remote still runs E22/SC16IS750; Boat raw SX1262 is intentionally disabled. 10 vs optimistic 11 GPIOs is count-only. Independent physical fault latch, all four coil driver circuits and measured power budget are NOT complete; R7 KiCad has **15 open ERC violations**. No PCB/DRC, hardware acceptance, or sonar integration. Retain single Heltec + direct MDD20A without RP2040.
 
 ### Steering confirmation — twin-motor differential thrust (2026-11-21)

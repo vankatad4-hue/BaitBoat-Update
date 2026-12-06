@@ -1,4 +1,4 @@
-> **SUPERSEDED for Boat LoRa by R8 (2026-11-21).** The original E22, I2C-UART, and 12-pin count below are historical. Active Boat uses integrated SX1262 with 10 external native signals. See Boat/docs/BOAT_INTEGRATED_SX1262_R8.md; Remote E22 remains incompatible until tested.
+> **SUPERSEDED for Boat LoRa by R8 (2026-11-21).** The original E22, I2C-UART, and 12-pin count below are historical. Active Boat uses integrated SX1262 with 10 external native signals. See Boat/docs/archive/revisions/BOAT_INTEGRATED_SX1262_R8.md; Remote E22 remains incompatible until tested.
 
 # R7 — Heltec-only MDD20A feasibility and preliminary native schematic
 

@@ -10,4 +10,4 @@ Supersedes the R3 external-Boat-E22 configuration.
 - Pin count: 10 external native signals, 11 optimistic but UNSIGNED candidates,
   5 conservative candidates. No final V1.2 GPIO allocation.
 - No release, no physical acceptance, sonar remains on hold.
-Read Boat/docs/BOAT_INTEGRATED_SX1262_R8.md.
+Read Boat/docs/archive/revisions/BOAT_INTEGRATED_SX1262_R8.md.

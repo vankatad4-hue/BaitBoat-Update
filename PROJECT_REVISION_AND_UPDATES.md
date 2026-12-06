@@ -823,3 +823,7 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Moved the superseded R5 Boat board-integration/BOM/pin-schedule set into the revision archive and updated its supersession language. No active hardware choice changed.
 - `git diff --check` passes. No firmware or hardware checks were run.
+### Boat R8 Heltec/SX1262 archive — 2026-12-06
+
+- Archived three obsolete Heltec/SX1262 architecture snapshots and repaired references. Retained still-applicable steering and MDD20A harness notes.
+- `git diff --check` passes. No build, test, or hardware validation was performed.

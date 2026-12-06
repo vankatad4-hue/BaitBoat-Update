@@ -26,3 +26,6 @@ Do not treat archived component recommendations, GPIO candidates, costs, or dime
 ## Archived R5 Boat candidate set
 
 - `BOAT_BOARD_INTEGRATION_R5.md`, `BOAT_BOM_CANDIDATES_R5.md`, and `BOAT_HARDWARE_PIN_CONNECTIONS_R5.csv` — Heltec-era design/BOM/pin candidates superseded by later Boat baselines. Do not use for procurement or wiring.
+## Archived R8 Heltec/SX1262 architecture records
+
+- `BOAT_BOM_CANDIDATES_R8.md`, `BOAT_HARDWARE_PIN_CONNECTIONS_R8.csv`, and `BOAT_INTEGRATED_SX1262_R8.md` — superseded Heltec integrated-radio architecture. Current Boat hardware uses the R20/R27 selection; still-applicable steering and MDD20A harness records remain outside this archive.

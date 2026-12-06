@@ -1,3 +1,5 @@
+
+> **SUPERSEDED BY R20/R27:** This R8 Heltec/SX1262 BOM is historical only. Current Boat selection: [R20/R27 authority](../../BOAT_HARDWARE_SELECTION_R20.md). Do not purchase from this snapshot.
 # R8 active Boat BOM — Heltec integrated SX1262 / direct MDD20A
 Date: 2026-11-21 | Candidate engineering BOM **not** purchasing or PCB authorization.
 

@@ -1699,3 +1699,7 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Archived the explicitly superseded Heltec-era R5 integration, BOM, and GPIO schedule. Historical R5 banners now point to the active R20/R27 selection; current engineering netlists are unchanged.
 - `git diff --check` passes. No build, test, or hardware check was run.
+### Boat R8 Heltec/SX1262 archive — 2026-12-06
+
+- Archived the obsolete R8 BOM, pin schedule, and integrated-SX1262 checkpoint. Updated historical references and marked the snapshots superseded by the R20/R27 Boat selection; retained differential steering and the MDD20A crossover records because their functional content remains applicable.
+- `git diff --check` passes. No build, test, or physical validation was performed.
