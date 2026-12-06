@@ -157,6 +157,23 @@ int main(){
  request(r,CMD_RELEASE_HOPPER_LEFT,id++);at(a,fakeNow+1);assert(output.releaseChannel==0);
  ++r.gen;at(a,fakeNow+1);assert(output.releaseChannel==-1 && lightCancels==2);
  assert(r.acks.back().id!=515); // old-generation result cannot confirm new session
+ // Candidate light confirmation is also invalidated when an autonomous
+ // mission starts; an outstanding UART reply must not become a fresh ACK.
+ requestLightState(r,516,true);at(a,fakeNow+1);assert(lightId==516);
+ r.phase=MC_OUTBOUND;r.tx=77;at(a,fakeNow+1);
+ assert(lightCancels==3);
+ bool light516Rejected=false;
+ for(const auto &ack:r.acks)if(ack.id==516)light516Rejected=!ack.success;
+ assert(light516Rejected);
+ r.phase=MC_IDLE;r.tx=0;
+ // STOP cancels any in-flight light confirmation without claiming the lamp
+ // changed state, and the Boat still disables its actuator outputs.
+ requestLightState(r,517,true);at(a,fakeNow+1);assert(lightId==517);
+ request(r,CMD_EMERGENCY_STOP,id++);at(a,fakeNow+1);
+ assert(lightCancels==4 && output.left==0 && output.right==0 && output.releaseChannel==-1);
+ bool light517Rejected=false;
+ for(const auto &ack:r.acks)if(ack.id==517)light517Rejected=!ack.success;
+ assert(light517Rejected);
  at(a,1000);bool coords=false;for(auto &p:r.telemetry)if(p.kind==RADIO_PAYLOAD_GNSS_LATITUDE)coords=true;assert(coords);
  available=false;at(a,1001);assert(output.left==0&&output.releaseChannel==-1&&disables>0);
  std::cout<<"Production application bridge with simulated drivers passed\n";
