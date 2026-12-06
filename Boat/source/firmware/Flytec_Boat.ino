@@ -55,13 +55,13 @@ static Figure8CalibrationNvs calibrationNvs;
 static bool calibrationStorageReady=false;
 void setup(){
  // R30H-63: runtime affinity evidence; no new task and no shared-state race.
- Serial.printf("R30H-63 Boat setup core=%d CPUs=%d\\n", xPortGetCoreID(), portNUM_PROCESSORS);
+ Serial.printf("R30H-63 Boat setup core=%d CPUs=%d\n", xPortGetCoreID(), portNUM_PROCESSORS);
  if (FLYTEC_ENABLE_CORE0_PROBE && !flytec_core_probe::start()) Serial.println("R30H-65 Core0 probe start FAILED");
  Serial.begin(115200);
  Serial.println("Flytec Boat: external E22 UART backup design; uncommissioned radio and actuator GPIO disabled.");
  const uint32_t flashBytes=(uint32_t)ESP.getFlashChipSize();
  const uint32_t psramBytes=(uint32_t)ESP.getPsramSize();
- Serial.printf("Boat endpoint: flash=%lu PSRAM=%lu, selected N32R16V: %s\\n",
+ Serial.printf("Boat endpoint: flash=%lu PSRAM=%lu, selected N32R16V: %s\n",
      (unsigned long)flashBytes,(unsigned long)psramBytes,
      boatEndpointMemoryMatches(flashBytes,psramBytes)?"MEMORY MATCH ONLY":"MISMATCH - DIAGNOSTIC ONLY");
 
@@ -72,7 +72,7 @@ void setup(){
                                  Figure8CalibrationNvs::writeBridge});
   Figure8StoredCalibration stored{};
   if(store.load(stored))
-   Serial.printf("Figure8 NVS: valid record seq=%lu (not applied; no motor output).\\n",
+   Serial.printf("Figure8 NVS: valid record seq=%lu (not applied; no motor output).\n",
                  (unsigned long)stored.sequence);
   else Serial.println("Figure8 NVS: no valid record; calibration remains unavailable.");
  }else Serial.println("Figure8 NVS: unavailable; calibration remains unavailable.");
@@ -82,7 +82,7 @@ void setup(){
   radio.setHomePointStore(store);
   BoatHomePoint storedHome{};
   if(homePointNvs.load(storedHome))
-   Serial.printf("Boat Home NVS: valid latE7=%ld lonE7=%ld seq=%lu\\n",(long)storedHome.latE7,(long)storedHome.lonE7,(unsigned long)storedHome.sequence);
+   Serial.printf("Boat Home NVS: valid latE7=%ld lonE7=%ld seq=%lu\n",(long)storedHome.latE7,(long)storedHome.lonE7,(unsigned long)storedHome.sequence);
   else Serial.println("Boat Home NVS: empty; Home will be saved and read back during mission preparation.");
  }else Serial.println("Boat Home NVS: unavailable; mission preparation and automatic RTH remain disabled.");
  const auto motorProfile=mdd20aUnassignedProfile();
@@ -112,7 +112,7 @@ void loop(){
  // Print only once to confirm the actual Arduino loop core on target hardware.
  static bool r30h63CoreReported=false;
  if(!r30h63CoreReported){r30h63CoreReported=true;
-  Serial.printf("R30H-63 Boat loop core=%d\\n",xPortGetCoreID());
+  Serial.printf("R30H-63 Boat loop core=%d\n",xPortGetCoreID());
  }
  #if __has_include("tracker_commissioned_config.h")
  if(sensorsReady){
@@ -156,14 +156,14 @@ void loop(){
    lastFigure8State=calState;
    if(calState==Figure8AutoState::CANDIDATE_READY){
     Figure8Candidate gy{},m{};
-    if(sensors.automaticFigure8Candidates(gy,m))Serial.printf("FIGURE8 AUTO CANDIDATES (NOT APPLIED): GY91 xy=(%.2f,%.2f) scales=(%.3f,%.3f), M100 xy=(%.2f,%.2f) scales=(%.3f,%.3f)\\n",gy.offsetX,gy.offsetY,gy.scaleX,gy.scaleY,m.offsetX,m.offsetY,m.scaleX,m.scaleY);
+    if(sensors.automaticFigure8Candidates(gy,m))Serial.printf("FIGURE8 AUTO CANDIDATES (NOT APPLIED): GY91 xy=(%.2f,%.2f) scales=(%.3f,%.3f), M100 xy=(%.2f,%.2f) scales=(%.3f,%.3f)\n",gy.offsetX,gy.offsetY,gy.scaleX,gy.scaleY,m.offsetX,m.offsetY,m.scaleX,m.scaleY);
    }else if(calState==Figure8AutoState::TIMED_OUT)Serial.println("FIGURE8: timeout or sensor loss; rejected.");
   }
   if(now-lastReport>=1000U){lastReport=now;BoatHardwareSample s{};sensors.copySensors(s,now);
-   Serial.printf("GNSS valid=%d latE7=%ld lonE7=%ld accuracy=%.2f headingValid=%d heading=%.2f voltageValid=%d mV=%u\\n",(int)s.fix.fresh,(long)s.fix.latE7,(long)s.fix.lonE7,s.fix.accuracyM,(int)s.fix.headingValid,s.fix.headingDeg,(int)s.voltageValid,(unsigned)s.batteryMillivolts);
+   Serial.printf("GNSS valid=%d latE7=%ld lonE7=%ld accuracy=%.2f headingValid=%d heading=%.2f voltageValid=%d mV=%u\n",(int)s.fix.fresh,(long)s.fix.latE7,(long)s.fix.lonE7,s.fix.accuracyM,(int)s.fix.headingValid,s.fix.headingDeg,(int)s.voltageValid,(unsigned)s.batteryMillivolts);
    int32_t t=0;uint32_t p=0;
-   if(sensors.weather(t,p,now))Serial.printf("BMP280 temp=%.2f C pressure=%.2f hPa\\n",t/100.0f,p/100.0f);
-   SensorVector a{},m{};if(sensors.rawMotion(a,m,now))Serial.printf("RAW accel_g %.4f %.4f %.4f mag_uT %.4f %.4f %.4f\\n",a.x,a.y,a.z,m.x,m.y,m.z);
+   if(sensors.weather(t,p,now))Serial.printf("BMP280 temp=%.2f C pressure=%.2f hPa\n",t/100.0f,p/100.0f);
+   SensorVector a{},m{};if(sensors.rawMotion(a,m,now))Serial.printf("RAW accel_g %.4f %.4f %.4f mag_uT %.4f %.4f %.4f\n",a.x,a.y,a.z,m.x,m.y,m.z);
   }
   if(now-lastWeatherTx>=5000U){
    lastWeatherTx=now;int32_t t=0;uint32_t p=0;

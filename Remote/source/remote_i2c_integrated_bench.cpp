@@ -132,10 +132,10 @@ void loop(){
   exclusive.requestStop();worker.stop();running=false;
   const auto& t=timedScheduler.timing();
   const auto pm=dispatcher.metrics(P),bm=dispatcher.metrics(B);
-  Serial.printf("core0 callbacks=%lu mean_us=%lu max_us=%lu gap_max_us=%lu\\n",(unsigned long)t.duration.count,(unsigned long)t.duration.mean(),(unsigned long)t.duration.max,(unsigned long)t.gap.max);
-  Serial.printf("core1 service mean_us=%lu max_us=%lu gap_max_us=%lu\\n",(unsigned long)ownerTiming.duration.mean(),(unsigned long)ownerTiming.duration.max,(unsigned long)ownerTiming.gap.max);
-  Serial.printf("primary queue_max_ms=%lu phy_max_us=%lu phy_gap_max_us=%lu backup queue_max_ms=%lu phy_max_us=%lu phy_gap_max_us=%lu\\n",(unsigned long)pm.queueAgeMs.max,(unsigned long)pm.executionUs.duration.max,(unsigned long)pm.executionUs.gap.max,(unsigned long)bm.queueAgeMs.max,(unsigned long)bm.executionUs.duration.max,(unsigned long)bm.executionUs.gap.max);
-  Serial.printf("simulated critical_admission_us=%lu local_completion_us=%lu primary_fault_detection_ms=%lu observed=%u\\n",(unsigned long)stopAdmissionUs,(unsigned long)stopLocalUs,(unsigned long)(faultObserved?faultObservedMs-faultInjectedMs:0),(unsigned)faultObserved);
+  Serial.printf("core0 callbacks=%lu mean_us=%lu max_us=%lu gap_max_us=%lu\n",(unsigned long)t.duration.count,(unsigned long)t.duration.mean(),(unsigned long)t.duration.max,(unsigned long)t.gap.max);
+  Serial.printf("core1 service mean_us=%lu max_us=%lu gap_max_us=%lu\n",(unsigned long)ownerTiming.duration.mean(),(unsigned long)ownerTiming.duration.max,(unsigned long)ownerTiming.gap.max);
+  Serial.printf("primary queue_max_ms=%lu phy_max_us=%lu phy_gap_max_us=%lu backup queue_max_ms=%lu phy_max_us=%lu phy_gap_max_us=%lu\n",(unsigned long)pm.queueAgeMs.max,(unsigned long)pm.executionUs.duration.max,(unsigned long)pm.executionUs.gap.max,(unsigned long)bm.queueAgeMs.max,(unsigned long)bm.executionUs.duration.max,(unsigned long)bm.executionUs.gap.max);
+  Serial.printf("simulated critical_admission_us=%lu local_completion_us=%lu primary_fault_detection_ms=%lu observed=%u\n",(unsigned long)stopAdmissionUs,(unsigned long)stopLocalUs,(unsigned long)(faultObserved?faultObservedMs-faultInjectedMs:0),(unsigned)faultObserved);
   Serial.printf("primary=%u backup=%u nrfPolls=%u loraPolls=%u %s\n",
     (unsigned)primaryEvidence,(unsigned)backupEvidence,nrf.polls,lora.polls,pass?"PASS":"FAIL");
  }

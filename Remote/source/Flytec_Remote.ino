@@ -76,7 +76,7 @@ void setup()
     // R30H-63: core-affinity observation only; no concurrent application task.
     Serial.begin(115200);
     if(!flytec_rtos::bindRemoteI2cOwner()){Serial.println("I2C owner bind failed");return;}
-    Serial.printf("R30H-63 Remote setup core=%d CPUs=%d\\n", xPortGetCoreID(), portNUM_PROCESSORS);
+    Serial.printf("R30H-63 Remote setup core=%d CPUs=%d\n", xPortGetCoreID(), portNUM_PROCESSORS);
     if (FLYTEC_ENABLE_CORE0_PROBE && !flytec_core_probe::start()) Serial.println("R30H-65 Core0 probe start FAILED");
 
     Serial.begin(115200);
@@ -151,7 +151,7 @@ void loop()
     static bool r30h63CoreReported = false;
     if (!r30h63CoreReported) {
         r30h63CoreReported = true;
-        Serial.printf("R30H-63 Remote loop core=%d\\n", xPortGetCoreID());
+        Serial.printf("R30H-63 Remote loop core=%d\n", xPortGetCoreID());
     }
 
     // Process incoming radio packets and boat acknowledgements.

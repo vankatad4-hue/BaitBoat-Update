@@ -835,3 +835,7 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Recorded that the retained MDD20A Arduino adapter is uninstantiated and depends on independent gate/STOP/current feedback excluded by the current owner scope. Corrected the Boat source inventory to describe it as an unintegrated candidate; no output behavior was changed.
 - `git diff --check` passes. No build/test or hardware check was run.
+
+### Serial diagnostic newline correction — 2026-12-06
+
+- Replaced escaped literal `\n` output with newline escapes in the diagnostic source paths. Verified by source scan and `git diff --check`; no builds or tests were run.

@@ -1711,3 +1711,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Static review found `Mdd20aArduinoStage` has no runtime caller, leaves permit/WDI low and requires fresh local STOP/watchdog/gate feedback. `BoatPhysicalDriverAdapter` likewise requires independent hardware commissioning and current-zero feedback. These APIs do not match the owner’s current exclusion of dedicated hardware-failsafe equipment; they remain unintegrated and must not be treated as operational motor control.
 - Updated `Boat/source/README.md` to state the actual integration boundary and distinguish the unintegrated candidate from the diagnostic firmware. No actuator logic or gates were changed; no build, test, or hardware run was performed.
+
+### Serial diagnostic newline correction — 2026-12-06
+
+- Corrected doubled backslash-n sequences in Boat, Remote, core-probe and Remote I²C bench `Serial.printf` strings. They were emitting literal `\n` text instead of line breaks. No protocol or runtime-control logic changed.
+- Static source scan and `git diff --check` pass. Firmware builds and tests were not run.

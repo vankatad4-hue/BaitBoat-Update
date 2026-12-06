@@ -15,7 +15,7 @@ static_assert(portNUM_PROCESSORS >= 2, "Core-0 probe requires dual-core FreeRTOS
 // Print the diagnostic task's actual core and processor count, then exit.
 inline void probeTask(void*) {
  const BaseType_t core=xPortGetCoreID();
- Serial.printf("R30H-65 Core0 probe: core=%d CPUs=%d\\n",
+ Serial.printf("R30H-65 Core0 probe: core=%d CPUs=%d\n",
                static_cast<int>(core),portNUM_PROCESSORS);
  vTaskDelete(nullptr);
 }
