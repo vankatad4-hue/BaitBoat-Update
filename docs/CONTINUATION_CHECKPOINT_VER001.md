@@ -1759,3 +1759,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Reviewed the Boat command queue, authenticated STOP receive path, asynchronous radio transport, worker admission policy, and existing host regression source. The legacy STOP receive path clears queued commands before enqueuing the STOP; the disarmed worker transport invalidates the previous generation, retains STOP priority, and rejects stale ordinary tickets at worker admission.
 - Existing regression source covers queued ordinary work invalidated by a newer generation, STOP admission ahead of lower-priority work, and stale priority snapshots. Production worker ownership remains disabled; no runtime or RF behavior was enabled or claimed.
 - No code change was indicated. This was static source/test review only; builds and tests were not run.
+
+### Sensor telemetry freshness and simulation isolation review — 2026-12-06
+
+- Reviewed Boat sensor snapshot freshness gates and Remote telemetry projection for depth, water temperature, completed echo profiles, and synthetic sonar preview profiles. Expired measurements are validity-gated; synthetic profiles use a separate payload/cache/state path and cannot set live sonar validity, alarms, or actuator-safety fields.
+- No telemetry-source mixing or stale-value display defect was identified in the reviewed paths. No code change was indicated; builds and tests were not run.
