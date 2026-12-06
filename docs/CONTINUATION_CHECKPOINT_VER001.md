@@ -1724,3 +1724,10 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 ### Remote duplicate Serial initialization cleanup — 2026-12-06
 
 - Removed the second `Serial.begin(115200)` from Remote setup; the first call already initializes the diagnostic port before use. `git diff --check` passes. No build/test was run.
+
+### Source inventory and active README refresh — 2026-12-06
+
+- Replaced stale milestone banners in Boat/Remote source READMEs with current integration limits, links to the authority index/checkpoint, and an inventory of Boat 151, Remote 181, Sonar 18, and Common 46 source files. Relabeled the Nov 23 R30H-13 banner in Boat master status as historical; corrected its follow-up inventory to 332 Boat/Remote endpoint files (151 + 181).
+- Clarified that `tracker_sensor_profile.example.h` is excluded from active firmware, and its 0x48 ADS1115 address is a retired diagnostic candidate, not the selected INA231 path. All approval flags and runtime code remain unchanged.
+- SHA-256 scan found exactly 46 duplicate source groups, each a canonical Common source and its Boat/Remote staged mirrors; no other identical active source groups were found. Do not remove these generated mirrors.
+- Changes pushed on `platformio-unified-r30h20`: `769ced6f` (README/inventory refresh) and `c587a2b3` (example-profile clarification). `git diff --check` passes; local branch is synchronized with origin. No builds, tests, or hardware checks were run.
