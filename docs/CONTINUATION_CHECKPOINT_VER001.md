@@ -1720,3 +1720,7 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Moved `Serial.begin(115200)` to the start of Boat `setup()` so the core/CPU diagnostic and optional core-probe startup message are emitted after serial initialization. The probe remains opt-in; no actuator or transport behavior changed.
 - Static source inspection and `git diff --check` pass. No builds/tests were run.
+
+### Remote duplicate Serial initialization cleanup — 2026-12-06
+
+- Removed the second `Serial.begin(115200)` from Remote setup; the first call already initializes the diagnostic port before use. `git diff --check` passes. No build/test was run.

@@ -842,3 +842,7 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 ### Boat diagnostic Serial initialization order — 2026-12-06
 
 - Initialized Serial before the Boat startup diagnostics and optional core-probe report; the probe remains disabled by default. No control behavior changed. `git diff --check` passed; builds and tests were not run.
+
+### Remote duplicate Serial initialization cleanup — 2026-12-06
+
+- Removed a redundant second Remote `Serial.begin(115200)` call after confirming the first initialization precedes diagnostic output. No behavior beyond avoiding duplicate initialization changed; no build/test was run.

@@ -79,8 +79,6 @@ void setup()
     Serial.printf("R30H-63 Remote setup core=%d CPUs=%d\n", xPortGetCoreID(), portNUM_PROCESSORS);
     if (FLYTEC_ENABLE_CORE0_PROBE && !flytec_core_probe::start()) Serial.println("R30H-65 Core0 probe start FAILED");
 
-    Serial.begin(115200);
-
     // Initialise shared state in a safe, STOP-latched condition.
     initialiseBoatState();
     telemetryInit();
