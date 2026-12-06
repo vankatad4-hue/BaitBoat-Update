@@ -139,7 +139,7 @@ void TrackerSensorPort::copySensors(BoatHardwareSample &s,uint32_t now)const{
  s.sonarHealth=s.sonarValid?sonarHealth_:0;s.sonarAlarmFlags=s.sonarValid?sonarAlarmFlags_:0;
  s.sonarSample=sonarSample_;s.sonarAt=sonarAt_;
  s.sonarProfileValid=sonarProfileValid_&&(uint32_t)(now-sonarProfileAt_)<=sonar_profile_v1::ASSEMBLY_TIMEOUT_MS;
- s.sonarProfileId=sonarProfileValid_?sonarProfileId_:0U;s.sonarProfileAt=sonarProfileAt_;
+ s.sonarProfileId=s.sonarProfileValid?sonarProfileId_:0U;s.sonarProfileAt=sonarProfileAt_;
  if(s.sonarProfileValid)memcpy(s.sonarProfileBins,sonarProfileBins_,sizeof(s.sonarProfileBins));
  s.waterTemperatureValid=waterTemperatureValid_&&(uint32_t)(now-waterTemperatureAt_)<=5000U;
  s.waterTemperatureCentiC=s.waterTemperatureValid?waterTemperatureCentiC_:0;

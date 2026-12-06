@@ -1737,3 +1737,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - `Sonar/src/main.cpp` now checks the AFE GPIO direction and off-level return codes before sleeping, and checks RTC wake-pin setup and EXT0 configuration. Any reported setup failure aborts deep-sleep entry; the GPIO off command is still attempted even if direction setup fails.
 - Compile-time and runtime sonar activation gates remain disabled. This is static software hardening only; no build, test, or hardware sleep/wake verification was run. `git diff --check` passes.
+
+### Sonar profile freshness metadata — 2026-12-06
+
+- `TrackerSensorPort::copySensors()` now returns profile ID zero when the profile-valid flag has expired, instead of exposing an old nonzero ID beside an invalid profile snapshot. Profile bins and telemetry behavior remain validity-gated.
+- Static inspection and `git diff --check` pass. No build, test, or sonar acquisition run was performed.
