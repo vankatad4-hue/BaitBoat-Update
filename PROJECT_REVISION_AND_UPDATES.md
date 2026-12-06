@@ -839,3 +839,6 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 ### Serial diagnostic newline correction — 2026-12-06
 
 - Replaced escaped literal `\n` output with newline escapes in the diagnostic source paths. Verified by source scan and `git diff --check`; no builds or tests were run.
+### Boat diagnostic Serial initialization order — 2026-12-06
+
+- Initialized Serial before the Boat startup diagnostics and optional core-probe report; the probe remains disabled by default. No control behavior changed. `git diff --check` passed; builds and tests were not run.

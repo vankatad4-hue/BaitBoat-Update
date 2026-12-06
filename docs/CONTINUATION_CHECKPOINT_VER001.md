@@ -1716,3 +1716,7 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Corrected doubled backslash-n sequences in Boat, Remote, core-probe and Remote I²C bench `Serial.printf` strings. They were emitting literal `\n` text instead of line breaks. No protocol or runtime-control logic changed.
 - Static source scan and `git diff --check` pass. Firmware builds and tests were not run.
+### Boat diagnostic Serial initialization order — 2026-12-06
+
+- Moved `Serial.begin(115200)` to the start of Boat `setup()` so the core/CPU diagnostic and optional core-probe startup message are emitted after serial initialization. The probe remains opt-in; no actuator or transport behavior changed.
+- Static source inspection and `git diff --check` pass. No builds/tests were run.
