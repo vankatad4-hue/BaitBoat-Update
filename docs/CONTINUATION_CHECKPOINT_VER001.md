@@ -1653,3 +1653,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Added direct contracts for ADC DMA setup/poll/failure cleanup, TUSS4470 SPI gating/register/parity handling, calibrated analog temperature sampling, and sonar UART DBT/profile/temperature transmission.
 - Targeted signature scan and `git diff --check` pass. Candidate hardware paths remain commissioning-gated; no firmware build, sonar acquisition run or physical test was performed.
+
+### Revision-note consolidation — 2026-12-06
+
+- Archived the superseded 2026-11-28 R30A checkpoint under `docs/archive/revisions/`; the active project handoff remains this continuation checkpoint. Archived the old ver029 map UI milestone under `Remote/docs/archive/revisions/` because its Google-only “not implemented” status is stale against the current OSM code.
+- Updated both archive indexes and the Remote changelog pointer. Original records remain intact for history; no firmware behavior changed.
