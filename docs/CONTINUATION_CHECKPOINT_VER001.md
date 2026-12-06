@@ -1776,3 +1776,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - The Remote previously initialized Sonar standby as false, implicitly assuming the coprocessor was awake after every Remote restart. If Sonar had remained in deep sleep, the initial Sonar Off command was sent without the wake pulse and could only time out; the UI then kept offering the same ineffective action.
 - Startup now marks the power state unknown, offers Sonar On to wake/establish state, and records the local state only after the correlated EXECUTED response. Until then, the status explicitly remains unknown; this does not assert AFE enable or sensor acquisition.
 - Static source-path review and line-ending-aware `git diff --check` pass. No build/test or hardware check was performed; power and acquisition gates remain disabled.
+
+### Sonar power confirmation loss recovery — 2026-12-06
+
+- A rejected, duplicate, or timed-out Sonar power command does not prove that the previous coprocessor state is unchanged: UART delivery, sleep entry, or a radio ACK may have been lost. The Remote now discards its remembered power state on these terminal outcomes, displays an unconfirmed state, and offers the wake/On reconciliation action again.
+- Successful EXECUTED ACK remains the only event that updates the remembered standby state. The behavior remains software intent/ACK handling, not physical AFE or sleep-current confirmation.
+- Static review and line-ending-aware `git diff --check` pass. No builds/tests or hardware checks were run.

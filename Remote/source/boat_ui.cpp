@@ -1519,6 +1519,11 @@ void updateBoatScreen(const BoatState &state)
                        ack.state == RADIO_CMD_ACK_REJECTED ||
                        ack.state == RADIO_CMD_ACK_TIMEOUT) {
                 sonarPowerRequestPending = false;
+                sonarPowerStateKnown = false;
+                sonarSoftwareStandby = false;
+                lv_label_set_text(sonarPowerButtonLabel, "Sonar On");
+                lv_obj_set_style_bg_color(sonarPowerButton,
+                    lv_color_hex(0x246B38), LV_PART_MAIN);
                 lv_obj_clear_state(sonarPowerButton, LV_STATE_DISABLED);
                 if (sonarStatus) lv_label_set_text(sonarStatus, "СОНАР: НЕПОТВЪРДЕН СТАТУС / ОТКАЗ");
             }
@@ -1571,7 +1576,7 @@ void updateBoatScreen(const BoatState &state)
             lv_label_set_text(sonarStatus, "СОНАР: ЧАКА ПОТВЪРЖДЕНИЕ ОТ КОПРОЦЕСОРА");
         } else if (sonarReplayActive) {
             lv_label_set_text(sonarStatus, "СИМУЛАЦИЯ • ЕХО-ПИНГОВЕ • ЗВУК ИЗКЛ.");
-        } else if (sonarSoftwareStandby) {
+        } else if (sonarSoftwareStandby && sonarPowerStateKnown) {
             lv_label_set_text(sonarStatus, "SONAR ESP32 DEEP SLEEP • AFE POWER UNVERIFIED");
         } else if (state.sonarSimulationProfileValid) {
             lv_label_set_text(sonarStatus, "СОНАР: СИМУЛАЦИЯ • НЕ Е РЕАЛНО ИЗМЕРВАНЕ");
