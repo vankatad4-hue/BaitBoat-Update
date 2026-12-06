@@ -1703,3 +1703,7 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Archived the obsolete R8 BOM, pin schedule, and integrated-SX1262 checkpoint. Updated historical references and marked the snapshots superseded by the R20/R27 Boat selection; retained differential steering and the MDD20A crossover records because their functional content remains applicable.
 - `git diff --check` passes. No build, test, or physical validation was performed.
+### Priced BOM VER001 archive — 2026-12-06
+
+- Archived the superseded VER001 summary and 2026-11-23 register. Updated six live document banners to VER002 while labeling its €736.18 base as un-requoted historical planning, and repaired the VER002/VER001 links. The owner safety-scope decision remains in the current Remote status and VER002.
+- `git diff --check` passes. No web price refresh, builds, tests, or hardware checks were performed.

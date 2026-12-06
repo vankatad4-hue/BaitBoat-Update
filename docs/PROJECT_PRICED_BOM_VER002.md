@@ -25,7 +25,7 @@ The sonar ESP32 DevKitC V4 with 4 MB flash is already owned by the user, so it a
 
 [**Full 59-row register, including the dated sonar quote and the unpriced analog temperature interface**](procurement/Flytec_V080_Full_BOM_Prices_2026-11-30.csv).
 
-The previous snapshot is retained at [VER001 summary](PROJECT_PRICED_BOM_VER001.md) and [2026-11-23 register](procurement/Flytec_V080_Full_BOM_Prices_2026-11-23.csv).
+The previous snapshot is retained at [VER001 summary](archive/revisions/PROJECT_PRICED_BOM_VER001.md) and [2026-11-23 register](archive/revisions/procurement/Flytec_V080_Full_BOM_Prices_2026-11-23.csv).
 
 ## Temperature sensor status
 

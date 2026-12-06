@@ -2,7 +2,7 @@
 
 # Flytec V080 — priced modular procurement BOM (VER001, superseded)
 
-**Superseded for current sonar pricing by [VER002 (2026-11-30)](PROJECT_PRICED_BOM_VER002.md).** This file and its 2026-11-23 prices are retained as the previous snapshot.
+**Superseded for current sonar pricing by [VER002 (2026-11-30)](../../PROJECT_PRICED_BOM_VER002.md).** This file and its 2026-11-23 prices are retained as the previous snapshot.
 
 **Snapshot:** 2026-11-23 | **Development:** `platformio-unified-r30h20` | **Currency:** EUR, provisional gross buyer-facing values | **Release version unchanged:** Boat VER014 / Remote VER028.
 
