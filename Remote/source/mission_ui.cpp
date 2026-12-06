@@ -38,7 +38,8 @@ static void applyStored(const StoredMission &r){
 }
 // Load the active lake's mission once, preserving corruption evidence instead of overwriting it.
 static void loadPersisted(){
- if(storageAttempted)return;storageAttempted=true;
+ if(storageAttempted)return;
+ storageAttempted=true;
  memset(slots,0,sizeof(slots));homeValid=false;homeLat=homeLon=0;selectedSlot=-1;
  storageReady=sdMissionAvailable();if(!storageReady)return;
  StoredMission record={};
@@ -71,7 +72,8 @@ static lv_obj_t *button(lv_obj_t *p,const char *t,int x,int y,int w,int h,lv_col
 static bool currentFixIsFresh(){return boatState.gpsValid&&(uint32_t)(millis()-boatState.gpsLastUpdateMs)<=2000U;}
 // Refresh coordinate, waypoint, selection and great-circle target metrics shown on screen.
 static void refresh(){
- if(!screen)return;char b[180];
+ if(!screen)return;
+ char b[180];
  if(currentFixIsFresh())snprintf(b,sizeof(b),"GPS: %.6f, %.6f | възраст %lu ms",boatState.latitude,boatState.longitude,(unsigned long)(millis()-boatState.gpsLastUpdateMs));
  else snprintf(b,sizeof(b),"GPS: НЕВАЛИДЕН / СТАР — ЗАПИСЪТ Е БЛОКИРАН");
  lv_label_set_text(gpsLabel,b);
@@ -168,7 +170,7 @@ static void executionAction(lv_event_t *e){
 // Build the mission control overlay with STOP, mission controls, manual mode and back actions.
 static void showExecution(){
  if(executionPanel||!screen)return;
- executionPanel=lv_obj_create(screen);lv_obj_set_size(executionPanel,800,480);lv_obj_set_pos(executionPanel,0,0);lv_obj_set_style_bg_color(executionPanel,bg(),LV_PART_MAIN);lv_obj_set_style_bg_opa(executionPanel,LV_OPA_COVER,LV_PART_MAIN);lv_obj_clear_flag(executionPanel,LV_OBJ_FLAG_SCROLLABLE);
+ executionPanel=lv_obj_create(screen);lv_obj_set_size(executionPanel,800,480);lv_obj_set_pos(executionPanel,0,0);lv_obj_set_style_bg_color(executionPanel,bg(),LV_PART_MAIN);lv_obj_set_style_bg_opa(executionPanel,LV_OPA_COVER,LV_PART_MAIN);lv_obj_set_scrollable(executionPanel,false);
  label(executionPanel,"УПРАВЛЕНИЕ НА МИСИЯ",12,8,740);
  executionStatus=label(executionPanel,phaseText(),12,47,740);
  label(executionPanel,"Стартирай само при потвърдено освободен STOP и центрирани джойстици.",12,90,740);
@@ -197,7 +199,7 @@ static void startMission(lv_event_t *e){
  planMask=0;
  planPanel=lv_obj_create(screen);lv_obj_set_size(planPanel,800,480);lv_obj_set_pos(planPanel,0,0);
  lv_obj_set_style_bg_color(planPanel,bg(),LV_PART_MAIN);lv_obj_set_style_bg_opa(planPanel,LV_OPA_COVER,LV_PART_MAIN);
- lv_obj_clear_flag(planPanel,LV_OBJ_FLAG_SCROLLABLE);
+ lv_obj_set_scrollable(planPanel,false);
  label(planPanel,"ПОДГОТОВКА НА МИСИЯ — САМО ПЛАН",12,12,740);
  label(planPanel,"Избери механизми за тази мисия. По подразбиране: всички изключени.",12,55,740);
  const char *names[4]={"ЛЯВА ЗАХРАНКА","ДЯСНА ЗАХРАНКА","ЛЯВА КУКА","ДЯСНА КУКА"};
@@ -218,7 +220,7 @@ static void back(lv_event_t *e){if(lv_event_get_code(e)==LV_EVENT_CLICKED)missio
 // Refresh UI telemetry and mission-state text on the periodic LVGL timer.
 static void timerRefresh(lv_timer_t *t){(void)t;refresh();if(!screen)return;if(executionStatus)lv_label_set_text(executionStatus,phaseText());if(boatRadio_missionLocked()&&boatRadio_missionUploadState()!=UPLOAD_ACTIVE){setStatus(phaseText());return;}const MissionUploadState state=boatRadio_missionUploadState();switch(state){case UPLOAD_ACTIVE:setStatus("ИЗПРАЩАНЕ НА ПЛАН — НАТИСНИ ПЛАН ЗА ОТКАЗ");break;case UPLOAD_PREPARED:setStatus("ПЛАНЪТ Е ПРИЕТ — ДВИЖЕНИЕТО Е БЛОКИРАНО");break;case UPLOAD_FAILED:if(lastUploadState!=state)setStatus("ПОДГОТОВКАТА Е ПРЕКРАТЕНА / НЕПОТВЪРДЕНА");break;default:break;}lastUploadState=state;}
 // Create the waypoint/home screen, attach controls and timer, then make it the active LVGL screen.
-void missionUI_open(lv_obj_t *main){if(screen)return;returnScreen=main;loadPersisted();screen=lv_obj_create(nullptr);lv_obj_set_style_bg_color(screen,bg(),LV_PART_MAIN);lv_obj_remove_flag(screen,LV_OBJ_FLAG_SCROLLABLE);label(screen,"НАВИГАЦИОННИ ТОЧКИ — 16 МЕСТА",12,8,770);gpsLabel=label(screen,"ПРОВЕРКА НА GPS",12,35,770);homeLabel=label(screen,"ДОМ: НЕ Е ЗАДАДЕН",12,60,770);
+void missionUI_open(lv_obj_t *main){if(screen)return;returnScreen=main;loadPersisted();screen=lv_obj_create(nullptr);lv_obj_set_style_bg_color(screen,bg(),LV_PART_MAIN);lv_obj_set_scrollable(screen,false);label(screen,"НАВИГАЦИОННИ ТОЧКИ — 16 МЕСТА",12,8,770);gpsLabel=label(screen,"ПРОВЕРКА НА GPS",12,35,770);homeLabel=label(screen,"ДОМ: НЕ Е ЗАДАДЕН",12,60,770);
  lv_obj_t *p=lv_obj_create(screen);lv_obj_set_pos(p,8,88);lv_obj_set_size(p,784,246);lv_obj_set_style_radius(p,8,LV_PART_MAIN);lv_obj_set_style_bg_color(p,panel(),LV_PART_MAIN);lv_obj_set_style_pad_all(p,5,LV_PART_MAIN);lv_obj_set_style_border_width(p,1,LV_PART_MAIN);lv_obj_set_style_border_color(p,lv_color_hex(0x2366A4),LV_PART_MAIN);label(p,"ИЗБЕРИ ТОЧКА — SD / РЕЗЕРВНО КОПИЕ",4,3,760);
  for(uint8_t i=0;i<SLOT_COUNT;i++){int col=i%4,row=i/4;int x=col*190+5,y=row*50+25;slotLabels[i]=label(p,"Т00 ПРАЗЕН",x,y,118);lv_obj_t *s=button(p,"ИЗБ.",x+122,y-5,54,34,blue());lv_obj_add_event_cb(s,selectSlot,LV_EVENT_CLICKED,(void*)(intptr_t)i);}
  selectedLabel=label(screen,"ИЗБРАНА ТОЧКА: НЯМА",12,337,770);targetMetricsLabel=label(screen,"ИЗБЕРИ ЗАПИСАНА ТОЧКА ЗА НАВИГАЦИЯ",12,358,770);lv_obj_t *save=button(screen,"ЗАПИС GPS",10,382,130,38,green());lv_obj_add_event_cb(save,saveCurrent,LV_EVENT_CLICKED,nullptr);lv_obj_t *h=button(screen,"ЗАДАЙ ДОМ",148,382,125,38,blue());lv_obj_add_event_cb(h,setHome,LV_EVENT_CLICKED,nullptr);lv_obj_t *c=button(screen,"ИЗТРИЙ",281,382,100,38,red());lv_obj_add_event_cb(c,clearSlot,LV_EVENT_CLICKED,nullptr);lv_obj_t *b=button(screen,"ЗАХРАНКА",389,382,100,38,blue());lv_obj_add_event_cb(b,toggleBait,LV_EVENT_CLICKED,nullptr);lv_obj_t *k=button(screen,"КУКА",497,382,100,38,blue());lv_obj_add_event_cb(k,toggleHook,LV_EVENT_CLICKED,nullptr);lv_obj_t *start=button(screen,"МИСИЯ",605,382,90,38,red());lv_obj_add_event_cb(start,startMission,LV_EVENT_CLICKED,nullptr);lv_obj_t *bb=button(screen,"НАЗАД",700,382,90,38,blue());lv_obj_add_event_cb(bb,back,LV_EVENT_CLICKED,nullptr);statusLabel=label(screen,"МИСИЯ — ИЗБЕРИ ТОЧКА И ДОМ",12,430,770);refresh();lv_screen_load(screen);refreshTimer=lv_timer_create(timerRefresh,250,nullptr);}
