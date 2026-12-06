@@ -1858,3 +1858,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Reviewed the Remote lake selector and offline-map manager against their active source paths; no additional safe behavior change was identified. Map import still validates complete packs, bounds the index to 6,000 tiles, copies in bounded chunks, and preserves the active map until staged validation/commit.
 - Refreshed the current-facing Remote master-status heading: it now carries the 2026-12-06 verified joystick NVS-persistence correction and exact Remote host, inventory, package and Boat/Remote no-flash CI evidence. The 2026-12-05 feature summary is retained as a dated baseline.
 - Documentation-only commit `adc3f3793eeaf780ef884a2d370823b3c23cce12` is pushed to `platformio-unified-r30h20`; `git diff --check` passes. No build, test, flash or hardware check was run for this documentation change.
+
+### Boat authority-status reconciliation — 2026-12-06
+
+- Refreshed the current-facing Boat + Sonar master-status date and linked the latest exact-source Boat + Remote no-flash PlatformIO result for commit `3ee1fce9c8c68a4160e53e67f3a28ef5c0351591` ([CI 47703210588](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47703210588)). The status explicitly limits this evidence to compilation; hardware, actuator, sonar and production dual-core acceptance remain open.
+- Documentation-only reconciliation; no code build or tests were run. Boat VER014 and Remote VER028 remain unchanged.
