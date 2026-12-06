@@ -1149,7 +1149,7 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Added `Remote/source/online_tile_cache_policy.h`, a pure helper for parsing `Cache-Control` max-age/no-cache/no-store/must-revalidate and RFC 1123 `Expires`/`Date`, subtracting response `Age`, plus the OSM seven-day fallback, millis rollover, and ETag/Last-Modified validator selection. Fresh `must-revalidate` tiles are usable; stale fallback is left for the HTTP adapter to enforce after validation failure. Added `Remote/tests/online_tile_cache_policy_test.cpp` and a no-network Remote host-workflow step.
 - No HTTP transport/response adapter, persistent cache, tile request, or PNG decoding is implemented. `mapSource_onlineAvailable()` remains false; OSM requests and ONLINE rendering are still disabled.
 - The local environment has no C++ compiler or PlatformIO, so the host test and target build were not run here. Remote host CI will cover the helper only after an authorized branch sync.
-- `Remote/docs/GOOGLE_MAP_TILES_ONLINE_INTEGRATION_VER029.md` is historical provider research; OSM standard raster is the active no-key candidate. `Remote/docs/OFFLINE_MAP_SOURCE_CATALOG_VER001.md` now records the required implementation order. The current offline tile reader shares SD use with the map-render loop, so an online cache writer must serialize/chunk writes and must not write from a concurrent HTTP task without a shared lock.
+- Historical map note: Google-only provider research is archived at `Remote/docs/archive/revisions/GOOGLE_MAP_TILES_ONLINE_INTEGRATION_VER029.md`; the active source is the bounded OSM viewport client. The earlier warning about cache/SD ownership is resolved in current source through cooperative cache service and long-file-owner gates; retain physical SD/display acceptance as open.
 - Added `Remote/source/online_tile_request.h` for zoom-bounded XYZ validation, exact HTTPS OSM URL generation, and a stable app-identifying User-Agent. It is not connected to a transport or renderer; ONLINE availability remains false. No compiler is installed in the current shell, so this header was reviewed but not compiled.
 
 ### Remote startup status and OSM tile validation — 2026-12-01
@@ -1658,3 +1658,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Archived the superseded 2026-11-28 R30A checkpoint under `docs/archive/revisions/`; the active project handoff remains this continuation checkpoint. Archived the old ver029 map UI milestone under `Remote/docs/archive/revisions/` because its Google-only “not implemented” status is stale against the current OSM code.
 - Updated both archive indexes and the Remote changelog pointer. Original records remain intact for history; no firmware behavior changed.
+
+### Remote map and mission revision consolidation — 2026-12-06
+
+- Archived the Google-only map design/contract and ver028 offline renderer snapshot because their implementation status predates current OSM integration. Archived mission NVS test plans ver026/027; the SD-backed ver028 checklist remains current.
+- Updated Remote master status, changelog, archived historical links and this checkpoint to point to current documents. Source behavior is unchanged; no build, test or hardware check was run.

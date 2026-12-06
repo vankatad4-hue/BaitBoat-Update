@@ -298,7 +298,7 @@ Boat:
 - Mission start remains blocked. No boat mission execution, geofence/route validation, release command or authenticated operational path.
 - Source version marker Remote ver027. ZIP/checksum and target build/hardware test are pending.
 
-- Hardware verification checklist: `Remote/docs/MISSION_NVS_TEST_PLAN_VER027.md` (not yet run).
+- Historical NVS checklist: `Remote/docs/archive/revisions/MISSION_NVS_TEST_PLAN_VER027.md`; current SD-backed acceptance checklist: `Remote/docs/MISSION_SD_STORAGE_TEST_PLAN_VER028.md` (not yet run).
 
 
 ## Remote ver027 update
@@ -317,7 +317,7 @@ Boat:
 - Map panel viewport expands with map panel. North-up only; no pan/layer selector or route planning. No map tiles bundled.
 - Added desktop MBTiles-to-Flytec pack converter (`Remote/tools/mbtiles_to_flytec.py`) with TMS→XYZ row conversion and required attribution argument.
 - Mission/Home record now writes SD file `/missions/waypoints.bin` with CRC/read-back validation and temp-file rename; NVS mirror/fallback retained and legacy four-waypoint NVS migration preserved.
-- Tests: source edits not compiled. Verify LVGL image/line API compatibility, SD file operations, memory, blocking latency, zoom, tile placement, route overlays and persistence on the actual Waveshare display/card. See `Remote/docs/OFFLINE_MAP_RENDERER_VER028.md` and `Remote/docs/MISSION_SD_STORAGE_TEST_PLAN_VER028.md`.
+- Historical test notes: this ver028 source snapshot was not compiled. Verify current LVGL/map behavior and SD persistence on the actual display/card. See `Remote/docs/archive/revisions/OFFLINE_MAP_RENDERER_VER028.md` for the old implementation notes and `Remote/docs/MISSION_SD_STORAGE_TEST_PLAN_VER028.md` for current storage acceptance.
 
 
 ## Remote ver029 development — online/offline map architecture
@@ -363,7 +363,7 @@ Boat:
 
 ## Google online renderer — phase 1 contract (2026-11-20)
 - Existing Wi-Fi profile/connect UI confirmed; no internet-health service, Google session/API client, credential provisioning, image decoder, or online renderer exists yet.
-- New contract document defines source modes, online layers, worker isolation, TLS, API session lifecycle, transient rendering buffers, attribution and fallback policy: `Remote/docs/GOOGLE_MAP_RENDERER_PHASE1_CONTRACT_VER029_7.md`.
+- Historical Google-only contract (superseded by the OSM path): `Remote/docs/archive/revisions/GOOGLE_MAP_RENDERER_PHASE1_CONTRACT_VER029_7.md`.
 - Architecture only; no Google requests or imagery are enabled. Implementation gated on credentials, quota/billing setup, decoder selection and target validation.
 
 

@@ -39,7 +39,7 @@ Each is exactly 256×256 little-endian RGB565 pixels (131072 bytes). Tile number
 - Offline packs are now rejected unless manifest has `pack_complete=true`, non-empty attribution, licence URL and zoom-level list.
 - Validated attribution is rendered as a small overlay in the offline viewport.
 - Desktop tools: `tools/map_area_planner.py` for square-area tile/storage plan; `tools/mbtiles_area_export.py` for MBTiles area subset; `tools/mbtiles_to_flytec.py` for full archive conversion. All require explicit offline rights and attribution; none downloads imagery.
-- Google online integration design is in `docs/GOOGLE_MAP_TILES_ONLINE_INTEGRATION_VER029.md`; no online requests or Google content storage are implemented.
+- The historical Google-only design is archived at `GOOGLE_MAP_TILES_ONLINE_INTEGRATION_VER029.md`; this ver028 snapshot predates the current OSM renderer.
 
 
 ## Current renderer status (2026-11-29)

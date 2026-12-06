@@ -154,7 +154,7 @@ No propulsion, release, live battery charging in the proposed enclosure, or wate
 - This is a relative visualization, not a true map or safe navigation display. Mission execution is disabled.
 - Remote source marker ver026; package rebuild/checksum and firmware compile/hardware validation not yet verified.
 
-- Hardware verification checklist: `Remote/docs/MISSION_NVS_TEST_PLAN_VER026.md` (not yet run).
+- Historical hardware checklist: `Remote/docs/archive/revisions/MISSION_NVS_TEST_PLAN_VER026.md`; current storage checklist is `Remote/docs/MISSION_SD_STORAGE_TEST_PLAN_VER028.md`.
 
 
 ## Remote ver027 update

@@ -152,10 +152,10 @@ This is the single consolidated visible change-history file for the Remote proje
 ## Supporting records
 - Release notes: `Remote/releases/RELEASE_VER017.md` through `RELEASE_VER028.md` where present.
 - Current master status: `Remote/docs/PROJECT_MASTER_STATUS.md`.
-- ver028 map renderer: `Remote/docs/OFFLINE_MAP_RENDERER_VER028.md`.
+- Historical ver028 map renderer: `Remote/docs/archive/revisions/OFFLINE_MAP_RENDERER_VER028.md`.
 - Historical ver029 map source milestone: `Remote/docs/archive/revisions/MAP_SOURCE_UI_MILESTONE_VER029.md`.
 - ver029 area export/planning: `Remote/docs/OFFLINE_MAP_AREA_DOWNLOAD_SPEC_VER029.md`.
-- Google online design: `Remote/docs/GOOGLE_MAP_TILES_ONLINE_INTEGRATION_VER029.md`.
+- Historical Google online design: `Remote/docs/archive/revisions/GOOGLE_MAP_TILES_ONLINE_INTEGRATION_VER029.md`.
 - Offline map policy: `Remote/docs/ONLINE_OFFLINE_MAP_POLICY_VER029.md`.
 
 

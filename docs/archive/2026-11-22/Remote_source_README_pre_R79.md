@@ -95,7 +95,7 @@ Authenticated receive frames are dispatched to strict payload decoders. Remote A
 - Mission start stays disabled. No boat mission execution or release commands.
 - Version source marker ver026; archive and checksum are not yet verified.
 
-- Hardware verification checklist: `Remote/docs/MISSION_NVS_TEST_PLAN_VER027.md` (not yet run).
+- Historical hardware checklist: `Remote/docs/archive/revisions/MISSION_NVS_TEST_PLAN_VER027.md`; current storage checklist is `Remote/docs/MISSION_SD_STORAGE_TEST_PLAN_VER028.md`.
 
 
 ## Remote ver027 — 16 waypoints + SD map storage

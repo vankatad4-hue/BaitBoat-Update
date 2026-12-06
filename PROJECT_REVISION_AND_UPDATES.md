@@ -783,3 +783,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Archived the superseded 2026-11-28 R30A checkpoint under `docs/archive/revisions/`; the active project handoff remains the current continuation checkpoint. Archived the old ver029 map UI milestone under `Remote/docs/archive/revisions/` because its Google-only “not implemented” status is stale against the current OSM code.
 - Updated both archive indexes and the Remote changelog pointer. Original records remain intact for history; no firmware behavior changed.
+
+### Remote map and mission revision consolidation — 2026-12-06
+
+- Archived the Google-only map design/contract and ver028 offline renderer snapshot because their implementation status predates current OSM integration. Archived mission NVS test plans ver026/027; the SD-backed ver028 checklist remains current.
+- Updated Remote master status, changelog, archived historical links and this checkpoint to point to current documents. Source behavior is unchanged; no build, test or hardware check was run.
