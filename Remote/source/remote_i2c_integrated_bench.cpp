@@ -17,11 +17,17 @@ constexpr auto B=D::Operation::PollBackup;
 struct MockNrf {
  bool active=true,pending=false,ok=false;
  unsigned polls=0;
+ // Report whether the mock primary radio has been enabled.
  bool ready()const{return active;}
+ // Report whether a simulated primary transmission awaits service completion.
  bool txPending()const{return pending;}
+ // Return the last synthetic local primary transmit result.
  bool lastTxSuccess()const{return ok;}
+ // Advance the mock transport and complete any pending send.
  void update(){++polls;if(pending){pending=false;ok=true;}}
+ // The integration bench has no inbound primary traffic.
  bool receiveFrame(RadioFrame&){return false;}
+ // Admit one local primary send when active and idle.
  bool sendFrame(const RadioFrame&){if(!active||pending)return false;pending=true;ok=false;return true;}
 };
 struct MockE22 {
@@ -29,18 +35,27 @@ struct MockE22 {
  E22TxState state;
  unsigned polls=0;
  uint32_t lastAdmissionUs=0;
+ // Report whether the mock airtime policy has no latched fault.
  bool configured()const{return !state.fault();}
+ // Report the mock airtime policy's latched transport fault.
  bool transportFault()const{return state.fault();}
+ // Report whether a backup transmission currently occupies the airtime state.
  bool txPending()const{return state.pending();}
+ // Return the mock airtime policy's last local outcome.
  E22TxState::Outcome txOutcome()const{return state.outcome();}
+ // Advance backup airtime state using simulated ready AUX.
  void update(){++polls;state.poll(millis(),true);}
+ // This latency bench does not produce inbound backup frames.
  bool receiveFrame(RadioFrame&){return false;}
+ // Record and admit one synthetic backup transmission when duty-cycle state allows it.
  Admission trySendFrame(const RadioFrame&,uint32_t now){
   if(state.pending())return Admission::Busy;
   lastAdmissionUs=micros();state.accepted(now);return Admission::Accepted;
  }
 };
+// Supply millisecond ticks to the owner worker.
 static uint32_t clockMs(){return millis();}
+// Supply microsecond ticks to request scheduling and latency measurements.
 static uint32_t clockUs(){return micros();}
 static D dispatcher(clockUs);
 static S scheduler(dispatcher);
@@ -57,7 +72,9 @@ static TimedPoller<S> timedScheduler(scheduler,clockUs);
 static DualPhyWorker<decltype(timedScheduler)> worker(timedScheduler,clockMs);
 static RemoteWorkerRuntime<decltype(worker),decltype(owner)> runtime(worker,owner);
 static RemoteExclusiveRuntime<decltype(runtime)> exclusive(radioOwner,handoff,runtime);
+// Invalidate outstanding asynchronous results when this mock worker session is retired.
 static void retireMock(void*){asyncTx.invalidateSession();}
+// Initialize the dispatcher and create/rearm one synthetic async TX session.
 static bool initializeMock(void*){return dispatcher.begin()&&asyncTx.beginSession(1)&&asyncTx.rearm(true);}
 static PollTiming ownerTiming;
 static uint32_t stopQueuedUs=0,stopAdmissionUs=0,stopLocalUs=0,faultInjectedMs=0,faultObservedMs=0;
@@ -65,6 +82,7 @@ static bool stopLocal=false,faultObserved=false;
 static bool running=false, injected=false, primaryEvidence=false, backupEvidence=false, failed=false;
 static uint32_t started=0,backupBefore=0;
 static uint32_t primaryTicket=0,backupTicket=0,stopTicket=0;
+// Submit one synthetic action frame and return its async queue ticket when accepted.
 static bool submit(PhyLink link,uint16_t id,bool stop,uint32_t& ticket){
  // Mock frames only: the live application must provide sealed frames.
  RadioFrame f{};f.type=RADIO_MSG_ACTION;f.commandId=id;f.sessionEpoch=1;
@@ -73,6 +91,7 @@ static bool submit(PhyLink link,uint16_t id,bool stop,uint32_t& ticket){
  const uint32_t now=millis();
  return asyncTx.submit(link,f,now,stop?700U:400U,now,ticket)==RemoteAsyncTx::Submit::Queued;
 }
+// Start exclusive worker ownership, queue baseline traffic and initialize measured test timing.
 void setup(){
  Serial.begin(115200);
  Serial.println("R30H-114 mock PHY / owner-task bench; no hardware drivers");
@@ -83,6 +102,7 @@ void setup(){
  }
  started=millis();running=true;
 }
+// Measure owner scheduling, inject primary failure, then verify STOP reaches backup within bounds.
 void loop(){
  if(!running){delay(20);return;}
  const uint32_t now=millis(),elapsed=now-started;

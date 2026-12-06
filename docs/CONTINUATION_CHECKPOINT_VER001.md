@@ -1623,3 +1623,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Added direct contracts for bridge register/FIFO operations, Stream behavior, E22 mode/reset/AUX, guarded commissioning/recovery and bounded read/write verification. Added the missing calibration-screen active-state accessor contract.
 - Usage search confirms SC16IS750 is live Boat radio code (`boat_radio.cpp`) and is exercised by radio preflight/hardware-bench sources, so it is retained rather than archived as dead code. Targeted function scan and `git diff --check` pass; no build or hardware test was run.
+
+### Remote host-bench adapter contracts — 2026-12-06
+
+- Documented the mock primary/backup transport methods, mock authenticated-session initialization/retirement, synthetic frame submission and result/latency bench loops in the two tracked Remote host bench sources.
+- Targeted signature scan and `git diff --check` pass. The local `Remote/source/dual_core_bench.cpp` is explicitly ignored/untracked by `.gitignore`; its temporary comment edit was reverted to keep the workspace consistent with repository policy. No tests or bench firmware were run.
