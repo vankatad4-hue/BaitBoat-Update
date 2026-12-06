@@ -1840,3 +1840,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Added function-level contracts in `Remote/source/boat_ui.cpp` for the secondary joystick-navigation root, map zoom-in event, one-time main-screen construction, and STOP callback registration. No executable statements changed.
 - `git -c core.whitespace=cr-at-eol diff --check` passes. Exact source commit `4b2b68e535cb40fb86a1632adbcb871ca00850ed` is pushed to `platformio-unified-r30h20`; no build, test, flash or hardware check was run for this comment-only change.
+
+### Remote joystick control function-comment audit — 2026-12-06
+
+- Added function-level contracts to `Remote/source/joystick.cpp` for single-axis normalization, control-layout changes, autopilot-override preference, and calibration entry/exit. The comments distinguish local preference/state changes from Boat mode commands and describe the neutral/confirmed-STOP preconditions. No executable statements changed.
+- `git -c core.whitespace=cr-at-eol diff --check` passes. Exact source commit `493bb0d129cc8f48defaadacc0391c8ea356bc54` is pushed to `platformio-unified-r30h20`; no build, host test, flash or hardware check was run for this comment-only change.
