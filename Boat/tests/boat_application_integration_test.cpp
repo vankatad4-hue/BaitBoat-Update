@@ -157,6 +157,8 @@ int main(){
  request(r,CMD_RELEASE_HOPPER_LEFT,id++);at(a,fakeNow+1);assert(output.releaseChannel==0);
  ++r.gen;at(a,fakeNow+1);assert(output.releaseChannel==-1 && lightCancels==2);
  assert(r.acks.back().id!=515); // old-generation result cannot confirm new session
+ request(r,CMD_CLEAR_STOP,id++);at(a,fakeNow+1);
+ assert(r.acks.back().success); // rearm only after the new session is validated
  // Candidate light confirmation is also invalidated when an autonomous
  // mission starts; an outstanding UART reply must not become a fresh ACK.
  requestLightState(r,516,true);at(a,fakeNow+1);assert(lightId==516);
