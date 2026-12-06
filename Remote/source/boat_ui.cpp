@@ -184,6 +184,9 @@ static void addMenuFocusableTree(lv_obj_t *object, lv_group_t *group,
                              group, preserve, first, preserveFound);
 }
 
+// Select the secondary screen whose controls should receive joystick focus.
+// The main telemetry screen, startup readiness screen, and calibration flow
+// keep their own input policy and therefore do not expose this focus root.
 static lv_obj_t *currentMenuNavigationRoot()
 {
     if (mapManagerActive) return mapManagerUI_root();
@@ -486,6 +489,8 @@ static void createHeader()
 // CREATE MAP PANEL
 // --------------------------------------------------
 
+// Increase map zoom only for a click, then refresh the compact zoom label from
+// the renderer's bounded, persisted zoom level.
 static void mapZoomInEvent(lv_event_t *event){if(lv_event_get_code(event)==LV_EVENT_CLICKED){mapRenderer_zoomIn();if(mapZoomLabel){char z[8];snprintf(z,sizeof(z),"Z%u",(unsigned)mapRenderer_getZoom());lv_label_set_text(mapZoomLabel,z);}}}
 // Decrease the map zoom on a click and refresh the compact zoom indicator.
 static void mapZoomOutEvent(lv_event_t *event){if(lv_event_get_code(event)==LV_EVENT_CLICKED){mapRenderer_zoomOut();if(mapZoomLabel){char z[8];snprintf(z,sizeof(z),"Z%u",(unsigned)mapRenderer_getZoom());lv_label_set_text(mapZoomLabel,z);}}}
@@ -1240,6 +1245,9 @@ lv_obj_add_event_cb(
 // INITIALISE THE COMPLETE SCREEN
 // --------------------------------------------------
 
+// Construct the main Remote telemetry screen on the active LVGL screen after
+// display initialization, attach its header/map/sonar/footer panels, and paint
+// the initial cached Boat state. This is a one-time screen setup operation.
 void createBoatScreen()
 {
     mapSource_begin();
@@ -1824,6 +1832,8 @@ void updateBoatScreen(const BoatState &state)
 // REGISTER EMERGENCY STOP CALLBACK
 // --------------------------------------------------
 
+// Install the application-owned STOP callback used by the main screen's STOP
+// control; this only stores the handler and does not issue a command itself.
 void boatUI_setStopCallback(StopCallback callback)
 {
     // Store the safety callback.
