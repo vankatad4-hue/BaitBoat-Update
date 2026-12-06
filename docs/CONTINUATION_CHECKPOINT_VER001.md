@@ -1835,3 +1835,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Refreshed the read-only Boat/Remote source inventory on `64df7a7f839a7a1abc5f4fbbc390a26abc3790b8`: 332 endpoint sources, 46 canonical Common sources, 77 build roots, 299 include-reachable files, 21 test-only headers, zero milestone-named active sources, and one review-only header. `Common/stage.py --check` passed. The sole review candidate, `Boat/source/tracker_sensor_profile.example.h`, remains referenced by checks and hardware documentation; it is an unsigned example, not safe to delete. Identical endpoint copies are generated/shared mirrors and were retained.
 - Completed another function-comment audit slice in `Remote/source/settings_ui.cpp`: documented the close/reuse lifecycle and category-button callback ownership more precisely. No executable behavior changed.
 - Exact source commit `ccf88df237dde6487b1c75eb8cecc99012a1b5d2` is pushed to `platformio-unified-r30h20`; local and upstream HEAD match. `git diff --check` passes. No build, host test, flash or hardware check was run for this comment-only change; production worker ownership remains disabled.
+
+### Remote main screen function-comment audit — 2026-12-06
+
+- Added function-level contracts in `Remote/source/boat_ui.cpp` for the secondary joystick-navigation root, map zoom-in event, one-time main-screen construction, and STOP callback registration. No executable statements changed.
+- `git -c core.whitespace=cr-at-eol diff --check` passes. Exact source commit `4b2b68e535cb40fb86a1632adbcb871ca00850ed` is pushed to `platformio-unified-r30h20`; no build, test, flash or hardware check was run for this comment-only change.
