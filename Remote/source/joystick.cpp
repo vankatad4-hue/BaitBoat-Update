@@ -138,6 +138,9 @@ static int limitRaw(int value)
 // NORMALISE ONE AXIS
 // --------------------------------------------------
 
+// Convert one bounded ADC sample to signed -1000..1000 units using this axis's
+// asymmetric centre/endpoints and the configured dead zone; invalid calibration
+// ranges and movements inside the dead zone return neutral.
 static int16_t normaliseAxis(
     int raw,
     const AxisCalibration &axis,
@@ -393,6 +396,9 @@ void joystick_setUiNavigationActive(bool active)
 // CHANGE CONTROL LAYOUT
 // --------------------------------------------------
 
+// Persist a recognized TANK/STEERING mapping only while calibration is idle
+// and the latest joystick state is neutral; changing the mapping disarms manual
+// output so it must be re-armed through the regular neutral-control path.
 void joystick_setLayout(ControlLayout layout)
 {
     // Only accept recognised layouts.
@@ -428,6 +434,8 @@ ControlLayout joystick_getLayout()
 // CHANGE AUTOPILOT OVERRIDE
 // --------------------------------------------------
 
+// Store a recognized autonomous-override policy in NVS; selecting the policy
+// does not itself request a manual-mode transition from the Boat.
 void joystick_setAutopilotOverride(
     AutopilotOverride behaviour)
 {
@@ -456,6 +464,8 @@ AutopilotOverride joystick_getAutopilotOverride()
 // ENTER CALIBRATION MODE
 // --------------------------------------------------
 
+// Enter local joystick calibration only after Boat STOP is both asserted and
+// confirmed; suppress manual output and cancel any partial center/endpoint work.
 bool joystick_calibrationEnter()
 {
     // Calibration requires a confirmed boat emergency stop.
@@ -484,6 +494,9 @@ bool joystick_calibrationEnter()
 // EXIT CALIBRATION MODE
 // --------------------------------------------------
 
+// Leave local calibration only with neutral, readable sticks so the caller can
+// safely return to ordinary controls; stop endpoint capture before releasing
+// the calibration gate. An already inactive calibration mode is a no-op success.
 bool joystick_calibrationExit()
 {
     // If calibration was never entered, allow normal screen navigation.
