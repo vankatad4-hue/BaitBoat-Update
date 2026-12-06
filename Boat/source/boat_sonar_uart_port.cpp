@@ -22,6 +22,7 @@ constexpr uint32_t kSonarWakePulseMs = 20U;
 }
 #endif
 
+// Reset parser, wake and correlated command state, then configure UART only under signed gates.
 bool BoatSonarUartPort::begin(bool sensorOwnerReady) {
   active_ = false;
   wakePulseActive_ = false;
@@ -42,6 +43,7 @@ bool BoatSonarUartPort::begin(bool sensorOwnerReady) {
   return active_;
 }
 
+// Service wake timing, command TX/ACK deadlines and bounded mixed binary/DBT sensor reception.
 void BoatSonarUartPort::poll(uint32_t now) {
 #if BOAT_SONAR_UART_ENABLED
   if (!active_) return;
@@ -135,6 +137,7 @@ void BoatSonarUartPort::poll(uint32_t now) {
 #endif
 }
 
+// Queue one correlated Sonar On/Off request and start wake timing only when enabling power.
 bool BoatSonarUartPort::requestPower(uint16_t commandId, bool enabled, uint32_t now) {
 #if BOAT_SONAR_UART_ENABLED
   if (!active_ || !commandId || powerPending_ || powerResultReady_ || wakePulseActive_ ||
@@ -163,6 +166,7 @@ bool BoatSonarUartPort::requestPower(uint16_t commandId, bool enabled, uint32_t 
 #endif
 }
 
+// Transfer one completed power request ID/result to the caller exactly once.
 bool BoatSonarUartPort::takePowerResult(uint16_t &commandId, bool &success) {
   if (!powerResultReady_) return false;
   commandId = powerResultId_;
@@ -171,6 +175,7 @@ bool BoatSonarUartPort::takePowerResult(uint16_t &commandId, bool &success) {
   return true;
 }
 
+// Pulse the shared TX/wake conductor low and restore UART after a nonblocking deadline.
 void BoatSonarUartPort::startWakePulse(uint32_t now) {
 #if BOAT_SONAR_UART_ENABLED
   Serial0.flush();
@@ -185,6 +190,7 @@ void BoatSonarUartPort::startWakePulse(uint32_t now) {
 #endif
 }
 
+// Queue a separately gated light command, waking the coprocessor before its framed request.
 bool BoatSonarUartPort::requestLights(uint16_t commandId, bool enabled, uint32_t now) {
 #if BOAT_SONAR_UART_ENABLED
   if (BOAT_SONAR_LIGHT_UART_ENABLED != 1 || !active_ || powerPending_ ||
@@ -201,6 +207,7 @@ bool BoatSonarUartPort::requestLights(uint16_t commandId, bool enabled, uint32_t
 #endif
 }
 
+// Transfer one correlated light command result without duplicating a previously consumed result.
 bool BoatSonarUartPort::takeLightResult(uint16_t &commandId, sonar_light_v1::Outcome &result) {
   return lightTx_.take(commandId, result);
 }

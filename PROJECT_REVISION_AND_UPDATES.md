@@ -753,3 +753,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Documented the mock primary/backup transport methods, mock authenticated-session initialization/retirement, synthetic frame submission and result/latency bench loops in the two tracked Remote host bench sources.
 - Targeted signature scan and `git diff --check` pass. The local `Remote/source/dual_core_bench.cpp` is explicitly ignored/untracked by `.gitignore`; its temporary comment edit was reverted to keep the workspace consistent with repository policy. No tests or bench firmware were run.
+
+### Boat radio safety and sonar UART contracts — 2026-12-06
+
+- Added direct contracts for command deduplication, cross-radio command classification, link-loss STOP policy, sonar UART startup gates, wake pulse sequencing, power/light request correlation and bounded mixed binary/DBT parsing.
+- Targeted signature scan and `git diff --check` pass. No firmware build, sonar bench, radio test or physical acceptance was run.
