@@ -1845,3 +1845,10 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Added function-level contracts to `Remote/source/joystick.cpp` for single-axis normalization, control-layout changes, autopilot-override preference, and calibration entry/exit. The comments distinguish local preference/state changes from Boat mode commands and describe the neutral/confirmed-STOP preconditions. No executable statements changed.
 - `git -c core.whitespace=cr-at-eol diff --check` passes. Exact source commit `493bb0d129cc8f48defaadacc0391c8ea356bc54` is pushed to `platformio-unified-r30h20`; no build, host test, flash or hardware check was run for this comment-only change.
+
+### Remote joystick calibration persistence feedback correction — 2026-12-06
+
+- Corrected `Remote/source/joystick_calibration_ui.cpp`: successful endpoint capture is now reported as persisted to NVS. The previous text said the values were not saved, although `joystick_endEndpointCapture()` writes the calibration record and only returns success when the NVS transaction succeeds. The failure text now covers either invalid endpoint travel or a persistence error instead of mislabeling both as bad travel.
+- Added function-level contracts throughout the calibration screen for widget helpers, button/slider callbacks, axis display refresh, screen lifecycle and the explicit confirmed-STOP gate. No calibration or actuator-gating logic changed.
+- Local Remote `remote_waveshare_43_diagnostic` build passed (RAM 68.6%, flash 53.3%; no upload). Exact commit `3ee1fce9c8c68a4160e53e67f3a28ef5c0351591` passed Remote host [47703210625](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47703210625), source inventory [47703210605](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47703210605), ZIP packaging [47703210597](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47703210597), and Boat + Remote no-flash PlatformIO [47703210588](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47703210588).
+- Source and checkpoint are synchronized on `platformio-unified-r30h20`; no firmware was flashed and no hardware calibration was performed.
