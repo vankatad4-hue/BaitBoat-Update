@@ -4,15 +4,17 @@
 #include "sonar_simulation_v1.h"
 #include <string.h>
 
+// Zero the eight-byte destination before encoding so failure never leaves stale fields.
 static void clear8(uint8_t out[8]) { memset(out, 0, 8); }
+// Encode one unsigned 16-bit value in the radio protocol's little-endian order.
 static void put16(uint8_t *p, uint16_t v) { p[0]=(uint8_t)v; p[1]=(uint8_t)(v>>8); }
+// Encode one signed coordinate as its four-byte little-endian wire representation.
 static void put32(uint8_t *p, int32_t v) {
     const uint32_t u=(uint32_t)v;
     p[0]=(uint8_t)u; p[1]=(uint8_t)(u>>8); p[2]=(uint8_t)(u>>16); p[3]=(uint8_t)(u>>24);
 }
 
-// Heartbeat and ACK payload encoders live in radio_payload_codec.cpp.
-
+// Encode one validated telemetry payload subtype; output is cleared on invalid input.
 bool radio_encodeTelemetryPayload(const RadioDecodedPayload &in, uint8_t out[8]) {
     if(!out) return false;
     clear8(out);

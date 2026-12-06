@@ -85,8 +85,11 @@ struct RadioDecodedPayload {
 
 // Reject unknown subtype, invalid enums/ranges and nonzero reserved bytes/bits.
 // On failure, output is cleared and kind remains INVALID.
+// Decode the heartbeat fields and optional sonar echo-profile ACK cursor.
 bool radio_decodeHeartbeatPayload(const uint8_t payload[8], RadioDecodedPayload &out);
+// Decode the compact command acknowledgement and safety feedback fields.
 bool radio_decodeAckPayload(const uint8_t payload[8], RadioDecodedPayload &out);
+// Decode one compact telemetry subtype into its typed fields.
 bool radio_decodeTelemetryPayload(const uint8_t payload[8], RadioDecodedPayload &out);
 
 #endif // FLYTEC_RADIO_PAYLOAD_CODEC_SHARED_TYPES_H
@@ -94,15 +97,24 @@ bool radio_decodeTelemetryPayload(const uint8_t payload[8], RadioDecodedPayload 
 // Boat-only declarations remain visible when Remote's shared types were included first.
 // Portable little-endian payload encoders. On invalid input, zero the output
 // and return false. These encode payloads only, not authenticated RadioFrames.
+// Encode the heartbeat fields with no sonar-profile ACK pending.
 bool radio_encodeHeartbeatPayload(uint8_t flags,uint8_t buildMajor,uint8_t out[8]);
+// Encode heartbeat fields and one optional sonar-profile ACK cursor.
 bool radio_encodeHeartbeatWithSonarAck(uint8_t flags,uint8_t buildMajor,
                                        uint8_t profileId,uint8_t chunkIndex,
                                        uint8_t out[8]);
+// Encode one correlated command ACK with bounded result, command, STOP and interlock fields.
 bool radio_encodeAckPayload(uint8_t result,uint8_t commandType,uint16_t commandId,uint8_t stopState,uint8_t interlockFlags,uint8_t out[8]);
+// Encode compact operating mode, STOP, safety, battery and GNSS status fields.
 bool radio_encodeTelemetryStatusPayload(uint8_t mode,uint8_t stopState,uint8_t safetyFlags,uint8_t batteryPercent,uint8_t gpsFixType,uint8_t satellites,uint8_t out[8]);
+// Encode battery millivolts and speed; 0xFFFF represents an unavailable speed sample.
 bool radio_encodeBatterySpeedPayload(uint16_t millivolts,uint16_t speedCmPerSecond,uint8_t out[8]);
+// Encode sampled latitude and horizontal accuracy in the fixed compact payload layout.
 bool radio_encodeLatitudePayload(uint8_t sample,int32_t latitudeE7,uint16_t accuracyCm,uint8_t out[8]);
+// Encode sampled longitude in the fixed compact payload layout.
 bool radio_encodeLongitudePayload(uint8_t sample,int32_t longitudeE7,uint8_t out[8]);
+// Encode heading, speed, navigation status and waypoint index with range validation.
 bool radio_encodeNavigationPayload(uint16_t headingCentidegrees,uint16_t speedCmPerSecond,uint8_t navigationStatus,uint8_t waypointIndex,uint8_t sample,uint8_t out[8]);
+// Encode sonar depth/range, health/alarm flags and sample sequence for telemetry.
 bool radio_encodeSonarSummaryPayload(uint16_t depthCm,uint16_t rangeCm,uint8_t health,uint8_t alarmFlags,uint8_t sample,uint8_t out[8]);
 
