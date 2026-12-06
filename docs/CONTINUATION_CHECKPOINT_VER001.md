@@ -1707,3 +1707,7 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Archived the superseded VER001 summary and 2026-11-23 register. Updated six live document banners to VER002 while labeling its €736.18 base as un-requoted historical planning, and repaired the VER002/VER001 links. The owner safety-scope decision remains in the current Remote status and VER002.
 - `git diff --check` passes. No web price refresh, builds, tests, or hardware checks were performed.
+### MDD20A adapter scope review — 2026-12-06
+
+- Static review found `Mdd20aArduinoStage` has no runtime caller, leaves permit/WDI low and requires fresh local STOP/watchdog/gate feedback. `BoatPhysicalDriverAdapter` likewise requires independent hardware commissioning and current-zero feedback. These APIs do not match the owner’s current exclusion of dedicated hardware-failsafe equipment; they remain unintegrated and must not be treated as operational motor control.
+- Updated `Boat/source/README.md` to state the actual integration boundary and distinguish the unintegrated candidate from the diagnostic firmware. No actuator logic or gates were changed; no build, test, or hardware run was performed.

@@ -30,7 +30,7 @@ The Boat computes battery state locally from a fresh voltage sample. Red battery
 
 ## Hardware boundary
 
-The current firmware target is a diagnostic/non-actuating build. The [R20 GPIO/header map](../docs/BOAT_GPIO_HEADER_MAP_R20.md) is a candidate only; pin-audit flags remain false. Only a commissioned, calibrated INA231 BUS-only voltage sample may eventually supply battery-health validity; none exists yet, so the physical-driver gate stays closed. Independent STOP/watchdog/pulse-limiter/current-zero feedback and physical driver bindings still require sign-off. Host tests and target compilation do not commission actual ADC, GNSS, radio, MDD20A or EKM014 hardware.
+The current firmware target is diagnostic and non-actuating. The [R20 GPIO/header map](../docs/BOAT_GPIO_HEADER_MAP_R20.md) is a candidate only; pin-audit flags remain false. The owner decision excludes dedicated independent hardware-failsafe devices and their special acceptance program; ordinary electrical bring-up still remains. The current INA231, GNSS, radios, MDD20A and EKM014 have no commissioned physical bindings. In particular, `mdd20a_arduino_stage.*` is not instantiated and still expects local STOP/watchdog/gate/current feedback that the current project configuration does not provide; treat it as an unintegrated candidate, not the active driver. Host tests and target compilation do not commission hardware.
 
 ## R22 read-only ADS1115 module
 

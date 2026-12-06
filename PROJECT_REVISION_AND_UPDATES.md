@@ -831,3 +831,7 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Archived the superseded VER001 BOM summary and dated register, updated live pointers to VER002, and preserved the owner scope decision in current status and VER002. The VER002 subtotal remains explicitly labeled as un-requoted planning data.
 - `git diff --check` passes. No online prices were checked and no builds/tests were run.
+### MDD20A adapter scope review — 2026-12-06
+
+- Recorded that the retained MDD20A Arduino adapter is uninstantiated and depends on independent gate/STOP/current feedback excluded by the current owner scope. Corrected the Boat source inventory to describe it as an unintegrated candidate; no output behavior was changed.
+- `git diff --check` passes. No build/test or hardware check was run.
