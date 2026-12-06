@@ -56,12 +56,12 @@ static void saveName(lv_event_t *){
 // Cycle the text keyboard layout and update the language button's next-layout hint.
 static void toggleLanguage(lv_event_t *){keyboardLayout=(keyboardLayout+1U)%3U;lv_keyboard_set_mode(keyboard,flytecKeyboardMode(keyboardLayout));lv_label_set_text(lv_obj_get_child(language,0),flytecKeyboardNextLabel(keyboardLayout));}
 // Attach the keyboard to the lake-name field and reveal both keyboard and layout selector.
-static void showKeyboard(lv_event_t *){lv_keyboard_set_textarea(keyboard,field);lv_obj_remove_flag(keyboard,LV_OBJ_FLAG_HIDDEN);lv_obj_move_foreground(keyboard);lv_obj_remove_flag(language,LV_OBJ_FLAG_HIDDEN);lv_obj_move_foreground(language);}
+static void showKeyboard(lv_event_t *){lv_keyboard_set_textarea(keyboard,field);lv_obj_set_hidden(keyboard, false);lv_obj_move_foreground(keyboard);lv_obj_set_hidden(language, false);lv_obj_move_foreground(language);}
 // Detach and hide the text keyboard and its layout selector.
-static void hideKeyboard(lv_event_t *){lv_keyboard_set_textarea(keyboard,nullptr);lv_obj_add_flag(keyboard,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(language,LV_OBJ_FLAG_HIDDEN);}
+static void hideKeyboard(lv_event_t *){lv_keyboard_set_textarea(keyboard,nullptr);lv_obj_set_hidden(keyboard, true);lv_obj_set_hidden(language, true);}
 // Hide the keyboard first, or close the lake page and restore its parent screen on the next back action.
 bool lakeUI_close(){if(!page||lv_screen_active()!=page)return false;
-    if(keyboard&&!lv_obj_has_flag(keyboard,LV_OBJ_FLAG_HIDDEN)){hideKeyboard(nullptr);return true;}
+    if(keyboard&&!lv_obj_is_hidden(keyboard)){hideKeyboard(nullptr);return true;}
     lv_obj_t *old=page;page=nullptr;boatUI_refreshLakeLabel();lv_screen_load(parentScreen);lv_obj_delete_async(old);return true;
 }
 // Route the page back-button event into the close behavior.
@@ -71,7 +71,7 @@ void lakeUI_open(lv_obj_t *parent){
     if(page)return;
     parentScreen=parent;selected=lakeStorage_active();
     page=lv_obj_create(nullptr);lv_obj_set_style_bg_color(page,lv_color_hex(0x081522),LV_PART_MAIN);
-    lv_obj_set_style_text_color(page,lv_color_hex(0xFFFFFF),LV_PART_MAIN);lv_obj_remove_flag(page,LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_text_color(page,lv_color_hex(0xFFFFFF),LV_PART_MAIN);lv_obj_set_scrollable(page, false);
     label(page,"ЕЗЕРА — 8 ПРОФИЛА / 16 ТОЧКИ ВСЕКИ",12,10,770);
     for(uint8_t i=0;i<LAKE_COUNT;i++){
         int x=12+(i%2)*390,y=42+(i/2)*56;
@@ -88,10 +88,10 @@ void lakeUI_open(lv_obj_t *parent){
     status=label(page,"* АКТИВНО | > ИЗБРАНО | СМЯНА САМО ПРИ STOP",12,432,775);
     keyboard=lv_keyboard_create(page);lv_obj_set_size(keyboard,800,205);lv_obj_align(keyboard,LV_ALIGN_TOP_MID,0,0);
     flytecInstallBulgarianKeyboard(keyboard);keyboardLayout=0;
-    language=button(page,"EN / БГ",650,215,136,40,toggleLanguage);lv_obj_add_flag(language,LV_OBJ_FLAG_HIDDEN);
+    language=button(page,"EN / БГ",650,215,136,40,toggleLanguage);lv_obj_set_hidden(language, true);
     lv_keyboard_set_mode(keyboard,LV_KEYBOARD_MODE_TEXT_LOWER);lv_keyboard_set_textarea(keyboard,nullptr);
     lv_obj_add_event_cb(keyboard,hideKeyboard,LV_EVENT_READY,nullptr);lv_obj_add_event_cb(keyboard,hideKeyboard,LV_EVENT_CANCEL,nullptr);
-    lv_obj_add_flag(keyboard,LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(keyboard, true);
     char name[LAKE_NAME_BYTES];lakeStorage_getName(selected,name,sizeof(name));lv_textarea_set_text(field,name);
     refreshNames();lv_screen_load(page);
 }

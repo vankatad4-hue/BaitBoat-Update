@@ -501,7 +501,7 @@ static void mapSourceCycleEvent(lv_event_t *event)
 }
 // Open the map manager with a bounded-fresh GPS fix and restore the Boat screen
 // when its completion callback returns.
-static void mapManagerOpenEvent(lv_event_t *event){if(lv_event_get_code(event)!=LV_EVENT_CLICKED)return;const bool gpsFresh=boatState.gpsValid&&(uint32_t)(millis()-boatState.gpsLastUpdateMs)<=2000U;mapManagerActive=true;lv_obj_add_flag(headerPanel,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(contentPanel,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(footerPanel,LV_OBJ_FLAG_HIDDEN);mapManagerUI_open(mainScreen,boatState.latitude,boatState.longitude,gpsFresh,[]{mapManagerActive=false;lv_obj_remove_flag(headerPanel,LV_OBJ_FLAG_HIDDEN);lv_obj_remove_flag(contentPanel,LV_OBJ_FLAG_HIDDEN);lv_obj_remove_flag(footerPanel,LV_OBJ_FLAG_HIDDEN);updateBoatScreen(boatState);});}
+static void mapManagerOpenEvent(lv_event_t *event){if(lv_event_get_code(event)!=LV_EVENT_CLICKED)return;const bool gpsFresh=boatState.gpsValid&&(uint32_t)(millis()-boatState.gpsLastUpdateMs)<=2000U;mapManagerActive=true;lv_obj_set_hidden(headerPanel, true);lv_obj_set_hidden(contentPanel, true);lv_obj_set_hidden(footerPanel, true);mapManagerUI_open(mainScreen,boatState.latitude,boatState.longitude,gpsFresh,[]{mapManagerActive=false;lv_obj_set_hidden(headerPanel, false);lv_obj_set_hidden(contentPanel, false);lv_obj_set_hidden(footerPanel, false);updateBoatScreen(boatState);});}
 void boatUI_refreshLakeLabel();
 // Create the map viewport, source controls and overlay widgets for the main screen.
 static void createMapPanel()
@@ -524,13 +524,13 @@ static void createMapPanel()
     lv_obj_set_pos(mapViewport,8,78);lv_obj_set_size(mapViewport,369,190);
     lv_obj_set_style_border_width(mapViewport,0,LV_PART_MAIN);lv_obj_set_style_pad_all(mapViewport,0,LV_PART_MAIN);
     lv_obj_set_style_bg_color(mapViewport,lv_color_hex(0x263746),LV_PART_MAIN);lv_obj_set_style_clip_corner(mapViewport,true,LV_PART_MAIN);
-    lv_obj_clear_flag(mapViewport,LV_OBJ_FLAG_SCROLLABLE);mapRenderer_create(mapViewport);
+    lv_obj_set_scrollable(mapViewport, false);mapRenderer_create(mapViewport);
     lv_obj_t *zoomOut=lv_button_create(mapPanel);styleTouchButton(zoomOut, lv_color_hex(0x174F92));lv_obj_set_size(zoomOut,42,32);lv_obj_set_pos(zoomOut,8,270);
     lv_label_set_text(lv_label_create(zoomOut),"-");lv_obj_center(lv_obj_get_child(zoomOut,0));lv_obj_add_event_cb(zoomOut,mapZoomOutEvent,LV_EVENT_CLICKED,nullptr);
     lv_obj_t *zoomIn=lv_button_create(mapPanel);styleTouchButton(zoomIn, lv_color_hex(0x174F92));lv_obj_set_size(zoomIn,42,32);lv_obj_set_pos(zoomIn,54,270);
     lv_label_set_text(lv_label_create(zoomIn),"+");lv_obj_center(lv_obj_get_child(zoomIn,0));lv_obj_add_event_cb(zoomIn,mapZoomInEvent,LV_EVENT_CLICKED,nullptr);
-    mapZoomLabel=createLabel(mapPanel,"Z15",104,278);lv_obj_add_flag(mapZoomLabel,LV_OBJ_FLAG_CLICKABLE);lv_obj_add_event_cb(mapZoomLabel,[](lv_event_t*){mapRenderer_recenter();},LV_EVENT_CLICKED,nullptr);gpsDetailsLabel=createLabel(mapPanel,"SAT: --  ACC: --m  КУРС: --",160,278);
-    lv_obj_add_flag(mapPanel,LV_OBJ_FLAG_CLICKABLE);lv_obj_add_event_cb(mapPanel,mapTouchEvent,LV_EVENT_CLICKED,nullptr);
+    mapZoomLabel=createLabel(mapPanel,"Z15",104,278);lv_obj_set_clickable(mapZoomLabel, true);lv_obj_add_event_cb(mapZoomLabel,[](lv_event_t*){mapRenderer_recenter();},LV_EVENT_CLICKED,nullptr);gpsDetailsLabel=createLabel(mapPanel,"SAT: --  ACC: --m  КУРС: --",160,278);
+    lv_obj_set_clickable(mapPanel, true);lv_obj_add_event_cb(mapPanel,mapTouchEvent,LV_EVENT_CLICKED,nullptr);
 }
 
 // --------------------------------------------------
@@ -759,14 +759,14 @@ static void drawSonarPlot(uint16_t width, uint16_t height)
     const int32_t w = static_cast<int32_t>(width) - 1;
     const int32_t h = static_cast<int32_t>(height) - 1;
     const lv_color_t grid=lv_color_hex(0x244258);
-    lv_obj_remove_flag(sonarEchoCanvas, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(sonarTopViewCanvas, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(sonarEchoCanvas, false);
+    lv_obj_set_hidden(sonarTopViewCanvas, false);
     if (sonarNorthLabel) {
-        lv_obj_remove_flag(sonarNorthLabel, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(sonarNorthLabel, false);
         lv_obj_set_pos(sonarNorthLabel, 54, 3);
     }
     for (lv_obj_t *label : sonarScaleLabels)
-        if (label) lv_obj_remove_flag(label, LV_OBJ_FLAG_HIDDEN);
+        if (label) lv_obj_set_hidden(label, false);
     if (sonarViewHint) {
         // Bulgarian status strings are UTF-8, so size for bytes, not glyphs.
         char coverage[128];
@@ -1027,7 +1027,7 @@ static void createSonarPanel()
     lv_obj_set_style_border_width(sonarPlot, 1, LV_PART_MAIN);
     lv_obj_set_style_border_color(sonarPlot, lv_color_hex(0x28618A), LV_PART_MAIN);
     lv_obj_set_style_pad_all(sonarPlot, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(sonarPlot, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(sonarPlot, false);
     sonarEchoCanvas = lv_canvas_create(sonarPlot);
     lv_canvas_set_buffer(sonarEchoCanvas, sonarEchoPixels, SONAR_ECHO_COLUMNS,
                          SONAR_ECHO_BINS, LV_COLOR_FORMAT_RGB565);
@@ -1036,12 +1036,12 @@ static void createSonarPanel()
     sonarTopViewCanvas = lv_canvas_create(sonarPlot);
     lv_canvas_set_buffer(sonarTopViewCanvas, sonarTopViewPixels, SONAR_TOP_VIEW_SIZE,
                          SONAR_TOP_VIEW_SIZE, LV_COLOR_FORMAT_RGB565);
-    lv_obj_add_flag(sonarTopViewCanvas, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(sonarTopViewCanvas, true);
     lv_image_set_antialias(sonarTopViewCanvas, false);
     sonarNorthLabel=lv_label_create(sonarPlot);
     lv_label_set_text(sonarNorthLabel,"N");
     lv_obj_set_style_text_color(sonarNorthLabel,lv_color_hex(0xD9EDF9),LV_PART_MAIN);
-    lv_obj_add_flag(sonarNorthLabel,LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(sonarNorthLabel, true);
     drawSonarPlot(330,210);
     sonarScaleLabels[0]=createLabel(sonarPanel,"15",8,52);
     sonarScaleLabels[1]=createLabel(sonarPanel,"10",4,103);
@@ -1082,7 +1082,7 @@ static void createSonarPanel()
         lv_obj_add_state(sonarPowerButton, LV_STATE_DISABLED);
         if (sonarStatus) lv_label_set_text(sonarStatus, "СОНАР: ЧАКА ПОТВЪРЖДЕНИЕ ОТ КОПРОЦЕСОРА");
     },LV_EVENT_CLICKED,nullptr);
-    lv_obj_add_flag(sonarPanel, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(sonarPanel, true);
     lv_obj_add_event_cb(sonarPanel, sonarTouchEvent, LV_EVENT_CLICKED, nullptr);
 }
 
@@ -1255,10 +1255,7 @@ void createBoatScreen()
     );
 
     // Remove the main screen scrolling behaviour.
-    lv_obj_remove_flag(
-        mainScreen,
-        LV_OBJ_FLAG_SCROLLABLE
-    );
+    lv_obj_set_scrollable(mainScreen, false);
 
     // Create the top status bar.
     createHeader();
@@ -1321,7 +1318,7 @@ void boatUI_beginStartupScreen(bool joystickReady, bool buttonsReady)
     lv_obj_set_size(startupScreen, SCREEN_WIDTH, SCREEN_HEIGHT);
     lv_obj_set_style_bg_color(startupScreen, COLOR_BACKGROUND, LV_PART_MAIN);
     lv_obj_set_style_border_width(startupScreen, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(startupScreen, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(startupScreen, false);
 
     lv_obj_t *title = createLabel(startupScreen, "FLYTEC REMOTE", 36, 28);
     lv_obj_set_style_text_color(title, COLOR_TEXT, LV_PART_MAIN);
@@ -1455,10 +1452,7 @@ void toggleMapPanel()
         sonarExpanded = false;
 
         // Hide the sonar panel.
-        lv_obj_add_flag(
-            sonarPanel,
-            LV_OBJ_FLAG_HIDDEN
-        );
+        lv_obj_set_hidden(sonarPanel, true);
 
         // Expand map to fill the content area.
         lv_obj_set_pos(mapPanel, 5, 5);
@@ -1475,10 +1469,7 @@ void toggleMapPanel()
         lv_obj_set_size(mapViewport, 369, 190);
 
         // Show sonar again.
-        lv_obj_remove_flag(
-            sonarPanel,
-            LV_OBJ_FLAG_HIDDEN
-        );
+        lv_obj_set_hidden(sonarPanel, false);
     }
 }
 
@@ -1497,10 +1488,7 @@ void toggleSonarPanel()
         mapExpanded = false;
 
         // Hide the map panel.
-        lv_obj_add_flag(
-            mapPanel,
-            LV_OBJ_FLAG_HIDDEN
-        );
+        lv_obj_set_hidden(mapPanel, true);
 
         // Expand sonar to fill the content area.
         lv_obj_set_pos(sonarPanel, 5, 5);
@@ -1523,10 +1511,7 @@ void toggleSonarPanel()
         drawSonarPlot(330,210);
 
         // Show map again.
-        lv_obj_remove_flag(
-            mapPanel,
-            LV_OBJ_FLAG_HIDDEN
-        );
+        lv_obj_set_hidden(mapPanel, false);
     }
 }
 

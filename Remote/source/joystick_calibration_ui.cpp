@@ -541,10 +541,7 @@ void joystickCalibrationUI_open(lv_obj_t *returnScreen)
     );
 
     // Disable scrolling.
-    lv_obj_remove_flag(
-        calScreen,
-        LV_OBJ_FLAG_SCROLLABLE
-    );
+    lv_obj_set_scrollable(calScreen, false);
 
     // --------------------------------------------------
     // TITLE

@@ -146,9 +146,9 @@ static void hideKeyboard()
 {
     if (keyboard != nullptr) {
         lv_keyboard_set_textarea(keyboard,nullptr);
-        lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(keyboard, true);
     }
-    if(keyboardLanguage)lv_obj_add_flag(keyboardLanguage,LV_OBJ_FLAG_HIDDEN);
+    if(keyboardLanguage)lv_obj_set_hidden(keyboardLanguage, true);
     boatUI_refreshMenuNavigationGroup();
 }
 
@@ -158,8 +158,8 @@ static void textAreaFocusEvent(lv_event_t *event)
     if (lv_event_get_code(event) != LV_EVENT_FOCUSED || keyboard == nullptr)
         return;
     lv_keyboard_set_textarea(keyboard, lv_event_get_target_obj(event));
-    lv_obj_remove_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
-    if(keyboardLanguage){lv_obj_remove_flag(keyboardLanguage,LV_OBJ_FLAG_HIDDEN);lv_obj_move_foreground(keyboardLanguage);}
+    lv_obj_set_hidden(keyboard, false);
+    if(keyboardLanguage){lv_obj_set_hidden(keyboardLanguage, false);lv_obj_move_foreground(keyboardLanguage);}
     boatUI_refreshMenuNavigationGroup();
 
 }
@@ -176,7 +176,7 @@ static void keyboardEvent(lv_event_t *event)
 bool settingsUI_close()
 {
     if(!settingsScreen||lv_screen_active()!=settingsScreen)return false;
-    if(keyboard&&!lv_obj_has_flag(keyboard,LV_OBJ_FLAG_HIDDEN)){hideKeyboard();return true;}
+    if(keyboard&&!lv_obj_is_hidden(keyboard)){hideKeyboard();return true;}
     hideKeyboard();
     stopWiFiUiTimers(false);
     if (returnToScreen != nullptr)
@@ -571,11 +571,11 @@ static void buildWiFiSection(lv_obj_t *parent)
         flytecInstallBulgarianKeyboard(keyboard);
         lv_keyboard_set_mode(keyboard, LV_KEYBOARD_MODE_TEXT_LOWER);
         keyboardLanguage=makeButton(settingsScreen,"EN / БГ",660,230,130,keyboardLanguageEvent);
-        lv_obj_add_flag(keyboardLanguage,LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(keyboardLanguage, true);
         lv_obj_add_event_cb(keyboard, keyboardEvent, LV_EVENT_READY, nullptr);
         lv_obj_add_event_cb(keyboard, keyboardEvent, LV_EVENT_CANCEL, nullptr);
     }
-    lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(keyboard, true);
     // Reattach polls when the category is revisited after timers were stopped.
     if (wifiScanActive && wifiScanTimer == nullptr) wifiScanTimer = lv_timer_create(wifiScanPoll, 250, nullptr);
     if (wifiConnectActive && wifiConnectTimer == nullptr) wifiConnectTimer = lv_timer_create(wifiConnectPoll, 500, nullptr);
@@ -835,7 +835,7 @@ void settingsUI_open(lv_obj_t *returnScreen)
     lv_obj_set_size(settingsScreen, 800, 480);
     lv_obj_set_style_bg_color(settingsScreen, BG, LV_PART_MAIN);
     lv_obj_set_style_pad_all(settingsScreen, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(settingsScreen, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(settingsScreen, false);
 
     lv_obj_t *header = lv_obj_create(settingsScreen);
     lv_obj_set_pos(header, 0, 0);
@@ -863,7 +863,7 @@ void settingsUI_open(lv_obj_t *returnScreen)
     lv_obj_set_style_radius(settingsContent, 8, LV_PART_MAIN);
     lv_obj_set_style_border_width(settingsContent, 1, LV_PART_MAIN);
     lv_obj_set_style_border_color(settingsContent, BORDER, LV_PART_MAIN);
-    lv_obj_add_flag(settingsContent, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(settingsContent, true);
 
     // This first settings release opens the Wi-Fi category by default.
     makeLabel(nav, "РАЗДЕЛИ", 8, 8);
