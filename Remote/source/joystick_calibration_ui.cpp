@@ -863,4 +863,5 @@ void joystickCalibrationUI_close()
     lv_obj_t *old=calScreen;calScreen=nullptr;lv_obj_delete_async(old);
 }
 
+// Report whether the calibration page is the currently active LVGL screen.
 bool joystickCalibrationUI_isOpen(){return calScreen&&lv_screen_active()==calScreen;}

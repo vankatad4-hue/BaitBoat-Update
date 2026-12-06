@@ -743,3 +743,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Documented bounded bridge command/read retries, CE control, nRF register and pipe setup, TX/RX FIFO service, frame validation, queue ownership and transport readiness/diagnostic accessors.
 - Targeted signature scan and `git diff --check` pass. No firmware build, radio test or physical acceptance was run; RF remains gated by the existing signoff policy.
+
+### Remote SC16IS750 bridge contracts and usage audit — 2026-12-06
+
+- Added direct contracts for bridge register/FIFO operations, Stream behavior, E22 mode/reset/AUX, guarded commissioning/recovery and bounded read/write verification. Added the missing calibration-screen active-state accessor contract.
+- Usage search confirms SC16IS750 is live Boat radio code (`boat_radio.cpp`) and is exercised by radio preflight/hardware-bench sources, so it is retained rather than archived as dead code. Targeted function scan and `git diff --check` pass; no build or hardware test was run.

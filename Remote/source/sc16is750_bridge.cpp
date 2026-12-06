@@ -15,9 +15,11 @@ static constexpr uint8_t REG_IOSTATE=0x0B;
 static constexpr uint8_t REG_IOCONTROL=0x0E;
 static constexpr uint8_t LSR_DATA_READY=0x01;
 
+// Bind the UART bridge to the supplied shared I2C bus and device address.
 SC16IS750Bridge::SC16IS750Bridge(TwoWire &wire,uint8_t address)
     : wire_(wire),address_(address),peekByte_(-1),rxLevelCache_(0),ready_(false) {}
 
+// Write one bridge register only while the Remote task owns the shared I2C bus.
 bool SC16IS750Bridge::writeReg(uint8_t reg,uint8_t value) {
     if(!flytec_rtos::remoteI2cAllowed())return false;
     wire_.beginTransmission(address_);
@@ -25,6 +27,7 @@ bool SC16IS750Bridge::writeReg(uint8_t reg,uint8_t value) {
     wire_.write(value);
     return wire_.endTransmission()==0;
 }
+// Read one bridge register using repeated-start I2C while the owner gate is open.
 bool SC16IS750Bridge::readReg(uint8_t reg,uint8_t &value) {
     if(!flytec_rtos::remoteI2cAllowed())return false;
     wire_.beginTransmission(address_);
@@ -34,10 +37,12 @@ bool SC16IS750Bridge::readReg(uint8_t reg,uint8_t &value) {
     value=(uint8_t)wire_.read();
     return true;
 }
+// Probe the bridge by reading its line-status register.
 bool SC16IS750Bridge::ping() {
     uint8_t lsr=0;
     return readReg(REG_LSR,lsr);
 }
+// Initialize the fixed 9600-baud UART, FIFO and E22 GPIO profile outside commissioning lock.
 bool SC16IS750Bridge::begin(uint32_t baud) {
     if(commissioningLocked_)return false;
     applicationBeginAttempted_=true;ready_=false;
@@ -60,10 +65,12 @@ bool SC16IS750Bridge::begin(uint32_t baud) {
     ready_=ping();
     return ready_;
 }
+// Require commissioning lock, live isolation proof and bounded owner-controlled I2C.
 bool SC16IS750Bridge::commissioningAllowed()const {
     return commissioningLocked_&&!commissioningFault_&&flytec_rtos::remoteI2cAllowed()&&
            wire_.getTimeOut()>0&&wire_.getTimeOut()<=20U&&isolation_&&isolation_(isolationContext_);
 }
+// Lock normal UART access after proving authorization, isolation, drained RX and E22 AUX readiness.
 bool SC16IS750Bridge::lockForCommissioning(const flytec_rtos::E22CommissioningPermit& permit,
                                            flytec_rtos::E22IsolationProbe isolation,void* context) {
     if(commissioningLocked_||!ready_||!permit.valid()||!flytec_rtos::remoteI2cAllowed()||
@@ -77,6 +84,7 @@ bool SC16IS750Bridge::lockForCommissioning(const flytec_rtos::E22CommissioningPe
     }
     rxLevelCache_=0;return true;
 }
+// Attach to an already isolated prepared bridge for a bounded read-only offline recovery check.
 bool SC16IS750Bridge::attachOfflineRecovery(const flytec_rtos::E22CommissioningPermit& permit,
                                              flytec_rtos::E22IsolationProbe isolation,void* context){
     if(applicationBeginAttempted_||commissioningLocked_||ready_||!permit.valid()||!flytec_rtos::remoteI2cAllowed()||
@@ -89,6 +97,7 @@ bool SC16IS750Bridge::attachOfflineRecovery(const flytec_rtos::E22CommissioningP
     }
     rxLevelCache_=0;return true;
 }
+// Change E22 baud only through the permit-gated helper and verify within the supplied time bound.
 bool SC16IS750Bridge::commissioningBaudVerified(uint32_t crystalHz,uint32_t baud,uint32_t limitMs) {
     if(!commissioningAllowed()||!limitMs||limitMs>500U||!flytec_rtos::sc16CommissioningDivisor(crystalHz,baud))return false;
     const uint32_t started=millis();
@@ -99,11 +108,13 @@ bool SC16IS750Bridge::commissioningBaudVerified(uint32_t crystalHz,uint32_t baud
     if(!ok)commissioningFault_=true;
     return ok;
 }
+// Read back GPIO direction and mode pins to confirm normal or configuration mode.
 bool SC16IS750Bridge::commissioningModeMatches(bool config){
     uint8_t dir=0,state=0;
     return commissioningAllowed()&&readReg(REG_IODIR,dir)&&dir==r30h_sc16::E22_GPIO_OUTPUT_MASK&&
            readGpio(state)&&(state&0x0BU)==(config?0x0AU:0x08U);
 }
+// Change E22 mode only after draining traffic, then require two bounded stable readbacks.
 bool SC16IS750Bridge::commissioningModeVerified(bool config,uint32_t limit){
     const uint32_t start=millis();auto read=[&](uint8_t r,uint8_t& v){return commissioningAllowed()&&readReg(r,v);};
     if(!commissioningAllowed()||!limit||limit>500U||!flytec_rtos::sc16CommissioningDrained(read)||!e22AuxReady()||
@@ -124,20 +135,24 @@ bool SC16IS750Bridge::commissioningModeVerified(bool config,uint32_t limit){
     }
     commissioningFault_=true;return false;
 }
+// Validate the UART framing/error state and return the current bounded RX byte count.
 bool SC16IS750Bridge::commissioningRxCount(unsigned& count){
     uint8_t lcr=0,lsr=0,rx=0;
     if(!commissioningAllowed()||!readReg(REG_LCR,lcr)||lcr!=3||!readReg(REG_LSR,lsr)||(lsr&0x9EU)||
        !readReg(REG_RXLVL,rx)||rx>64)return false;
     count=rx;return true;
 }
+// Read one recovery byte only when commissioning checks confirm a nonempty healthy RX FIFO.
 bool SC16IS750Bridge::commissioningReadByte(uint8_t& b){
     unsigned count=0;return commissioningRxCount(count)&&count&&readFifo(&b,1)==1;
 }
+// Confirm TX FIFO empty, UART idle and E22 AUX ready before a commissioning command.
 bool SC16IS750Bridge::commissioningTxIdle(){
     uint8_t lcr=0,lsr=0,tx=0;
     return commissioningAllowed()&&readReg(REG_LCR,lcr)&&lcr==3&&readReg(REG_TXLVL,tx)&&tx==64&&
            readReg(REG_LSR,lsr)&&(lsr&0x40U)&&!(lsr&0x9EU)&&e22AuxReady();
 }
+// Send one permit-validated E22 configuration command through the bounded FIFO write path.
 bool SC16IS750Bridge::commissioningConfigWrite(const uint8_t* cmd,unsigned n){
     if(!commissioningModeMatches(true)||!commissioningTxIdle()||!flytec_rtos::e22CommissioningCommand(cmd,n,n==3?12:4))return false;
     // One small I2C FIFO transaction, only with DLAB verified clear.
@@ -145,15 +160,19 @@ bool SC16IS750Bridge::commissioningConfigWrite(const uint8_t* cmd,unsigned n){
     for(unsigned i=0;i<n;++i)wire_.write(cmd[i]);
     return wire_.endTransmission()==0;
 }
+// Set SC16IS750 GPIO direction only before commissioning lock has disabled normal writes.
 bool SC16IS750Bridge::setGpioDirection(uint8_t mask) {
     return !commissioningLocked_&&writeReg(REG_IODIR,mask);
 }
+// Set SC16IS750 GPIO output state only before commissioning lock.
 bool SC16IS750Bridge::setGpioState(uint8_t state) {
     return !commissioningLocked_&&writeReg(REG_IOSTATE,state);
 }
+// Read the current SC16IS750 GPIO levels for E22 mode/reset/AUX checks.
 bool SC16IS750Bridge::readGpio(uint8_t &state) {
     return readReg(REG_IOSTATE,state);
 }
+// Set E22 M0/M1 pins while preserving other expander state and respecting commissioning lock.
 bool SC16IS750Bridge::setE22Mode(bool m0,bool m1) {
     if(commissioningLocked_)return false;
     uint8_t state=0;
@@ -161,6 +180,7 @@ bool SC16IS750Bridge::setE22Mode(bool m0,bool m1) {
     state=(uint8_t)((state & ~0x03) | (m0?0x01:0) | (m1?0x02:0));
     return setGpioState(state);
 }
+// Assert or release E22 reset while preserving mode/AUX pins and respecting the lock.
 bool SC16IS750Bridge::setE22Reset(bool released) {
     if(commissioningLocked_)return false;
     uint8_t state=0;
@@ -168,14 +188,17 @@ bool SC16IS750Bridge::setE22Reset(bool released) {
     if(released) state|=0x08; else state&=(uint8_t)~0x08;
     return setGpioState(state);
 }
+// Report the E22 AUX GPIO level used as its module-ready handshake.
 bool SC16IS750Bridge::e22AuxReady() {
     uint8_t state=0;
     return readGpio(state) && ((state&0x04)!=0);
 }
+// Return UART FIFO free byte capacity when the normal application bridge is ready.
 int SC16IS750Bridge::availableForWrite() {
     uint8_t level=0;
     return ready_&&readReg(REG_TXLVL,level)?r30h_sc16::freeTxSlots(level):0;
 }
+// Return cached/read UART bytes available without consuming the peeked byte.
 int SC16IS750Bridge::available() {
     if(!ready_) return 0;
     uint8_t level=0;
@@ -183,6 +206,7 @@ int SC16IS750Bridge::available() {
     rxLevelCache_=level;
     return level + (peekByte_>=0 ? 1:0);
 }
+// Read and retain one UART byte without consuming it; disabled during commissioning lock.
 int SC16IS750Bridge::peek() {
     if(commissioningLocked_)return -1;
     if(peekByte_>=0) return peekByte_;
@@ -194,6 +218,7 @@ int SC16IS750Bridge::peek() {
     peekByte_=b;
     return peekByte_;
 }
+// Consume one retained or FIFO UART byte; disabled during commissioning lock.
 int SC16IS750Bridge::read() {
     if(commissioningLocked_)return -1;
     if(peekByte_>=0) { int v=peekByte_; peekByte_=-1; return v; }
@@ -204,6 +229,7 @@ int SC16IS750Bridge::read() {
     --rxLevelCache_;
     return b;
 }
+// Drain the UART RX FIFO in bounded Wire-sized chunks and stop on a short transfer.
 size_t SC16IS750Bridge::readFifo(uint8_t *data,size_t length) {
     if(!flytec_rtos::remoteI2cAllowed())return 0;
     size_t total=0;
@@ -220,6 +246,7 @@ size_t SC16IS750Bridge::readFifo(uint8_t *data,size_t length) {
     }
     return total;
 }
+// Fill the UART TX FIFO in bounded Wire chunks, rechecking free capacity each pass.
 size_t SC16IS750Bridge::writeFifo(const uint8_t *data,size_t length) {
     if(commissioningLocked_)return 0;
     if(!flytec_rtos::remoteI2cAllowed())return 0;
@@ -244,8 +271,11 @@ size_t SC16IS750Bridge::writeFifo(const uint8_t *data,size_t length) {
     }
     return total;
 }
+// Write one byte through the shared bounded UART FIFO helper.
 size_t SC16IS750Bridge::write(uint8_t value) { return writeFifo(&value,1); }
+// Write a byte range through the shared bounded UART FIFO helper.
 size_t SC16IS750Bridge::write(const uint8_t *buffer,size_t size) { return writeFifo(buffer,size); }
+// Wait a bounded interval for TX FIFO drain unless commissioning lock has taken ownership.
 void SC16IS750Bridge::flush() {
     if(commissioningLocked_)return;
     const uint32_t start=millis();
