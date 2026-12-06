@@ -1668,3 +1668,10 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Removed the dated sonar update and explicit firmware release markers from the root README; retained a concise current sonar concept and its unverified hardware limits. Revision details remain in the project revision log.
 - README scan confirms no dated milestone/update paragraph or firmware package-marker list remains. No source behavior changed.
+
+### Source usage audit — 2026-12-06
+
+- Confirmed the Remote SC18IS606 bridge is live firmware code: Remote/source/boat_radio.cpp constructs Sc18is606WireIo and Sc18is606NrfLink; the worker compile target and SC18IS606 host tests also consume the implementation. Retain the bridge files.
+- Confirmed the Sonar ESP32 ADC DMA capture, TUSS4470 SPI transport, UART transmitter, and ADC temperature reader are intentionally compile-only commissioning adapters. The standalone Sonar target includes src/*.cpp and has dedicated ADC/SPI/UART/temperature API compile profiles; src/main.cpp does not instantiate the sensor path and hardware enable remains compile-locked off. Their missing production caller is an explicit integration gap, not evidence that these adapters are obsolete.
+- No source files were removed or merged from this usage audit. Removing the isolated adapters would erase reviewed integration work without reducing the active firmware's runtime footprint.
+- The local branch was fetched from origin/platformio-unified-r30h20; no upstream commits were ahead and the working tree was clean at cd76c3c5 before this documentation update. No build, test, or hardware run was performed.

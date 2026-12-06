@@ -793,3 +793,9 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Removed the dated sonar update and explicit firmware release markers from the root README; retained a concise current sonar concept and its unverified hardware limits. Revision details remain in the project revision log.
 - README scan confirms no dated milestone/update paragraph or firmware package-marker list remains. No source behavior changed.
+
+### Source usage audit — 2026-12-06
+
+- Verified the Remote SC18IS606 bridge has a production firmware caller, a worker compile caller, and host tests; retain its files.
+- Verified Sonar ADC DMA, TUSS4470 SPI, UART transmit, and ADC temperature adapters are included by the compile-only target/API profiles but not instantiated by src/main.cpp. This is an intentional hardware commissioning/integration boundary, not safe dead-code removal.
+- No source code was changed. Branch fetch confirmed no upstream advance before this note; no build, test, or physical validation was run.
