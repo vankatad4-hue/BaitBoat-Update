@@ -33,6 +33,7 @@ struct DrawTarget {
     bool invalidRow;
 };
 
+// Convert one decoded PNG scanline into its assigned RGB565 output-row segment.
 int drawPngRow(PNGDRAW *line)
 {
     // Copy one validated-width PNG row into the PSRAM RGB565 tile buffer and
@@ -50,6 +51,7 @@ int drawPngRow(PNGDRAW *line)
     return 1;
 }
 
+// Decode queued PNG buffers on the worker task and publish completed RGB565 tiles.
 void workerTask(void *)
 {
     // Consume a single borrowed PNG job on the dedicated core-0 worker, decode
@@ -105,6 +107,7 @@ void workerTask(void *)
 
 } // namespace
 
+// Initialize PNG decoder worker queues and synchronization before accepting map tiles.
 bool onlineTileDecode_begin()
 {
     // Start the low-priority pinned decoder once; report task-allocation failure
@@ -124,6 +127,7 @@ bool onlineTileDecode_begin()
     return true;
 }
 
+// Return the current decoder lifecycle state for the renderer scheduler.
 OnlineTileDecodeState onlineTileDecode_state()
 {
     // Return a synchronized snapshot of the worker lifecycle state.
@@ -133,6 +137,7 @@ OnlineTileDecodeState onlineTileDecode_state()
     return state;
 }
 
+// Queue an owned PNG result for bounded asynchronous decode into PSRAM RGB565 pixels.
 bool onlineTileDecode_submit(const online_tile_request::TileKey &key,
                              const uint8_t *pngData, size_t pngSize)
 {
@@ -153,6 +158,7 @@ bool onlineTileDecode_submit(const online_tile_request::TileKey &key,
     return accepted;
 }
 
+// Transfer one completed decode result and its pixel-buffer ownership to the renderer.
 bool onlineTileDecode_takeResult(OnlineTileDecodeResult &result)
 {
     // Transfer one completed RGB565 allocation to the caller and reserve the
@@ -170,6 +176,7 @@ bool onlineTileDecode_takeResult(OnlineTileDecodeResult &result)
     return ready;
 }
 
+// Free any result-owned pixel buffer and clear its key/state metadata.
 void onlineTileDecode_releaseResult(OnlineTileDecodeResult &result)
 {
     // Free caller-owned decoded pixels and return the worker to its idle state.

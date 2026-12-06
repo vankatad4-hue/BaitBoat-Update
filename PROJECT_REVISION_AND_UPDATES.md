@@ -733,3 +733,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added direct function contracts for cache CRC/sidecar validation, path and storage gates, bounded read/write ownership, HTTP 304 revalidation, and cache transaction state/release APIs.
 - Targeted signature scan and `git diff --check` pass. The source file uses CRLF in the repository; the editor emitted a line-ending warning during the check. No build, test, network fetch or hardware check was run.
+
+### Remote online-tile client and decoder contracts — 2026-12-06
+
+- Added direct implementation contracts for bounded HTTP header handling, request-worker scheduling, result-buffer ownership, asynchronous PNG decode, and renderer handoff/release.
+- Targeted signature scan and `git diff --check` pass. Git reported its CRLF normalization warning for the edited client source; no build, HTTPS request, decode test or hardware check was run.

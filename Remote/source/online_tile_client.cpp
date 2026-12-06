@@ -25,6 +25,7 @@ OnlineTileClientRequest queuedRequest = {};
 OnlineTileClientResult completedResult = {};
 TaskHandle_t workerTaskHandle = nullptr;
 
+// Copy one bounded HTTP validator/header field and terminate it for cache metadata.
 bool copyHeader(String value, char *destination, size_t capacity)
 {
     // Copy an HTTP header into its fixed protocol field, rejecting truncation
@@ -40,6 +41,7 @@ bool copyHeader(String value, char *destination, size_t capacity)
     return true;
 }
 
+// Accept only a terminated, printable validator value safe to persist and reuse in HTTP headers.
 bool isSafeValidator(const char *text, size_t capacity)
 {
     // Allow absent validators but reject unterminated or control-character
@@ -56,6 +58,7 @@ bool isSafeValidator(const char *text, size_t capacity)
     return length < capacity;
 }
 
+// Publish one completed request result under the worker's result lock.
 void publish(OnlineTileClientResult &result)
 {
     // Atomically hand the completed result and its PSRAM buffer to the UI-side
@@ -68,6 +71,7 @@ void publish(OnlineTileClientResult &result)
     portEXIT_CRITICAL(&stateMux);
 }
 
+// Perform the bounded conditional tile HTTP request and validate status, size, PNG and ownership.
 OnlineTileClientResult performRequest(const OnlineTileClientRequest &request)
 {
     // Perform one bounded HTTPS tile transaction, validating response metadata
@@ -231,6 +235,7 @@ OnlineTileClientResult performRequest(const OnlineTileClientRequest &request)
     return result;
 }
 
+// Drain queued client requests on the network worker, keeping blocking HTTP work off the UI task.
 void workerTask(void *)
 {
     // Serialize the one-slot request queue on a low-priority task so TLS and
@@ -258,6 +263,7 @@ void workerTask(void *)
 
 } // namespace
 
+// Initialize the asynchronous HTTP client worker and its request/result synchronization state.
 bool onlineTileClient_begin()
 {
     // Start the online-map worker once; an already-created worker is reusable.
@@ -276,6 +282,7 @@ bool onlineTileClient_begin()
     return true;
 }
 
+// Return the current request-worker lifecycle state.
 OnlineTileClientState onlineTileClient_state()
 {
     // Return a consistent snapshot of the worker state without exposing its
@@ -286,6 +293,7 @@ OnlineTileClientState onlineTileClient_state()
     return state;
 }
 
+// Queue one validated tile request unless the client is stopped or another request is active.
 bool onlineTileClient_submit(const OnlineTileClientRequest &request)
 {
     // Accept exactly one validated XYZ request only while the previous result
@@ -305,6 +313,7 @@ bool onlineTileClient_submit(const OnlineTileClientRequest &request)
     return accepted;
 }
 
+// Move a published HTTP result to the caller, transferring any owned response buffer.
 bool onlineTileClient_takeResult(OnlineTileClientResult &result)
 {
     // Move one finished response into caller ownership and hold the request
@@ -322,6 +331,7 @@ bool onlineTileClient_takeResult(OnlineTileClientResult &result)
     return ready;
 }
 
+// Free any result-owned PNG buffer and clear the caller's result object.
 void onlineTileClient_releaseResult(OnlineTileClientResult &result)
 {
     // Free caller-owned response memory and reopen the single-request slot.
