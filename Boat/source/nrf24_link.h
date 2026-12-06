@@ -6,19 +6,31 @@
 
 class NRF24Link {
 public:
+    // Bind CE/CSN pins, SPI peripheral and channel before any hardware initialization.
     NRF24Link(int cePin,int csnPin,SPIClass *spiBus,uint8_t channel=76,int sck=-1,int miso=-1,int mosi=-1);
+    // Configure the role-specific pipes and initialize the RF24 hardware.
     bool begin(bool remoteRole);
     // Owner only, after successful hardware initialization. RF inactivity unverified.
     void shutdownInitialized();
+    // Stop admitting traffic and clear queued RX without changing RF24 power state.
     void disableAdmission(){ready_=false;rxHead_=rxTail_=rxQueueCount_=0;} // owner only; does not stop RF
+    // Service pending TX and drain a bounded batch of validated RX frames.
     void update();
+    // Start one frame transmission and report whether it entered the hardware TX path.
     bool sendFrame(const RadioFrame &frame);
+    // Pop one validated software-queued frame after update() has serviced the radio.
     bool receiveFrame(RadioFrame &frame);
+    // Report initialized software readiness for new traffic.
     bool ready() const { return ready_; }
+    // Report whether an RF24 transmission awaits its completion indication.
     bool txPending() const { return txPending_; }
+    // Return the local result of the most recently completed transmission.
     bool lastTxSuccess() const { return lastTxSuccess_; }
+    // Return the number of frames admitted to the RF24 transmit path.
     uint32_t txCount() const { return txCount_; }
+    // Return the number of CRC-checked frames queued from the RF24 receive path.
     uint32_t rxCount() const { return rxCount_; }
+    // Return the number of failed or timed-out local transmissions.
     uint32_t txFailCount() const { return txFailCount_; }
     // Owner-task diagnostic only: full queue observations, not lost frames.
     uint32_t rxFullPollCount() const { return rxFullPollCount_; }

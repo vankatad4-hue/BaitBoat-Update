@@ -768,3 +768,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Added direct contracts for little-endian wire helpers, heartbeat/ACK/telemetry subtype decoding, field range and reserved-byte checks, and status/battery/GNSS/navigation/sonar payload encoders.
 - Targeted signature scan and `git diff --check` pass. This was documentation-only; no build, test or radio interoperability check was run.
+
+### Boat motor-stage and NRF24 API contracts — 2026-12-06
+
+- Documented the MDD20A stage's output-off/disable/validated-write lifecycle and NRF24 profile setup, asynchronous TX completion, bounded RX queue, local readiness/results and shutdown behavior.
+- Targeted signature scan and `git diff --check` pass. Motor stage remains unattached pending independent STOP/rail/watchdog/gate and feedback acceptance; no build or radio/hardware test was run.

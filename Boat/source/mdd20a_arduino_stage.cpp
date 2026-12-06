@@ -1,4 +1,5 @@
 #include "mdd20a_arduino_stage.h"
+// Drive all configured actuator outputs to their inactive low/off state.
 void Mdd20aArduinoStage::outputOff() {
  if(pins_.permit>=0)digitalWrite(pins_.permit,LOW);
  if(pwmLeftAttached_)ledcWrite(pins_.pwmLeft,0);
@@ -7,10 +8,12 @@ void Mdd20aArduinoStage::outputOff() {
  if(pins_.dirRight>=0)digitalWrite(pins_.dirRight,LOW);
  if(pins_.watchdogEdge>=0)digitalWrite(pins_.watchdogEdge,LOW);
 }
+// Force all outputs inactive, latch a safety fault and revoke stage readiness.
 void Mdd20aArduinoStage::disable() {
  outputOff();
  safety_.fault();ready_=false;
 }
+// Configure audited pins and PWM channels while actuator supply is disconnected.
 bool Mdd20aArduinoStage::begin(const Mdd20aDirectProfile &p,uint64_t allowed,
                                bool reverseL,bool reverseR,uint16_t pwmMax,uint16_t reverseMs) {
  // Call only before actuator supply is connected. Pin output selection is
@@ -30,6 +33,7 @@ bool Mdd20aArduinoStage::begin(const Mdd20aDirectProfile &p,uint64_t allowed,
  if(!pwmLeftAttached_||!pwmRightAttached_) {disable();return false;}
  outputOff();ready_=true;return true;
 }
+// Apply a safety-validated motor request; any prepare/PWM fault disables the stage.
 bool Mdd20aArduinoStage::write(const BoatActuatorOutput &request,
                                const Mdd20aDirectFeedback &feedback,uint32_t now) {
  if(!ready_)return false;
