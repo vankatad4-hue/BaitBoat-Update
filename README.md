@@ -26,9 +26,7 @@ These are compile-only targets. A successful build or host simulation does not e
 
 - **Boat:** ESP32-S3 controller, GNSS/compass, nRF24 primary radio, E22 backup radio, motor driver, and release controller.
 - **Remote:** Waveshare ESP32-S3 touchscreen controller with LVGL, primary and backup radio links, joysticks, and SD-backed offline maps.
-- **Official firmware markers:** Boat VER014 and Remote VER028.
-
-**Sonar design — 2026-12-01 update:** The current concept is one custom shield combining a dedicated ESP32 sonar coprocessor and TUSS4470 circuit. The separate Open Echo shield is superseded; its repository remains a software/reference source only. The Lucky D+T 200 kHz / 45° transducer and its digital temperature output remain unverified against the selected monitor and have no confirmed pinout/protocol. The shield is still a concept, not a fabrication-ready PCB.
+**Sonar:** The current concept is one custom shield combining a dedicated ESP32 sonar coprocessor and TUSS4470 circuit. The separate Open Echo shield is superseded; its repository remains a software/reference source only. The Lucky D+T 200 kHz / 45° transducer and its digital temperature output remain unverified against the selected monitor and have no confirmed pinout/protocol. The shield is still a concept, not a fabrication-ready PCB.
 
 ## Operational status
 

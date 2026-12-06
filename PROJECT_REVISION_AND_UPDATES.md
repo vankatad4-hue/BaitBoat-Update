@@ -788,3 +788,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Archived the Google-only map design/contract and ver028 offline renderer snapshot because their implementation status predates current OSM integration. Archived mission NVS test plans ver026/027; the SD-backed ver028 checklist remains current.
 - Updated Remote master status, changelog, archived historical links and this checkpoint to point to current documents. Source behavior is unchanged; no build, test or hardware check was run.
+
+### README milestone cleanup — 2026-12-06
+
+- Removed the dated sonar update and explicit firmware release markers from the root README; retained a concise current sonar concept and its unverified hardware limits. Revision details remain in the project revision log.
+- README scan confirms no dated milestone/update paragraph or firmware package-marker list remains. No source behavior changed.
