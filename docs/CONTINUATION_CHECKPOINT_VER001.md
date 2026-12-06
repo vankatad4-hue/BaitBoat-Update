@@ -1770,3 +1770,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - The Remote ACK tracker classifies `DUPLICATE` as terminal, but the Sonar power-button handler previously handled only EXECUTED, REJECTED, and TIMEOUT. A duplicate terminal ACK could leave the button disabled indefinitely.
 - The handler now clears its pending state and re-enables the button for a duplicate ACK while preserving the prior assumed standby state and showing an unconfirmed-status message. This does not treat deduplication as proof of the coprocessor's current power state.
 - Static call-site review and line-ending-aware `git diff --check` pass. No build or test was run; sonar and UART activation gates remain disabled.
+
+### Sonar power state after Remote restart — 2026-12-06
+
+- The Remote previously initialized Sonar standby as false, implicitly assuming the coprocessor was awake after every Remote restart. If Sonar had remained in deep sleep, the initial Sonar Off command was sent without the wake pulse and could only time out; the UI then kept offering the same ineffective action.
+- Startup now marks the power state unknown, offers Sonar On to wake/establish state, and records the local state only after the correlated EXECUTED response. Until then, the status explicitly remains unknown; this does not assert AFE enable or sensor acquisition.
+- Static source-path review and line-ending-aware `git diff --check` pass. No build/test or hardware check was performed; power and acquisition gates remain disabled.

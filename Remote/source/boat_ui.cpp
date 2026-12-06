@@ -547,6 +547,9 @@ static lv_obj_t *sonarReplayButton = nullptr;
 static lv_obj_t *sonarReplayButtonLabel = nullptr;
 static lv_obj_t *sonarViewHint = nullptr;
 static bool sonarSoftwareStandby = false;
+// A Remote restart loses its local copy of Sonar power state; require an
+// acknowledged wake command before offering Sonar Off as the next action.
+static bool sonarPowerStateKnown = false;
 static bool sonarReplayActive = false;
 static uint32_t sonarReplayLastTickMs = 0U;
 static uint8_t sonarReplayProfileId = 0U;
@@ -1055,16 +1058,16 @@ static void createSonarPanel()
     },LV_EVENT_CLICKED,nullptr);
     sonarPowerButton=lv_button_create(sonarPanel);
     lv_obj_set_size(sonarPowerButton,108,26);lv_obj_set_pos(sonarPowerButton,266,5);
-    lv_obj_set_style_bg_color(sonarPowerButton,lv_color_hex(0x7A342B),LV_PART_MAIN);
+    lv_obj_set_style_bg_color(sonarPowerButton,lv_color_hex(0x246B38),LV_PART_MAIN);
     lv_obj_set_style_radius(sonarPowerButton,6,LV_PART_MAIN);
     sonarPowerButtonLabel=lv_label_create(sonarPowerButton);
-    lv_label_set_text(sonarPowerButtonLabel,"Sonar Off");lv_obj_center(sonarPowerButtonLabel);
+    lv_label_set_text(sonarPowerButtonLabel,"Sonar On");lv_obj_center(sonarPowerButtonLabel);
     lv_obj_add_event_cb(sonarPowerButton,[](lv_event_t *event){
         if(lv_event_get_code(event)!=LV_EVENT_CLICKED)return;
         lv_event_stop_bubbling(event);
         if (sonarPowerRequestPending) return;
         uint16_t commandId = 0U;
-        const bool requestedEnabled = sonarSoftwareStandby;
+        const bool requestedEnabled = !sonarPowerStateKnown || sonarSoftwareStandby;
         if (!boatCommands_setSonarEnabled(requestedEnabled, &commandId)) {
             if (sonarStatus) lv_label_set_text(sonarStatus, "СОНАР: ЗАЯВКАТА НЕ Е ИЗПРАТЕНА");
             return;
@@ -1500,6 +1503,7 @@ void updateBoatScreen(const BoatState &state)
         if (boatRadio_getCommandAck(sonarPowerCommandId, ack)) {
             if (ack.state == RADIO_CMD_ACK_EXECUTED) {
                 sonarPowerRequestPending = false;
+                sonarPowerStateKnown = true;
                 sonarSoftwareStandby = !sonarPowerRequestedEnabled;
                 lv_label_set_text(sonarPowerButtonLabel, sonarSoftwareStandby ? "Sonar On" : "Sonar Off");
                 lv_obj_set_style_bg_color(sonarPowerButton,
@@ -1571,6 +1575,8 @@ void updateBoatScreen(const BoatState &state)
             lv_label_set_text(sonarStatus, "SONAR ESP32 DEEP SLEEP • AFE POWER UNVERIFIED");
         } else if (state.sonarSimulationProfileValid) {
             lv_label_set_text(sonarStatus, "СОНАР: СИМУЛАЦИЯ • НЕ Е РЕАЛНО ИЗМЕРВАНЕ");
+        } else if (!sonarPowerStateKnown) {
+            lv_label_set_text(sonarStatus, "СОНАР: НЕИЗВЕСТНО СЪСТОЯНИЕ • НАТИСНИ ON");
         } else if (sonarTopViewDepthValid) {
             if (!state.sonarEchoProfileValid) {
                 lv_label_set_text(sonarStatus, "НЯМА СВЕЖ ЕХО-ПРОФИЛ");
