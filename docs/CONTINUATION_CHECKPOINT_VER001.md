@@ -1685,3 +1685,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Moved the explicitly superseded R19 hardware-selection snapshot to Boat/docs/archive/revisions/. Updated its R20 link, the Boat master-status and progress-review historical links, and the archive index. The active authority remains R20 with the R27 INA231 override; no BOM selection changed.
 - git diff --check passes. No build, test, or hardware check was run.
+
+### Boat R4 integration archive — 2026-12-06
+
+- Archived the explicitly superseded, unverified R4 board-integration proposal and its GPIO candidate CSV. Repaired historical status links and the R5 cross-reference; active Boat hardware and pin authorities are unchanged.
+- git diff --check passes. No firmware or hardware checks were run.

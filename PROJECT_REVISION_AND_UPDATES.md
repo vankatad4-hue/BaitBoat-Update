@@ -809,3 +809,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Archived the explicitly superseded Boat R19 hardware-selection snapshot and repaired historical links. R20 plus the R27 INA231 override remains the active authority; no BOM decision changed.
 - git diff --check passes. No build, test, or physical validation was run.
+
+### Boat R4 integration archive — 2026-12-06
+
+- Archived the superseded R4 board-integration/GPIO candidate pair, repaired historical references and retained both records for traceability. No active hardware decision changed.
+- git diff --check passes; no build, test, or physical validation was performed.

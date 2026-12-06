@@ -15,3 +15,7 @@ Do not treat archived component recommendations, GPIO candidates, costs, or dime
 ## Archived hardware-selection snapshots
 
 - BOAT_HARDWARE_SELECTION_R19.md — superseded by the R20 hardware baseline and later R27 battery-sensing selection. The active authority index links the current selection.
+
+## Archived Boat integration candidates
+
+- BOAT_BOARD_INTEGRATION_R4.md and BOAT_HARDWARE_PIN_CONNECTIONS_R4.csv — unverified Heltec/companion-controller and GPIO candidates explicitly superseded by later hardware revisions. Retained for engineering history only.
