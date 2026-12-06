@@ -23,3 +23,6 @@ Do not treat archived component recommendations, GPIO candidates, costs, or dime
 ## Archived Boat electrical design drafts
 
 - `BOAT_ELECTRICAL_SCHEMATIC_DESIGN_R1.md`, `BOAT_ELECTRICAL_SCHEMATIC_DESIGN_R2.md`, and `BOAT_SCHEMATIC_CAPTURE_SHEETS_R2.md` — Heltec-era interface/capture drafts superseded by the current Boat baseline. They are historical only; no fabrication-ready schematic for the combined Boat + Sonar carrier is available.
+## Archived R5 Boat candidate set
+
+- `BOAT_BOARD_INTEGRATION_R5.md`, `BOAT_BOM_CANDIDATES_R5.md`, and `BOAT_HARDWARE_PIN_CONNECTIONS_R5.csv` — Heltec-era design/BOM/pin candidates superseded by later Boat baselines. Do not use for procurement or wiring.

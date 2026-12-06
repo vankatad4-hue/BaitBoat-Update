@@ -819,3 +819,7 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Archived three obsolete Heltec-era electrical drafts and removed stale “current schematic” pointers from Boat/Remote master status. Current assembly/concept documents are referenced without claiming a completed schematic.
 - `git diff --check` passes. No build, test, or physical validation was performed.
+### Boat R5 candidate archive — 2026-12-06
+
+- Moved the superseded R5 Boat board-integration/BOM/pin-schedule set into the revision archive and updated its supersession language. No active hardware choice changed.
+- `git diff --check` passes. No firmware or hardware checks were run.

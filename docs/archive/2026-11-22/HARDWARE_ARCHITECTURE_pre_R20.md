@@ -51,4 +51,4 @@ Calibrate the MPU-9250 magnetometer after final installation. Keep it away from 
 No final MCU GPIO assignments are approved yet. Verify the exact Heltec board pinout, GNSS UART/power, antenna clearances, sensor-board revision and connector electrical requirements before allocating pins or producing schematics.
 
 ## Active Boat controller decision — R5
-Heltec Tracker alone controls the MDD20A over direct PWM/DIR. No RP2040 or other companion MCU. Non-programmable I/O expansion may be evaluated for coil selection/feedback only. Independent electrical STOP/watchdog/one-hot protection remains mandatory. See [current R5 design](../Boat/docs/BOAT_BOARD_INTEGRATION_R5.md). This decision does not modify the Remote.
+Heltec Tracker alone controls the MDD20A over direct PWM/DIR. No RP2040 or other companion MCU. Non-programmable I/O expansion may be evaluated for coil selection/feedback only. Independent electrical STOP/watchdog/one-hot protection remains mandatory. See [current R5 design](../../../Boat/docs/archive/revisions/BOAT_BOARD_INTEGRATION_R5.md). This decision does not modify the Remote.
