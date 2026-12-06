@@ -1,4 +1,4 @@
-# Map integration checkpoint — 2026-12-05
+# Map integration checkpoint — 2026-12-06
 
 > Current software state: OSM viewport requests, PSRAM PNG decode, SD cache integration, attribution and ONLINE/AUTO/OFFLINE selection are implemented. AUTO can show a covered offline tile while the matching online tile loads/retries. Exact-host map and menu verification remains recorded below at its source commits; the latest project-wide audit commit `f8b55b5c56ec86d1a593d632542362aaa7452e46` also passed Boat/Remote/Sonar host, no-flash targets, inventory and package workflows. No physical Wi-Fi, SD, PSRAM, TLS, GPS rotation or screen acceptance is claimed. Map work is at the hardware/network acceptance boundary unless a reproducible source defect is found.
 
@@ -6,11 +6,11 @@
 
 ## Current branch and implementation state
 
-- Branch: `platformio-unified-r30h20`; online map implementation baseline `a2e88197d0cec4d85db8d8362e9b262015ce479d`; current menu/map source commit `7826e6179af4d43288574d0ba15574112668d1bb`; continuation docs commit `9bfffd76`.
+- Branch: `platformio-unified-r30h20`; online map implementation baseline `a2e88197d0cec4d85db8d8362e9b262015ce479d`; latest map code commit `2d525252ae28474ed658f3f7ad4f0d387a491722`; latest checkpoint update `c18a427d`.
 - Offline OSM-derived RGB565 map packs render from SD with boat-up orientation and GPS, Home, waypoint and route overlays. Desktop QGIS/PBF pack creation is documented; a real fishing-area pack still needs to be loaded and checked on the Remote.
 - Online OSM standard raster integration is now connected in source: viewport-only XYZ scheduling, one HTTPS tile request/result at a time, built-in CA validation, redirects disabled, bounded body/timeouts, PNG signature/IHDR checks, persistent chunked SD cache, CRC validation, ETag/Last-Modified revalidation, and `Cache-Control`/`Expires` policy handling.
 - New `Remote/source/online_tile_decode.{h,cpp}` uses PNGdec 1.1.7 for 256×256 row callbacks into a PSRAM RGB565 buffer. The low-priority worker performs no LVGL or SD operations; the renderer attaches finished buffers on the LVGL thread. Online attribution is shown while online tile imagery is visible.
-- Startup creates the HTTPS and decode workers. `mapSource_onlineAvailable()` gates online rendering on worker availability, Wi-Fi association, authenticated GPS UTC and successful reachability probe. Explicit ONLINE stays blank when that path is unavailable; AUTO selects the separately licensed/imported SD pack, and OFFLINE uses only that pack.
+- Startup creates the HTTPS and decode workers. `mapSource_onlineAvailable()` gates live HTTPS requests on worker availability, Wi-Fi association, authenticated GPS UTC and successful reachability probe. Explicit ONLINE may revisit a still-fresh cached viewport tile during a connectivity outage; expired entries require online revalidation. AUTO selects the separately licensed/imported SD pack when the online path is unavailable, and OFFLINE uses only that pack.
 - Exact-commit CI passed for the Remote PlatformIO target, Boat PlatformIO target, Remote portable host suite, conservative source inventory, ZIP packaging and standalone R30H-90 dual-core bench. The first build attempt exposed an invalid PlatformIO registry dependency name; the dependency now pins the official PNGdec 1.1.7 release commit (`64f9f3bc11cc1acb49f5bce823baae6ece910ba6`) from the upstream Git repository. This is build acceptance only. No physical Wi-Fi, SD, decoder, memory-pressure, tile-policy or display test has been performed.
 
 ## Online implementation limits and acceptance still required
