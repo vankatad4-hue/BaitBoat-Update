@@ -1603,3 +1603,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Documented coverage stats, tile read/cancel/start/step ownership, staged-pack validation and active style queries in implementation and API headers. Added an explicit standard string header for the implementation's `memcpy`/`strncpy` calls.
 - Targeted signature scan and `git diff --check` pass. This was an include hygiene fix plus documentation; no build, map import, test or hardware check was run.
+
+### Remote online-tile cache contracts — 2026-12-06
+
+- Added direct function contracts for cache CRC/sidecar validation, path and storage gates, bounded read/write ownership, HTTP 304 revalidation, and cache transaction state/release APIs.
+- Targeted signature scan and `git diff --check` pass. The source file uses CRLF in the repository; the editor emitted a line-ending warning during the check. No build, test, network fetch or hardware check was run.

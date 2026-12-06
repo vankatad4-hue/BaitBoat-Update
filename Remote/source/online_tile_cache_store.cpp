@@ -56,6 +56,7 @@ char activePngTempPath[132] = {};
 char activeMetaPath[136] = {};
 char activeMetaTempPath[140] = {};
 
+// Extend the cache's reflected CRC-32 state across one bounded byte range.
 uint32_t crc32Update(uint32_t crc, const uint8_t *data, size_t length)
 {
     // Extend the reflected CRC-32 state over a bounded byte range; streaming
@@ -68,12 +69,14 @@ uint32_t crc32Update(uint32_t crc, const uint8_t *data, size_t length)
     return crc;
 }
 
+// Compute a complete IEEE CRC-32 for one tile body or compact cache record.
 uint32_t crc32(const uint8_t *data, size_t length)
 {
     // Compute a complete IEEE CRC-32 for small fixed-format sidecar records.
     return crc32Update(0xFFFFFFFFUL, data, length) ^ 0xFFFFFFFFUL;
 }
 
+// Checksum every cache metadata field preceding the stored checksum member.
 uint32_t recordChecksum(const CacheRecord &record)
 {
     // Protect every sidecar field before recordCrc, excluding the checksum word.
@@ -81,6 +84,7 @@ uint32_t recordChecksum(const CacheRecord &record)
                   offsetof(CacheRecord, recordCrc));
 }
 
+// Validate an XYZ key and derive bounded image, metadata and staging paths for it.
 bool makePaths(const online_tile_request::TileKey &key)
 {
     // Validate the XYZ key and derive bounded image, metadata and staging paths
@@ -107,6 +111,7 @@ bool makePaths(const online_tile_request::TileKey &key)
     return true;
 }
 
+// Prevent SD cache work from competing with map reads or an active map-pack copy.
 bool noLongFileOwner()
 {
     // Avoid competing with SD consumers whose file handles are held across
@@ -116,6 +121,7 @@ bool noLongFileOwner()
     return !offlineMap_tileReadActive() && !mapCopy_active();
 }
 
+// Check free-card capacity for the staged/final write while preserving the cache reserve.
 bool enoughCardSpaceFor(uint32_t pngBytes)
 {
     // Reserve ten percent of the SD card and account for temporary plus final
@@ -132,6 +138,7 @@ bool enoughCardSpaceFor(uint32_t pngBytes)
     return used <= total - reserve && required <= (total - reserve) - used;
 }
 
+// Verify cache record identity, freshness fields and checksum against the requested tile key.
 bool recordValid(const CacheRecord &record, const online_tile_request::TileKey &key)
 {
     // Reject malformed, mismatched, unsupported or checksum-invalid metadata
@@ -147,6 +154,7 @@ bool recordValid(const CacheRecord &record, const online_tile_request::TileKey &
         strnlen(record.lastModified, sizeof(record.lastModified)) < sizeof(record.lastModified);
 }
 
+// Read exactly one fixed-size sidecar record and close the SD handle before returning.
 bool readRecord(const char *path, CacheRecord &record)
 {
     // Load exactly one sidecar record and close its handle before returning.
@@ -160,6 +168,7 @@ bool readRecord(const char *path, CacheRecord &record)
     return ok;
 }
 
+// Write a metadata sidecar and reread it so short or corrupted writes are rejected.
 bool writeRecordFile(const char *path, CacheRecord &record)
 {
     // Write and reread one sidecar record so a short/corrupt metadata write is
@@ -178,6 +187,7 @@ bool writeRecordFile(const char *path, CacheRecord &record)
         verify.recordCrc == record.recordCrc;
 }
 
+// Release partial cached-tile memory and publish a failed read transaction state.
 void failRead()
 {
     // Free a partially filled PSRAM tile and publish one failed read state.
@@ -187,6 +197,7 @@ void failRead()
     cacheState = ONLINE_TILE_CACHE_FAILED;
 }
 
+// Release the borrowed HTTP response and publish the completed cache-write outcome.
 void finishWrite(bool stored)
 {
     // Release the borrowed HTTP pointer and publish the final write result.
@@ -195,6 +206,7 @@ void finishWrite(bool stored)
     cacheState = ONLINE_TILE_CACHE_WRITE_READY;
 }
 
+// Build a checksummed sidecar record only from a validated successful HTTP tile response.
 bool buildRecord(const OnlineTileClientResult &response, CacheRecord &record)
 {
     // Convert a validated HTTP 200 response into persistent metadata only when
@@ -237,6 +249,7 @@ bool buildRecord(const OnlineTileClientResult &response, CacheRecord &record)
 
 } // namespace
 
+// Initialize cache state only when the caller and lake-storage subsystem both confirm SD readiness.
 bool onlineTileCache_begin(bool sdReady)
 {
     // Enable the cache only after both the caller and lake-storage layer confirm
@@ -246,12 +259,14 @@ bool onlineTileCache_begin(bool sdReady)
     return cacheState == ONLINE_TILE_CACHE_IDLE;
 }
 
+// Return the current cooperative cache transaction state for scheduler/UI decisions.
 OnlineTileCacheState onlineTileCache_state()
 {
     // Expose the cache transaction stage to the renderer's cooperative scheduler.
     return cacheState;
 }
 
+// Validate a cache entry, allocate one PSRAM output buffer and schedule its bounded SD read.
 bool onlineTileCache_startRead(const online_tile_request::TileKey &key)
 {
     // Validate metadata and allocate one PSRAM response buffer, then schedule a
@@ -308,6 +323,7 @@ bool onlineTileCache_startRead(const online_tile_request::TileKey &key)
     return true;
 }
 
+// Clear a failed read/write transaction so callers may retry or fall back to online fetch.
 void onlineTileCache_clearFailure()
 {
     // Return a failed cache transaction to idle so the caller may fetch online.
@@ -316,6 +332,7 @@ void onlineTileCache_clearFailure()
     cacheState = ONLINE_TILE_CACHE_IDLE;
 }
 
+// Transfer a completed cached PNG and its slot token to the caller exactly once.
 bool onlineTileCache_takeRead(OnlineTileCacheRead &read)
 {
     // Transfer a completed cached body and its slot token to the caller; the
@@ -329,6 +346,7 @@ bool onlineTileCache_takeRead(OnlineTileCacheRead &read)
     return true;
 }
 
+// Free a caller-owned PNG buffer and release the cache slot held by its read token.
 void onlineTileCache_releaseRead(OnlineTileCacheRead &read)
 {
     // Free the caller-owned cached PNG and release the held cache slot once.
@@ -341,6 +359,7 @@ void onlineTileCache_releaseRead(OnlineTileCacheRead &read)
         cacheState = ONLINE_TILE_CACHE_IDLE;
 }
 
+// Remove all image/metadata/temp files for an invalid entry when no long-lived SD owner exists.
 bool onlineTileCache_invalidate(const online_tile_request::TileKey &key)
 {
     // Remove image, metadata and temporary files for a corrupt entry only when
@@ -360,6 +379,7 @@ bool onlineTileCache_invalidate(const online_tile_request::TileKey &key)
     return true;
 }
 
+// Validate response, policy, storage and capacity before scheduling an atomic cache write.
 bool onlineTileCache_startWrite(const OnlineTileClientResult &response)
 {
     // Validate cache policy, space and response ownership before borrowing the
@@ -422,6 +442,7 @@ bool onlineTileCache_startWrite(const OnlineTileClientResult &response)
     return true;
 }
 
+// Consume one completed write result and release the cache transaction for later work.
 bool onlineTileCache_writeReady(bool &stored)
 {
     // Return the completed write outcome and reopen the cache slot for the next
@@ -433,6 +454,7 @@ bool onlineTileCache_writeReady(bool &stored)
     return true;
 }
 
+// Refresh validators/expiry for a matching cached PNG after a valid conditional HTTP 304.
 bool onlineTileCache_revalidate304(const OnlineTileClientResult &response)
 {
     // Refresh validators and expiry for a matching cached body after HTTP 304;
@@ -498,6 +520,7 @@ bool onlineTileCache_revalidate304(const OnlineTileClientResult &response)
     return true;
 }
 
+// Advance one bounded SD operation and verify full-body CRC before publishing cache success.
 void onlineTileCache_service()
 {
     // Advance one bounded 4 KiB SD operation and verify the full PNG CRC before
