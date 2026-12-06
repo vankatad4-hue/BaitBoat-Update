@@ -1742,3 +1742,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - `TrackerSensorPort::copySensors()` now returns profile ID zero when the profile-valid flag has expired, instead of exposing an old nonzero ID beside an invalid profile snapshot. Profile bins and telemetry behavior remain validity-gated.
 - Static inspection and `git diff --check` pass. No build, test, or sonar acquisition run was performed.
+
+### Sonar ADC idle-poll diagnostic — 2026-12-06
+
+- `Esp32AdcContinuousCapture::poll()` now clears `lastError()` to `ESP_OK` when the nonblocking ADC read reports the expected empty-pool timeout, while still returning `PollResult::NO_DATA`.
+- `git diff --check` passes. No firmware build, host test, or hardware acquisition was run.

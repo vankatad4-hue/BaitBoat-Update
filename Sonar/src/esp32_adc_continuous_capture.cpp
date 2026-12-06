@@ -83,7 +83,10 @@ Esp32AdcContinuousCapture::PollResult Esp32AdcContinuousCapture::poll() {
   uint32_t bytesRead = 0;
   lastError_ = adc_continuous_read(handle_, rawFrame_, sizeof(rawFrame_),
                                    &bytesRead, 0U);
-  if (lastError_ == ESP_ERR_TIMEOUT) return PollResult::NO_DATA;
+  if (lastError_ == ESP_ERR_TIMEOUT) {
+    lastError_ = ESP_OK; // A nonblocking empty-pool read is normal, not a driver fault.
+    return PollResult::NO_DATA;
+  }
   if (lastError_ != ESP_OK) return fail(lastError_);
   if (bytesRead == 0U || bytesRead > sizeof(rawFrame_) ||
       bytesRead % SOC_ADC_DIGI_RESULT_BYTES != 0U) {
