@@ -172,7 +172,9 @@ static void keyboardEvent(lv_event_t *event)
         hideKeyboard();
 }
 
-// Return to the previous operating screen.
+// Close the topmost Settings interaction: hide an open keyboard first, then on
+// the next call stop UI polling and return to the caller while retaining this
+// screen for reuse. Return false when Settings is not the active screen.
 bool settingsUI_close()
 {
     if(!settingsScreen||lv_screen_active()!=settingsScreen)return false;
@@ -797,7 +799,8 @@ static void categoryEvent(lv_event_t *event)
     boatUI_refreshMenuNavigationGroup();
 }
 
-// Create a navigation button and associate its settings category.
+// Create a navigation button, style it as the initial Wi-Fi category, retain
+// it for selection highlighting, and attach its persistent category key.
 static void makeCategoryButton(lv_obj_t *parent, const char *title, const char *category, int y)
 {
     lv_obj_t *button = makeButton(parent, title, 8, y, 145, nullptr);
@@ -811,7 +814,9 @@ static void makeCategoryButton(lv_obj_t *parent, const char *title, const char *
     lv_obj_add_event_cb(button, categoryEvent, LV_EVENT_CLICKED, const_cast<char *>(category));
 }
 
-// Load preferences and create the complete settings window.
+// Open or reuse the Settings screen, load persisted preferences, and attach
+// category controls. Reusing the screen preserves its current widgets; any
+// paused Wi-Fi/map polling timers are restarted only for still-visible UI.
 void settingsUI_open(lv_obj_t *returnScreen)
 {
     returnToScreen = returnScreen;
