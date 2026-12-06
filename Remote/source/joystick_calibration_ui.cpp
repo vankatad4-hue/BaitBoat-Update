@@ -56,6 +56,8 @@ static const lv_color_t BLUE =
 // CREATE LABEL
 // --------------------------------------------------
 
+// Create a white calibration-screen label at the requested position and width;
+// callers retain the returned LVGL object to refresh its text during sampling.
 static lv_obj_t *makeLabel(
     lv_obj_t *parent,
     const char *text,
@@ -90,6 +92,8 @@ static lv_obj_t *makeLabel(
 // CREATE BUTTON
 // --------------------------------------------------
 
+// Create a consistently styled calibration action button with centered text;
+// the screen builder attaches the action callback after receiving the object.
 static lv_obj_t *makeButton(
     lv_obj_t *parent,
     const char *text,
@@ -132,6 +136,8 @@ static lv_obj_t *makeButton(
 // SET STATUS MESSAGE
 // --------------------------------------------------
 
+// Replace the current calibration status text without changing calibration
+// state; status events use this for operator feedback and gate explanations.
 static void setStatus(const char *message)
 {
     // Update the status message.
@@ -142,6 +148,8 @@ static void setStatus(const char *message)
 // ENTER CALIBRATION
 // --------------------------------------------------
 
+// Enter local calibration after a click and report whether the Boat's confirmed
+// STOP interlock allowed the joystick module to suppress normal output.
 static void enterCalibrationEvent(lv_event_t *event)
 {
     // Ignore events other than button clicks.
@@ -165,6 +173,8 @@ static void enterCalibrationEvent(lv_event_t *event)
 // CAPTURE CENTRE
 // --------------------------------------------------
 
+// Start the joystick module's bounded four-axis center sample on click and
+// report whether sampling began; the periodic screen timer shows its progress.
 static void centreCalibrationEvent(lv_event_t *event)
 {
     // Only handle button clicks.
@@ -188,6 +198,8 @@ static void centreCalibrationEvent(lv_event_t *event)
 // START ENDPOINT CAPTURE
 // --------------------------------------------------
 
+// Begin collecting minimum/maximum ADC values for all axes on click, leaving
+// validation and NVS persistence to the separate finish action.
 static void startEndpointEvent(lv_event_t *event)
 {
     // Only handle button clicks.
@@ -211,6 +223,8 @@ static void startEndpointEvent(lv_event_t *event)
 // FINISH ENDPOINT CAPTURE
 // --------------------------------------------------
 
+// Validate the full captured four-axis range and persist it through joystick
+// NVS storage; show success only when validation and the storage write succeed.
 static void finishEndpointEvent(lv_event_t *event)
 {
     // Only handle button clicks.
@@ -219,14 +233,14 @@ static void finishEndpointEvent(lv_event_t *event)
         return;
     }
 
-    // Validate and save the captured endpoints in RAM.
+    // Validate and persist all four captured endpoints.
     if (joystick_endEndpointCapture())
     {
-        setStatus("КРАЙНИТЕ СА ПРИЕТИ — НЕ СА ЗАПИСАНИ ВЪВ FLASH");
+        setStatus("КРАЙНИТЕ СА ПРИЕТИ И ЗАПИСАНИ В NVS");
     }
     else
     {
-        setStatus("НЕВАЛИДНИ КРАЙНИ — ДВИЖИ СТИКОВЕТЕ ДОКРАЙ");
+        setStatus("НЕВАЛИДНИ КРАЙНИ ИЛИ ГРЕШКА ПРИ ЗАПИС — ПОВТОРИ");
     }
 }
 
@@ -234,6 +248,8 @@ static void finishEndpointEvent(lv_event_t *event)
 // CHANGE CONTROL LAYOUT
 // --------------------------------------------------
 
+// Toggle TANK/STEERING mapping only after valid neutral readings, then refresh
+// the selected-layout label and explain the result to the operator.
 static void layoutEvent(lv_event_t *event)
 {
     // Only handle button clicks.
@@ -279,6 +295,8 @@ static void layoutEvent(lv_event_t *event)
 // CHANGE AUTOPILOT OVERRIDE
 // --------------------------------------------------
 
+// Toggle and persist the configured manual-override policy; this changes the
+// preference only and does not issue a Boat mode or motion command.
 static void overrideEvent(lv_event_t *event)
 {
     // Only handle button clicks.
@@ -314,6 +332,8 @@ static void overrideEvent(lv_event_t *event)
 // DEAD ZONE SLIDER
 // --------------------------------------------------
 
+// Apply a slider value to the joystick dead-zone setting and update the label;
+// the joystick module clamps and persists the value in its supported range.
 static void deadZoneEvent(lv_event_t *event)
 {
     // Only handle slider value changes.
@@ -348,6 +368,8 @@ static void deadZoneEvent(lv_event_t *event)
 // RETURN TO MAIN SCREEN
 // --------------------------------------------------
 
+// Forward a close-button click to the calibration screen's neutral-stick exit
+// gate; other LVGL event types do not attempt to leave calibration.
 static void closeEvent(lv_event_t *event)
 {
     // Only handle button clicks.
@@ -363,6 +385,8 @@ static void closeEvent(lv_event_t *event)
 // UPDATE AXIS DISPLAY
 // --------------------------------------------------
 
+// Format one axis's raw, min/center/max and normalized sample into its display
+// label so the operator can inspect calibration coverage and polarity.
 static void updateAxisLabel(
     lv_obj_t *label,
     const char *name,
@@ -393,6 +417,8 @@ static void updateAxisLabel(
 // PERIODIC SCREEN REFRESH
 // --------------------------------------------------
 
+// Refresh all four axis readouts and calibration progress from the stable
+// joystick snapshot; report invalid input/capture states without arming output.
 static void refreshScreen(lv_timer_t *timer)
 {
     // Get the newest joystick data.
@@ -525,6 +551,9 @@ static void refreshScreen(lv_timer_t *timer)
 // CREATE CALIBRATION SCREEN
 // --------------------------------------------------
 
+// Build and show a fresh calibration page, retain the return screen, and start
+// periodic status refresh. Calibration itself still requires the explicit
+// button action and the joystick module's confirmed-STOP gate.
 void joystickCalibrationUI_open(lv_obj_t *returnScreen)
 {
     // Remember the screen to return to.
@@ -833,6 +862,8 @@ void joystickCalibrationUI_open(lv_obj_t *returnScreen)
 // CLOSE CALIBRATION SCREEN
 // --------------------------------------------------
 
+// Leave only when the joystick module accepts a neutral readable state; then
+// stop the refresh timer, restore the caller's screen, and retire this page.
 void joystickCalibrationUI_close()
 {
     if(!calScreen||lv_screen_active()!=calScreen)return;
