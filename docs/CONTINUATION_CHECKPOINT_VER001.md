@@ -1732,3 +1732,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - SHA-256 scan found exactly 46 duplicate source groups, each a canonical Common source and its Boat/Remote staged mirrors; no other identical active source groups were found. Do not remove these generated mirrors.
 - Confirmed active Boat pin assignments and the UART adapter use current TUSS4470/sonar naming; no `OPEN_ECHO_*` pin constants or `boat_open_echo_uart_port` remain. Remaining Open Echo names identify the compatible NMEA DBT parser/formatter and reference tests/docs, not use of the superseded shield.
 - Changes pushed on `platformio-unified-r30h20`: `769ced6f` (README/inventory refresh) and `c587a2b3` (example-profile clarification). `git diff --check` passes; local branch is synchronized with origin. No builds, tests, or hardware checks were run.
+
+### Sonar deep-sleep entry error guards — 2026-12-06
+
+- `Sonar/src/main.cpp` now checks the AFE GPIO direction and off-level return codes before sleeping, and checks RTC wake-pin setup and EXT0 configuration. Any reported setup failure aborts deep-sleep entry; the GPIO off command is still attempted even if direction setup fails.
+- Compile-time and runtime sonar activation gates remain disabled. This is static software hardening only; no build, test, or hardware sleep/wake verification was run. `git diff --check` passes.

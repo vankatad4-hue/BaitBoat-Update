@@ -72,16 +72,23 @@ static void enterSonarDeepSleep() {
   // the high-side switch off if the ESP32 resets or loses GPIO control.
   const gpio_num_t afeEnable =
       static_cast<gpio_num_t>(sonar_pins::AFE_POWER_ENABLE);
-  gpio_set_direction(afeEnable, GPIO_MODE_OUTPUT);
-  gpio_set_level(afeEnable, 0);
+  const bool afeOutputReady =
+      gpio_set_direction(afeEnable, GPIO_MODE_OUTPUT) == ESP_OK;
+  const bool afeOffCommanded = gpio_set_level(afeEnable, 0) == ESP_OK;
+  if (!afeOutputReady || !afeOffCommanded) {
+    afeOff = false;
+    return;
+  }
+  afeOff = true;
 
   // Classic ESP32 deep-sleep wake must use an RTC-capable pin. GPIO33 is the
   // active-low wake input; UART RX on GPIO17 carries commands only after boot.
   const gpio_num_t wakePin =
       static_cast<gpio_num_t>(sonar_pins::DEEP_SLEEP_WAKE);
-  gpio_set_direction(wakePin, GPIO_MODE_INPUT);
-  if (esp_sleep_enable_ext0_wakeup(wakePin, 0) == ESP_OK)
-    esp_deep_sleep_start();
+  if (gpio_set_direction(wakePin, GPIO_MODE_INPUT) != ESP_OK ||
+      esp_sleep_enable_ext0_wakeup(wakePin, 0) != ESP_OK)
+    return;
+  esp_deep_sleep_start();
 }
 
 // Consume a bounded batch of UART control bytes, apply only compiled and
