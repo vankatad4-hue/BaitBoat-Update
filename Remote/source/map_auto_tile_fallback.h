@@ -4,10 +4,14 @@
 
 namespace map_auto_tile_fallback {
 
-// OSM HTTP-cache pixels may be shown only while the selected source has a
-// currently usable online path; AUTO falls back to licensed SD tiles offline.
-inline bool mayDisplayOnlinePixels(MapSourceMode mode, bool onlineAvailable) {
-    return mode != MAP_SOURCE_OFFLINE && onlineAvailable;
+// A fresh HTTP-cache revisit is permitted in explicit ONLINE mode even when
+// connectivity is temporarily absent. AUTO chooses the licensed map pack when
+// offline, and OFFLINE never displays tiles from the OSM HTTP cache.
+inline bool mayDisplayOnlinePixels(MapSourceMode mode, bool onlineAvailable,
+                                   bool freshCacheHit) {
+    if (mode == MAP_SOURCE_OFFLINE) return false;
+    if (onlineAvailable) return true;
+    return mode == MAP_SOURCE_ONLINE && freshCacheHit;
 }
 
 // AUTO may show a local XYZ tile while a missing online tile is fetched.

@@ -127,12 +127,12 @@ static bool startOnlineDecode(const uint8_t *png,size_t length,OnlineWorkStage s
  if(!onlineTileDecode_submit(onlineWorkKey,png,length))return false;
  onlineWorkStage=stage;return true;
 }
-// Transfer decoded pixels to the visible matching slot only while online mode
-// remains selected; stale or off-screen responses remain owned by the decoder.
-static void attachOnlinePixels(){
+// Transfer decoded pixels to the visible matching slot when the selected mode
+// permits network imagery or this was a fresh, policy-compliant cache hit.
+static void attachOnlinePixels(bool freshCacheHit){
  if(!onlineHeldDecode.pixels||
     !map_auto_tile_fallback::mayDisplayOnlinePixels(
-        mapSource_getMode(),mapSource_onlineAvailable()))return;
+        mapSource_getMode(),mapSource_onlineAvailable(),freshCacheHit))return;
  for(auto &t:tiles){
   if(!t.valid||t.z!=onlineWorkKey.zoom||static_cast<uint32_t>(t.x)!=onlineWorkKey.x||static_cast<uint32_t>(t.y)!=onlineWorkKey.y)continue;
   if(t.image&&t.pixels){lv_image_set_src(t.image,nullptr);lv_image_cache_drop(&t.dsc);}
@@ -181,7 +181,7 @@ static void serviceOnlineWork(){
   if(!onlineTileDecode_takeResult(onlineHeldDecode))return;
   const OnlineWorkStage completedStage=onlineWorkStage;
   const bool decoded=onlineHeldDecode.pixels!=nullptr;
-  if(decoded)attachOnlinePixels();else{onlineDecodeFailed=true;markOnlineTileError();}
+  if(decoded)attachOnlinePixels(completedStage==ONLINE_WORK_WAIT_DECODE_CACHE);else{onlineDecodeFailed=true;markOnlineTileError();}
   onlineTileDecode_releaseResult(onlineHeldDecode);
   if(completedStage==ONLINE_WORK_WAIT_DECODE_CACHE){
    releaseOnlineRead();onlineWorkStage=ONLINE_WORK_NONE;
@@ -268,15 +268,6 @@ static void drawTiles()
  // Finish any held network/cache/decode result even after the operator switches
  // source or connectivity drops, so no worker slot or cache buffer stays owned.
  serviceOnlineWork();
- // OSM's SD cache is an HTTP cache, not an offline map pack. Explicit ONLINE
- // must stay blank when the live network path is unavailable, even if a cached
- // tile is still fresh; AUTO selects the separately licensed offline pack.
- if(mapSource_getMode()==MAP_SOURCE_ONLINE&&!mapSource_onlineAvailable()){
-  visibleOnlineSources=0U;
-  for(auto &t:tiles){hideTile(t);releaseTile(t);}
-  setMapStatus(mapSource_onlineUnavailableReason());
-  return;
- }
  if(!offlineSourceSelected()){drawOnlineTiles();return;}
  // Once AUTO falls back, or OFFLINE is selected explicitly, discard last
  // online pixels so the chosen source and its attribution stay consistent.

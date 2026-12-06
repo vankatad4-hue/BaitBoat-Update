@@ -2,7 +2,7 @@
 
 > **CURRENT STATUS — 2026-12-05:** The original Google Maps proposal below was superseded by the project decision to use standard OpenStreetMap raster tiles online and licensed/imported map packs offline. The Remote source now contains HTTPS viewport requests, PSRAM PNG decoding, SD cache, attribution, and ONLINE/AUTO/OFFLINE selection. Exact hotspot, TLS, cache, display and licensing/attribution behavior still require device acceptance. See the [Remote master status](PROJECT_MASTER_STATUS.md) and [map continuation checkpoint](../../docs/MAP_CONTINUATION_CHECKPOINT_VER001.md).
 
-**OSM cache boundary:** SD-persisted tiles from `tile.openstreetmap.org` are an HTTP cache only, used while the validated online path is available. They are not an offline map pack and must not be displayed when that path is unavailable. AUTO may then use a separately licensed/imported SD pack; explicit ONLINE remains blank with an availability message. Explicit OFFLINE uses only the imported pack.
+**OSM cache boundary:** SD-persisted tiles from `tile.openstreetmap.org` are an HTTP cache, not an offline map pack. Explicit ONLINE may revisit a fresh, previously requested viewport tile from cache while connectivity is unavailable, honoring the server's cache headers; stale entries require conditional network revalidation. No prefetch or offline-packaging is allowed. AUTO uses a separately licensed/imported SD pack when the validated online path is unavailable. Explicit OFFLINE uses only the imported pack.
 
 **Historical status at creation:** Accepted Google Maps architecture; implementation pending.
 **Decision date:** 2026-11-20  
