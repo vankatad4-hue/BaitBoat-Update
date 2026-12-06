@@ -1753,3 +1753,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Reviewed the temperature calibration validator/interpolator, fixed capture buffer, envelope reducer, and echo threshold/depth conversion, including call sites and existing regression assertions. Point ordering/ranges, ADC bounds, capture completeness, output saturation, and intermediate arithmetic are bounded; no correctness defect was identified in this pass.
 - Temperature conversion rejects uncalibrated/out-of-range ADC values and has no default calibration. Echo depth remains a software estimate requiring measured sample timing, sound speed, transmit origin, and threshold; this review does not enable sonar acquisition or validate hardware calibration.
 - No code changes, builds, or tests were made. Static call-site/test-source inspection only.
+
+### Disarmed STOP and queued-motion review — 2026-12-06
+
+- Reviewed the Boat command queue, authenticated STOP receive path, asynchronous radio transport, worker admission policy, and existing host regression source. The legacy STOP receive path clears queued commands before enqueuing the STOP; the disarmed worker transport invalidates the previous generation, retains STOP priority, and rejects stale ordinary tickets at worker admission.
+- Existing regression source covers queued ordinary work invalidated by a newer generation, STOP admission ahead of lower-priority work, and stale priority snapshots. Production worker ownership remains disabled; no runtime or RF behavior was enabled or claimed.
+- No code change was indicated. This was static source/test review only; builds and tests were not run.
