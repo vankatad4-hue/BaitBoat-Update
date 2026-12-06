@@ -1680,3 +1680,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Excluded Remote/source/mission_lifecycle.cpp from the normal PlatformIO firmware source filter. Repository usage scan found no firmware caller; its only consumer is the portable mission protocol regression test. The pure feedback state machine remains available to that test, so this trims compile scope without deleting coverage.
 - Static caller/source-filter inspection and git diff --check pass. Firmware build and host tests were not run.
+
+### Boat hardware revision archive — 2026-12-06
+
+- Moved the explicitly superseded R19 hardware-selection snapshot to Boat/docs/archive/revisions/. Updated its R20 link, the Boat master-status and progress-review historical links, and the archive index. The active authority remains R20 with the R27 INA231 override; no BOM selection changed.
+- git diff --check passes. No build, test, or hardware check was run.

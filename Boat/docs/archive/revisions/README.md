@@ -11,3 +11,7 @@ This folder keeps superseded decision snapshots for traceability. The active des
 - `HARDWARE_SELECTION_VER003.md` — superseded Heltec selection snapshot; the current Boat procurement authority is linked from the Boat master status.
 
 Do not treat archived component recommendations, GPIO candidates, costs, or dimensions as current purchasing or wiring instructions.
+
+## Archived hardware-selection snapshots
+
+- BOAT_HARDWARE_SELECTION_R19.md — superseded by the R20 hardware baseline and later R27 battery-sensing selection. The active authority index links the current selection.
