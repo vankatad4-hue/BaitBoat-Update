@@ -40,7 +40,11 @@ static lv_obj_t *mainScreen;       // Main screen object.
 static lv_obj_t *startupScreen;    // Temporary boot-status screen.
 static lv_obj_t *startupRows[8] = {}; // Live readiness rows shown during boot.
 static lv_obj_t *startupDots[8] = {}; // Green/amber readiness markers beside each row.
+static lv_obj_t *startupSummaryLabel; // Conservative summary of manual-control readiness.
+static lv_obj_t *startupContinueButton; // Lets setup continue without weakening safety gates.
 static uint32_t startupStartedMs = 0;
+static uint32_t startupReadySinceMs = 0;
+static bool startupReadyTiming = false;
 static bool startupJoystickReady = false;
 static bool startupButtonsReady = false;
 static lv_obj_t *headerPanel;      // Top status bar.
@@ -1281,6 +1285,27 @@ void createBoatScreen()
     updateBoatScreen(boatState);
 }
 
+// Load the main interface and release startup widgets after readiness or operator input.
+static void finishStartupScreen(lv_event_t *event)
+{
+    if (event && lv_event_get_code(event) != LV_EVENT_CLICKED)
+        return;
+    if (!startupScreen || !mainScreen)
+        return;
+
+    // This only opens the normal interface. Existing command, STOP and actuator
+    // readiness checks remain authoritative after the operator continues.
+    lv_screen_load(mainScreen);
+    lv_obj_delete_async(startupScreen);
+    startupScreen = nullptr;
+    startupSummaryLabel = nullptr;
+    startupContinueButton = nullptr;
+    for (auto &row : startupRows)
+        row = nullptr;
+    for (auto &dot : startupDots)
+        dot = nullptr;
+}
+
 // Create the hardware-readiness loading view before transitioning to the main UI.
 void boatUI_beginStartupScreen(bool joystickReady, bool buttonsReady)
 {
@@ -1327,17 +1352,28 @@ void boatUI_beginStartupScreen(bool joystickReady, bool buttonsReady)
         lv_obj_set_width(startupRows[i], 700);
         lv_label_set_long_mode(startupRows[i], LV_LABEL_LONG_DOT);
     }
+    startupSummaryLabel = createLabel(startupScreen,
+        "CONTROL STATUS: WAITING FOR BOAT SAFETY STATUS", 38, 398);
+    lv_obj_set_style_text_color(startupSummaryLabel, COLOR_YELLOW, LV_PART_MAIN);
     lv_obj_t *footer = createLabel(startupScreen,
-        "Controls open automatically; missing boat sensors do not block Remote use.",
-        38, 410);
+        "Sensors and maps are optional; manual-control safety gates remain active.",
+        38, 438);
     lv_obj_set_style_text_color(footer, COLOR_MUTED, LV_PART_MAIN);
+    startupContinueButton = lv_button_create(startupScreen);
+    styleTouchButton(startupContinueButton, lv_color_hex(0x174F92));
+    lv_obj_set_size(startupContinueButton, 176, 42);
+    lv_obj_set_pos(startupContinueButton, 586, 425);
+    lv_obj_t *continueLabel = lv_label_create(startupContinueButton);
+    lv_label_set_text(continueLabel, "OPEN CONTROLS");
+    lv_obj_center(continueLabel);
+    lv_obj_add_event_cb(startupContinueButton, finishStartupScreen, LV_EVENT_CLICKED, nullptr);
 
     lv_screen_load(startupScreen);
     updateBoatScreen(boatState);
 }
 
-// Refresh readiness rows and, after a minimum readable display interval, load
-// the normal UI regardless of optional sensor availability.
+// Refresh readiness rows and enter the main UI only after safe manual-control
+// readiness is stable; the explicit continue button remains available meanwhile.
 static void updateStartupScreen(const BoatState &state)
 {
     if (!startupScreen)
@@ -1375,16 +1411,32 @@ static void updateStartupScreen(const BoatState &state)
         ? (state.offlineMapReady ? "SD / OFFLINE MAP: READY" : "SD: READY  |  OFFLINE MAP: NOT INSTALLED")
         : "SD STORAGE: UNAVAILABLE (OPTIONAL)", state.sdCardReady && state.offlineMapReady);
 
-    // Startup work is synchronous in setup(), so a short minimum display time
-    // lets the operator read the results before opening the normal controls.
-    if (static_cast<uint32_t>(millis() - startupStartedMs) >= 2600U) {
-        lv_screen_load(mainScreen);
-        lv_obj_delete_async(startupScreen);
-        startupScreen = nullptr;
-        for (auto &row : startupRows)
-            row = nullptr;
-        for (auto &dot : startupDots)
-            dot = nullptr;
+    // Green means the same primary/manual/STOP/interlock evidence required by
+    // ordinary controls is present; sensor rows below do not falsely gate it.
+    const bool controlReady = startupJoystickReady && startupButtonsReady &&
+        state.radioConnected && state.radioPrimaryConnected &&
+        state.radioActiveLink == RADIO_UI_NRF_PRIMARY &&
+        state.emergencyStopConfirmed && !state.emergencyStop &&
+        state.mode == MODE_MANUAL && !state.failsafeActive &&
+        state.actuatorSafetyReady && boatRadio_primaryConnected() &&
+        boatRadio_manualModeConfirmed();
+    if (controlReady) {
+        if (!startupReadyTiming) {
+            startupReadySinceMs = millis();
+            startupReadyTiming = true;
+        }
+        lv_label_set_text(startupSummaryLabel, "CONTROL STATUS: READY - OPENING CONTROLS");
+        lv_obj_set_style_text_color(startupSummaryLabel, COLOR_GREEN, LV_PART_MAIN);
+        const uint32_t now = millis();
+        if (static_cast<uint32_t>(now - startupStartedMs) >= 2600U &&
+            static_cast<uint32_t>(now - startupReadySinceMs) >= 1000U) {
+            finishStartupScreen(nullptr);
+        }
+    } else {
+        startupReadyTiming = false;
+        lv_label_set_text(startupSummaryLabel,
+            "CONTROL STATUS: WAITING - REVIEW BOAT LINK / STOP / INTERLOCKS");
+        lv_obj_set_style_text_color(startupSummaryLabel, COLOR_YELLOW, LV_PART_MAIN);
     }
 }
 
@@ -1796,44 +1848,12 @@ void boatUI_setStopCallback(StopCallback callback)
 // Refresh the map header using the active lake's stored name and one-based index.
 void boatUI_refreshLakeLabel(){if(mapTitle){char name[LAKE_NAME_BYTES],caption[64];lakeStorage_getName(lakeStorage_active(),name,sizeof(name));snprintf(caption,sizeof(caption),"%02u %s",(unsigned)lakeStorage_active()+1,name);lv_label_set_text(mapTitle,caption);}}
 
-static lv_obj_t *releaseStatusScreen=nullptr;
-static lv_obj_t *releaseStatusText=nullptr;
-static lv_timer_t *releaseStatusTimer=nullptr;
-// Refresh the transient release-status dialog from correlated Boat telemetry.
-static void updateReleaseStatus(lv_timer_t *){
- if(!releaseStatusText)return;
- char s[300];snprintf(s,sizeof(s),"STOP: %s\nРАДИО: %s\nБЛОКИРОВКА: %s\nПОТВЪРЖДЕНИЕ: %u",
- boatState.emergencyStopConfirmed?(boatState.emergencyStop?"АКТИВЕН":"ОСВОБОДЕН"):(boatRadio_backupStopConfirmed()?"ПОТВЪРДЕН (LoRa)":"НЕПОТВЪРДЕН"),
- boatState.radioConnected?"СВЪРЗАНО":"НЯМА",
- boatState.actuatorSafetyReady?"ГОТОВО":"БЛОКИРАНО",(unsigned)releaseGuard_state());
- lv_label_set_text(releaseStatusText,s);
-}
-// Close the release-status overlay and release its timer/widget resources.
-static bool closeReleaseStatus(){
- if(!releaseStatusScreen||lv_screen_active()!=releaseStatusScreen)return false;
- if(releaseStatusTimer){lv_timer_delete(releaseStatusTimer);releaseStatusTimer=nullptr;}
- lv_obj_t *old=releaseStatusScreen;releaseStatusScreen=nullptr;releaseStatusText=nullptr;
- lv_screen_load(mainScreen);lv_obj_delete_async(old);return true;
-}
-// Open the release-status overlay and begin its bounded periodic refresh.
-static void openReleaseStatus(){
- if(releaseStatusScreen)return;
- releaseStatusScreen=lv_obj_create(nullptr);
- lv_obj_set_style_bg_color(releaseStatusScreen,lv_color_hex(0x081522),LV_PART_MAIN);
- lv_obj_set_style_text_color(releaseStatusScreen,lv_color_hex(0xFFFFFF),LV_PART_MAIN);
- createLabel(releaseStatusScreen,"СЪСТОЯНИЕ НА ЗАХРАНКА И КУКИ",16,18);
- releaseStatusText=createLabel(releaseStatusScreen,"",16,75);
- lv_obj_t *b=lv_button_create(releaseStatusScreen);lv_obj_set_pos(b,610,415);lv_obj_set_size(b,170,46);
- lv_label_set_text(lv_label_create(b),"НАЗАД");lv_obj_center(lv_obj_get_child(b,0));
- lv_obj_add_event_cb(b,[](lv_event_t*){closeReleaseStatus();},LV_EVENT_CLICKED,nullptr);
- updateReleaseStatus(nullptr);releaseStatusTimer=lv_timer_create(updateReleaseStatus,250,nullptr);
- lv_screen_load(releaseStatusScreen);
-}
-
 // Report whether the focused menu input group currently owns joystick navigation.
 bool boatUI_joystickNavigationActive()
 {
-    return currentMenuNavigationRoot() != nullptr;
+    // Keep propulsion disarmed while the startup gate is visible; the operator
+    // can still open controls with the startup button or physical OK action.
+    return startupScreen != nullptr || currentMenuNavigationRoot() != nullptr;
 }
 
 // Reconcile LVGL focus objects with the active screen after its widget tree changes.
@@ -1886,13 +1906,14 @@ void boatUI_physicalAction(uint8_t id){
  if(!mainScreen)return;
  if(id==14){
   releaseGuard_cancel();
-  if(closeReleaseStatus()||lakeUI_close()||missionUI_close()||settingsUI_close())return;
+  if(lakeUI_close()||missionUI_close()||settingsUI_close())return;
   if(joystickCalibrationUI_isOpen()){joystickCalibrationUI_close();return;}
   if(mapManagerActive){mapManagerUI_close();return;}
   if(mapExpanded)toggleMapPanel();else if(sonarExpanded)toggleSonarPanel();
   return;
  }
  if(id==15){
+  if(startupScreen){finishStartupScreen(nullptr);return;}
   if(boatUI_joystickNavigationActive()){
    queueMenuNavigationKey(LV_KEY_ENTER);
    return;
