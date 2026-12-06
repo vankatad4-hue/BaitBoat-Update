@@ -4,6 +4,15 @@
 namespace remote_manual_speed {
 // Full preserves the existing command range. Slow is a provisional 50% limit,
 // not a measured motor speed. Both signs and the differential mix are retained.
+// Speed changes require a neutral, confirmed primary manual-control state,
+// inactive motor reports, and no autonomous temporary override.
+inline bool mayToggle(bool neutral, bool primaryConnected, bool activeLinkIsPrimary,
+                     bool manualModeConfirmed, bool motorsInactive,
+                     bool temporaryOverride) {
+    return neutral && primaryConnected && activeLinkIsPrimary &&
+           manualModeConfirmed && motorsInactive && !temporaryOverride;
+}
+
 class Profile {
 public:
     void reset() { slow_ = false; requested_ = false; }

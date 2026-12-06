@@ -848,9 +848,12 @@ void joystick_update()
     // primary manual status with no reported active motors. Require a new
     // neutral arming sample and do not transmit motion on the changing tick.
     if (manualSpeed.toggleIfAllowed(speedChangeRequested,
-            !temporary && snapshot.neutral && boatRadio_primaryConnected() &&
-            boatState.radioActiveLink == RADIO_UI_NRF_PRIMARY &&
-            !boatState.motorLeftActive && !boatState.motorRightActive)) {
+            remote_manual_speed::mayToggle(snapshot.neutral,
+                boatRadio_primaryConnected(),
+                boatState.radioActiveLink == RADIO_UI_NRF_PRIMARY,
+                !temporary && boatRadio_manualModeConfirmed(),
+                !boatState.motorLeftActive && !boatState.motorRightActive,
+                temporary))) {
         manualArmed = false;
         return;
     }

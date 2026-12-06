@@ -3,6 +3,17 @@
 #include <stdint.h>
 
 int main() {
+    using remote_manual_speed::mayToggle;
+    assert(mayToggle(true, true, true, true, true, false));
+    // Each denied condition is independently enforced; a press cannot become
+    // eligible later merely because the corresponding state recovers.
+    assert(!mayToggle(false, true, true, true, true, false));
+    assert(!mayToggle(true, false, true, true, true, false));
+    assert(!mayToggle(true, true, false, true, true, false));
+    assert(!mayToggle(true, true, true, false, true, false));
+    assert(!mayToggle(true, true, true, true, false, false));
+    assert(!mayToggle(true, true, true, true, true, true));
+
     remote_manual_speed::Profile profile;
     assert(!profile.slow() && profile.scale(1000) == 1000);
     assert(profile.scale(INT16_MIN) == -1000 && profile.scale(INT16_MAX) == 1000);
