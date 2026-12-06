@@ -1852,3 +1852,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Added function-level contracts throughout the calibration screen for widget helpers, button/slider callbacks, axis display refresh, screen lifecycle and the explicit confirmed-STOP gate. No calibration or actuator-gating logic changed.
 - Local Remote `remote_waveshare_43_diagnostic` build passed (RAM 68.6%, flash 53.3%; no upload). Exact commit `3ee1fce9c8c68a4160e53e67f3a28ef5c0351591` passed Remote host [47703210625](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47703210625), source inventory [47703210605](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47703210605), ZIP packaging [47703210597](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47703210597), and Boat + Remote no-flash PlatformIO [47703210588](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47703210588).
 - Source and checkpoint are synchronized on `platformio-unified-r30h20`; no firmware was flashed and no hardware calibration was performed.
+
+### Remote authority-status reconciliation — 2026-12-06
+
+- Reviewed the Remote lake selector and offline-map manager against their active source paths; no additional safe behavior change was identified. Map import still validates complete packs, bounds the index to 6,000 tiles, copies in bounded chunks, and preserves the active map until staged validation/commit.
+- Refreshed the current-facing Remote master-status heading: it now carries the 2026-12-06 verified joystick NVS-persistence correction and exact Remote host, inventory, package and Boat/Remote no-flash CI evidence. The 2026-12-05 feature summary is retained as a dated baseline.
+- Documentation-only commit `adc3f3793eeaf780ef884a2d370823b3c23cce12` is pushed to `platformio-unified-r30h20`; `git diff --check` passes. No build, test, flash or hardware check was run for this documentation change.
