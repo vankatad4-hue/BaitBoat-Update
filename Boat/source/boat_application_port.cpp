@@ -75,6 +75,13 @@ void BoatApplicationPort::publishData(uint32_t now){
    }
   }
  }
+#if BOAT_SONAR_SIMULATION_ENABLED
+ // Dedicated diagnostic builds offer one synthetic profile when no measured
+ // source exists; the wire subtype keeps it out of live sonar/safety fields.
+ if(!sensorTelemetry_.sonarProfileValid&&!sonarSimulationOffered_&&
+    radio_.primaryFresh(now)&&radio_.offerSonarSimulationProfile(0xD1U))
+  sonarSimulationOffered_=true;
+#endif
  const auto b=boatHardware_telemetry(telemetrySample,now,++sampleSequence_,255,radio_.missionPhase());
  for(uint8_t i=0;i<b.count;++i)radio_.sendHardwareTelemetry(b.payload[i],now);
 }
@@ -243,6 +250,7 @@ void BoatApplicationPort::tick(){
   // the latest still-fresh sonar profile to be offered again even if its ID
   // matches the last profile transmitted in the prior session.
   sonarProfileIdSeen_=false;
+  sonarSimulationOffered_=false;
   // A normal radio re-handshake must not permanently fault the physical
   // driver: the radio watchdog has already commanded zero outputs. An
   // in-flight solenoid action is different; its result is uncertain, so latch

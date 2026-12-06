@@ -62,7 +62,12 @@ int main() {
     RadioFrame boatFrame{};
     radio_frameInit(boatFrame, RADIO_MSG_TELEMETRY, 2U, 1U,
         static_cast<uint16_t>(chunk + 1U), 0U, fakeNow, 7U);
-    assert(radio_encodeTelemetryPayload(outbound, boatFrame.payload));
+    uint8_t schedulerPayload[8]{};
+    assert(sonar_simulation_v1::encode(profileId, chunk, synthetic, schedulerPayload));
+    uint8_t genericPayload[8]{};
+    assert(radio_encodeTelemetryPayload(outbound, genericPayload));
+    assert(memcmp(schedulerPayload, genericPayload, sizeof(schedulerPayload)) == 0);
+    memcpy(boatFrame.payload, schedulerPayload, sizeof(schedulerPayload));
     assert(radio_frameSeal(boatFrame, testKey));
     // The test transport models Remote's authenticated primary receive gate.
     assert(boatFrame.sourceId == 2U && boatFrame.destinationId == 1U);

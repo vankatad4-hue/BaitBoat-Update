@@ -2,6 +2,7 @@
 #include "radio_payload_codec.h"
 #include "recovery_probe_wire.h"
 #include "sonar_echo_profile_v1.h"
+#include "sonar_simulation_v1.h"
 #include <string.h>
 
 
@@ -98,7 +99,24 @@ bool BoatDualRadioPort::offerSonarEchoProfile(uint8_t profileId,const uint8_t bi
  portENTER_CRITICAL(&sonarProfileMux_);
  if(!sonarProfileTx_.begin(profileId,millis())){portEXIT_CRITICAL(&sonarProfileMux_);return false;}
  memcpy(sonarProfileBins_,bins,sizeof(sonarProfileBins_));
+ sonarProfileIsSimulation_=false;
  portEXIT_CRITICAL(&sonarProfileMux_);return true;
+}
+// Offer reproducible display-only data only in an explicitly enabled diagnostic build.
+bool BoatDualRadioPort::offerSonarSimulationProfile(uint8_t profileId){
+#if BOAT_SONAR_SIMULATION_ENABLED
+ if(profileId==0U)return false;
+ uint8_t bins[sonar_simulation_v1::BIN_COUNT]{};
+ sonar_simulation_v1::makeProfile(bins);
+ portENTER_CRITICAL(&sonarProfileMux_);
+ if(!sonarProfileTx_.begin(profileId,millis())){portEXIT_CRITICAL(&sonarProfileMux_);return false;}
+ memcpy(sonarProfileBins_,bins,sizeof(sonarProfileBins_));
+ sonarProfileIsSimulation_=true;
+ portEXIT_CRITICAL(&sonarProfileMux_);return true;
+#else
+ (void)profileId;
+ return false;
+#endif
 }
 // Send correlated mission feedback over the freshest eligible link, retaining
 // one backup response until it is admitted rather than overwriting it.
@@ -195,6 +213,7 @@ void BoatDualRadioPort::resetSession(bool preserveMission){
  optionalDiagnostics_.reset();lastControlRxValid_=false;
  portENTER_CRITICAL(&sonarProfileMux_);
  sonarProfileTx_.reset();
+ sonarProfileIsSimulation_=false;
  portEXIT_CRITICAL(&sonarProfileMux_);
  backupStopAck_.reset();backupStatusOutbox_.reset();
  stopAck_.reset(); // Never replay a STOP ACK across session/epoch boundaries.
@@ -465,13 +484,14 @@ void BoatDualRadioPort::serviceLegacyPeriodicTx(uint32_t now){
  uint8_t optionalPayload[8]{};
  const uint32_t optionalNow=millis();
  uint8_t profileId=0U,profileChunk=0U,profileBins[sonar_profile_v1::BIN_COUNT]{};
- bool profilePending=false;
+ bool profilePending=false,profileSimulation=false;
  portENTER_CRITICAL(&sonarProfileMux_);
  const auto profileState=sonarProfileTx_.poll(optionalNow);
  profilePending=profileState==sonar_profile_tx_v1::PollResult::READY||
                 profileState==sonar_profile_tx_v1::PollResult::RETRY_READY;
  if(profilePending){
    profileId=sonarProfileTx_.profileId();profileChunk=sonarProfileTx_.chunkIndex();
+   profileSimulation=sonarProfileIsSimulation_;
    memcpy(profileBins,sonarProfileBins_,sizeof(profileBins));
  }
  portEXIT_CRITICAL(&sonarProfileMux_);
@@ -497,7 +517,10 @@ void BoatDualRadioPort::serviceLegacyPeriodicTx(uint32_t now){
    RadioFrame profile{};
    radio_frameInit(profile,RADIO_MSG_TELEMETRY,BOAT_ID,REMOTE_ID,
                    ++txSequence_,0,optionalNow,sessionEpoch_);
-   if(sonar_profile_v1::encode(profileId,profileChunk,profileBins,profile.payload)&&
+   const bool encoded=profileSimulation?
+      sonar_simulation_v1::encode(profileId,profileChunk,profileBins,profile.payload):
+      sonar_profile_v1::encode(profileId,profileChunk,profileBins,profile.payload);
+   if(encoded&&
       radio_frameSeal(profile,key_)&&sendFrame(LINK_NRF_PRIMARY,profile)){
      sonarProfileOccupiesSlot=true;
      portENTER_CRITICAL(&sonarProfileMux_);
@@ -689,9 +712,13 @@ void BoatDualRadioPort::completeAsyncApplication(ManagedLink link,const flytec_r
  tx.complete(ticket,state,now,sessionStarted_?sessionEpoch_:uint8_t(0),
   [&](const RadioFrame &frame,flytec_r30h121::TxState result,uint32_t queuedAt){
    if(!backup&&frame.type==RADIO_MSG_TELEMETRY&&
-      frame.payload[0]==sonar_profile_v1::SUBTYPE){
+      (frame.payload[0]==sonar_profile_v1::SUBTYPE||
+       frame.payload[0]==sonar_simulation_v1::SUBTYPE)){
     portENTER_CRITICAL(&sonarProfileMux_);
-    if(sonarProfileTx_.pending()&&sonarProfileTx_.profileId()==frame.payload[1]&&
+    const uint8_t expectedSubtype=sonarProfileIsSimulation_?
+        sonar_simulation_v1::SUBTYPE:sonar_profile_v1::SUBTYPE;
+    if(frame.payload[0]==expectedSubtype&&sonarProfileTx_.pending()&&
+       sonarProfileTx_.profileId()==frame.payload[1]&&
        sonarProfileTx_.chunkIndex()==frame.payload[2]&&
        result==flytec_r30h121::TxState::LocalComplete){
      sonarProfileTx_.noteTransmission(now);
@@ -806,7 +833,7 @@ void BoatDualRadioPort::serviceAsyncOwner(ManagedLink link,uint32_t now,bool lin
    // only after a matching authenticated primary heartbeat receipt.
    uint8_t profileId=0U,profileChunk=0U,profileBins[sonar_profile_v1::BIN_COUNT]{};
    uint32_t profileOfferedAtMs=0U;
-   bool profilePending=false;
+   bool profilePending=false,profileSimulation=false;
    portENTER_CRITICAL(&sonarProfileMux_);
    const auto profileState=sonarProfileTx_.poll(now);
    profilePending=profileState==sonar_profile_tx_v1::PollResult::READY||
@@ -814,6 +841,7 @@ void BoatDualRadioPort::serviceAsyncOwner(ManagedLink link,uint32_t now,bool lin
    if(profilePending){
     profileId=sonarProfileTx_.profileId();profileChunk=sonarProfileTx_.chunkIndex();
     profileOfferedAtMs=sonarProfileTx_.offeredAtMs();
+    profileSimulation=sonarProfileIsSimulation_;
     memcpy(profileBins,sonarProfileBins_,sizeof(profileBins));
    }
    portEXIT_CRITICAL(&sonarProfileMux_);
@@ -825,7 +853,10 @@ void BoatDualRadioPort::serviceAsyncOwner(ManagedLink link,uint32_t now,bool lin
       sonar_profile_tx_v1::TRANSFER_TIMEOUT_MS+1U-age:0U;
     const uint32_t window=boat_r30g::HEARTBEAT_GAP_END_MS+1U-gap;
     if(remaining>window)remaining=window;
-    if(remaining&&sonar_profile_v1::encode(profileId,profileChunk,profileBins,profile.payload)&&
+    const bool encoded=profileSimulation?
+      sonar_simulation_v1::encode(profileId,profileChunk,profileBins,profile.payload):
+      sonar_profile_v1::encode(profileId,profileChunk,profileBins,profile.payload);
+    if(remaining&&encoded&&
        radio_frameSeal(profile,key_)&&queueAsyncApplication(link,profile,now,remaining))return;
    }
    if(!opportunity.authenticatedSession||!opportunity.primaryFresh||opportunity.txPending||
@@ -908,6 +939,7 @@ void BoatDualRadioPort::receiveCaptured(ManagedLink link,const RadioFrame &f,uin
      optionalDiagnostics_.reset();lastControlRxValid_=false;
      portENTER_CRITICAL(&sonarProfileMux_);
      sonarProfileTx_.reset();
+     sonarProfileIsSimulation_=false;
      portEXIT_CRITICAL(&sonarProfileMux_);
      backupStopAck_.reset();backupStatusOutbox_.reset();
      stopAck_.reset(); // new authenticated session invalidates prior ACK ID

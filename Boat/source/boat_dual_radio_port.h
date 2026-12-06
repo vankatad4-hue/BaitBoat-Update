@@ -36,6 +36,11 @@ static_assert(BOAT_R30H9_MARKER_GPIO == -1 && BOAT_R30H9_GPIO_OUTPUT_SIGNED == 0
 #include "boat_session_recovery.h"
 #include "boat_handshake_reply.h"
 #include "boat_radio_owner.h"
+#ifndef BOAT_SONAR_SIMULATION_ENABLED
+#define BOAT_SONAR_SIMULATION_ENABLED 0
+#endif
+static_assert(BOAT_SONAR_SIMULATION_ENABLED == 0 || BOAT_SONAR_SIMULATION_ENABLED == 1,
+              "Sonar simulation must be explicitly enabled only in diagnostic builds");
 
 // R30H-121E: compile-only application endpoint seam; never starts a PHY task.
 #ifndef BOAT_R30H121_ENDPOINT_COMPILE
@@ -91,6 +96,9 @@ public:
     // Queue one measured 128-bin envelope; fragments use only the idle,
     // heartbeat-gap telemetry slot and never the backup LoRa link.
     bool offerSonarEchoProfile(uint8_t profileId,const uint8_t bins[128]);
+    // Queue one deterministic DEMO profile on the same bounded primary slot;
+    // this sender is disabled unless a diagnostic build explicitly enables it.
+    bool offerSonarSimulationProfile(uint8_t profileId);
     // Diagnostic UTC observation only: no link lease, ACK, navigation or
     // actuator authorization. Sent best effort on primary nRF only.
     void offerGnssUtc(const flytec_utc::Sample &utc){utcSource_=utc;}
@@ -214,6 +222,7 @@ private:
     boat_r30g::OptionalDiagnosticBudget optionalDiagnostics_{};
     uint8_t sonarProfileBins_[128]{};
     sonar_profile_tx_v1::Sender sonarProfileTx_{};
+    bool sonarProfileIsSimulation_=false;
     portMUX_TYPE sonarProfileMux_=portMUX_INITIALIZER_UNLOCKED;
     uint32_t lastControlRxMs_=0;
     bool lastControlRxValid_=false;

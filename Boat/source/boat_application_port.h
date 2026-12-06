@@ -69,6 +69,7 @@ private:
  uint16_t releaseTransaction_=0;
  uint32_t lastStatusAt_=0,lastDataAt_=0,generation_=0;
  uint8_t sampleSequence_=0;
+ bool sonarSimulationOffered_=false;
  uint8_t lastSonarProfileId_=0;bool sonarProfileIdSeen_=false; // cleared on radio session rollover
  bool manualPending_=false;
  bool sonarPowerPending_=false;
