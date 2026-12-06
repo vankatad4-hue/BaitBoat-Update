@@ -1747,3 +1747,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - `Esp32AdcContinuousCapture::poll()` now clears `lastError()` to `ESP_OK` when the nonblocking ADC read reports the expected empty-pool timeout, while still returning `PollResult::NO_DATA`.
 - `git diff --check` passes. No firmware build, host test, or hardware acquisition was run.
+
+### Sonar calibration and echo math audit — 2026-12-06
+
+- Reviewed the temperature calibration validator/interpolator, fixed capture buffer, envelope reducer, and echo threshold/depth conversion, including call sites and existing regression assertions. Point ordering/ranges, ADC bounds, capture completeness, output saturation, and intermediate arithmetic are bounded; no correctness defect was identified in this pass.
+- Temperature conversion rejects uncalibrated/out-of-range ADC values and has no default calibration. Echo depth remains a software estimate requiring measured sample timing, sound speed, transmit origin, and threshold; this review does not enable sonar acquisition or validate hardware calibration.
+- No code changes, builds, or tests were made. Static call-site/test-source inspection only.
