@@ -8,6 +8,7 @@
 #define FLYTEC_SONAR_HARDWARE_ENABLED 0
 #endif
 
+// Configure the ADC pin only after signed pin/hardware gates and calibration validation pass.
 bool Esp32WaterTemperatureAdc::begin(
     const sonar_temperature::Calibration &calibration,
     bool commissioningApproved) {
@@ -25,6 +26,7 @@ bool Esp32WaterTemperatureAdc::begin(
   return true;
 }
 
+// Revoke ADC readiness and clear calibration/sample cadence before reuse.
 void Esp32WaterTemperatureAdc::end() {
   ready_ = false;
   haveSampleTime_ = false;
@@ -32,6 +34,7 @@ void Esp32WaterTemperatureAdc::end() {
   calibration_ = {};
 }
 
+// Sample/average the analog probe on cadence, then publish only calibrated bounded readings.
 WaterTemperaturePollStatus Esp32WaterTemperatureAdc::poll(
     uint32_t nowMs, WaterTemperatureSample &sample) {
   sample = {};

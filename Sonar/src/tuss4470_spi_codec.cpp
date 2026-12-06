@@ -35,11 +35,13 @@ bool encodeCommand(bool read, uint8_t address, uint8_t data, uint8_t frame[2]) {
 }
 }
 
+// Encode a parity-correct two-byte register-read command for a valid TUSS4470 address.
 bool tuss4470_spi::encodeRead(uint8_t address, uint8_t frame[2]) {
   // TUSS4470 read commands send 0x00 in the command data field.
   return encodeCommand(true, address, 0U, frame);
 }
 
+// Encode a parity-correct two-byte register-write command with the requested data byte.
 bool tuss4470_spi::encodeWrite(uint8_t address, uint8_t data, uint8_t frame[2]) {
   // Writes carry the caller's register value in the low eight data bits.
   return encodeCommand(false, address, data, frame);

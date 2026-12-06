@@ -9,6 +9,7 @@ namespace {
 constexpr uint32_t FRAME_CONVERSION_COUNT = 32U;
 }
 
+// Set up ADC1 DMA capture only after both caller and physical VOUT pin gates approve it.
 bool Esp32AdcContinuousCapture::begin(bool commissioningApproved) {
   stop();
   lastError_ = ESP_OK;
@@ -69,6 +70,7 @@ bool Esp32AdcContinuousCapture::begin(bool commissioningApproved) {
   return true;
 }
 
+// Drain one ADC DMA frame, validate samples and finish/release the fixed-size capture safely.
 Esp32AdcContinuousCapture::PollResult Esp32AdcContinuousCapture::poll() {
   if (!running_ || !handle_) return PollResult::IDLE;
   if (poolOverflow_) {
@@ -124,11 +126,13 @@ Esp32AdcContinuousCapture::PollResult Esp32AdcContinuousCapture::poll() {
   return poolOverflow_ ? fail(ESP_ERR_INVALID_STATE) : PollResult::CAPTURING;
 }
 
+// Stop any unfinished acquisition, mark it failed and release the ESP-IDF ADC handle.
 void Esp32AdcContinuousCapture::stop() {
   if (running_) capture_.failDriver();
   releaseDriver();
 }
 
+// Record DMA pool overflow from the driver callback and defer all cleanup to poll().
 bool Esp32AdcContinuousCapture::onPoolOverflow(
     adc_continuous_handle_t, const adc_continuous_evt_data_t *, void *context) {
   auto *self = static_cast<Esp32AdcContinuousCapture *>(context);
@@ -136,6 +140,7 @@ bool Esp32AdcContinuousCapture::onPoolOverflow(
   return false;
 }
 
+// Stop/deinitialize the ADC handle and latch cleanup failures into the capture result.
 void Esp32AdcContinuousCapture::releaseDriver() {
   if (!handle_) {
     running_ = false;
@@ -157,12 +162,14 @@ void Esp32AdcContinuousCapture::releaseDriver() {
   }
 }
 
+// Mark setup as failed, unwind partially created driver resources and return false.
 bool Esp32AdcContinuousCapture::setupFailed() {
   capture_.failDriver();
   releaseDriver();
   return false;
 }
 
+// Latch an ESP-IDF acquisition error, invalidate partial samples and release the driver.
 Esp32AdcContinuousCapture::PollResult Esp32AdcContinuousCapture::fail(esp_err_t error) {
   lastError_ = error;
   if (poolOverflow_) capture_.failOverflow();

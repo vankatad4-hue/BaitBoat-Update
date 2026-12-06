@@ -8,6 +8,7 @@
 #define FLYTEC_SONAR_HARDWARE_ENABLED 0
 #endif
 
+// Configure SPI/CS only when explicit software and pin-audit gates both approve the target.
 bool Esp32Tuss4470Transport::begin(bool commissioningApproved) {
   end();
 
@@ -29,6 +30,7 @@ bool Esp32Tuss4470Transport::begin(bool commissioningApproved) {
   return true;
 }
 
+// End the SPI peripheral and release the TUSS4470 transport state.
 void Esp32Tuss4470Transport::end() {
   if (!ready_) return;
   digitalWrite(sonar_pins::TUSS_CS, HIGH);
@@ -36,6 +38,7 @@ void Esp32Tuss4470Transport::end() {
   ready_ = false;
 }
 
+// Encode/read one TUSS4470 register and publish its data only after transport success.
 Tuss4470TransportStatus Esp32Tuss4470Transport::readRegister(
     uint8_t address, uint8_t &value, tuss4470_spi::Response &response) {
   uint8_t txFrame[2]{};
@@ -47,6 +50,7 @@ Tuss4470TransportStatus Esp32Tuss4470Transport::readRegister(
   return status;
 }
 
+// Write one TUSS4470 register and verify the returned address echo matches the command.
 Tuss4470TransportStatus Esp32Tuss4470Transport::writeRegister(
     uint8_t address, uint8_t value, tuss4470_spi::Response &response) {
   uint8_t txFrame[2]{};
@@ -63,6 +67,7 @@ Tuss4470TransportStatus Esp32Tuss4470Transport::writeRegister(
              : Tuss4470TransportStatus::WRITE_ADDRESS_ECHO_MISMATCH;
 }
 
+// Perform one parity-checked SPI word exchange and classify device/controller faults.
 Tuss4470TransportStatus Esp32Tuss4470Transport::transfer(
     const uint8_t txFrame[2], tuss4470_spi::Response &response) {
   if (!ready_) return Tuss4470TransportStatus::NOT_READY;

@@ -10,6 +10,7 @@
 #define FLYTEC_SONAR_HARDWARE_ENABLED 0
 #endif
 
+// Configure the UART TX pin only after both source and hardware commissioning gates are signed.
 bool Esp32DbtUartTransmitter::begin(bool commissioningApproved) {
   end();
 
@@ -24,12 +25,14 @@ bool Esp32DbtUartTransmitter::begin(bool commissioningApproved) {
   return true;
 }
 
+// End the UART and revoke readiness when the transmitter had been started.
 void Esp32DbtUartTransmitter::end() {
   if (!ready_) return;
   Serial1.end();
   ready_ = false;
 }
 
+// Format a valid detected depth as a DBT sentence and report the UART write outcome.
 SonarDbtTransmitStatus Esp32DbtUartTransmitter::sendDetectedDepth(
     const EchoDetectionResult &result) {
   if (!ready_) return SonarDbtTransmitStatus::NOT_READY;
@@ -48,6 +51,7 @@ SonarDbtTransmitStatus Esp32DbtUartTransmitter::sendDetectedDepth(
                            : SonarDbtTransmitStatus::UART_WRITE_ERROR;
 }
 
+// Send one complete 128-bin echo envelope with a nonzero profile identifier.
 bool Esp32DbtUartTransmitter::sendEchoProfile(uint8_t profileId,
                                                const uint8_t bins[128]) {
   // Boat reserves profile ID zero to mean "no outstanding profile" in its
@@ -56,6 +60,7 @@ bool Esp32DbtUartTransmitter::sendEchoProfile(uint8_t profileId,
   return sendDataFrame(sonar_data_v1::ECHO_PROFILE, profileId, bins, 128U);
 }
 
+// Build a normalized echo envelope from a completed ADC capture and send it as a profile frame.
 bool Esp32DbtUartTransmitter::sendCapturedEchoProfile(
     uint8_t profileId, const sonar_capture::AdcCaptureBuffer &capture,
     uint16_t baselineAdc, uint16_t adcCountsPerOutputUnit) {
@@ -67,6 +72,7 @@ bool Esp32DbtUartTransmitter::sendCapturedEchoProfile(
   return sendEchoProfile(profileId, bins);
 }
 
+// Detect depth and publish the measured envelope from one completed capture.
 SonarCapturePublishResult Esp32DbtUartTransmitter::publishCapture(
     uint8_t profileId, const sonar_capture::AdcCaptureBuffer &capture,
     const EchoDetectorConfig &detectorConfig, uint16_t baselineAdc,
@@ -91,6 +97,7 @@ SonarCapturePublishResult Esp32DbtUartTransmitter::publishCapture(
   return result;
 }
 
+// Encode and transmit one signed centi-Celsius reading with its sample sequence.
 bool Esp32DbtUartTransmitter::sendWaterTemperature(int16_t temperatureCentiC,
                                                     uint8_t sample) {
   const uint16_t encoded = static_cast<uint16_t>(temperatureCentiC);
@@ -99,6 +106,7 @@ bool Esp32DbtUartTransmitter::sendWaterTemperature(int16_t temperatureCentiC,
   return sendDataFrame(sonar_data_v1::WATER_TEMPERATURE, sample, payload, 3U);
 }
 
+// Encode one bounded sonar data frame and write it atomically to the configured UART.
 bool Esp32DbtUartTransmitter::sendDataFrame(uint8_t type, uint8_t sequence,
                                             const uint8_t *payload,
                                             uint8_t length) {

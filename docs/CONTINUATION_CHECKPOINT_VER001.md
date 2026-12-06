@@ -1648,3 +1648,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Documented the MDD20A stage's output-off/disable/validated-write lifecycle and NRF24 profile setup, asynchronous TX completion, bounded RX queue, local readiness/results and shutdown behavior.
 - Targeted signature scan and `git diff --check` pass. Motor stage remains unattached pending independent STOP/rail/watchdog/gate and feedback acceptance; no build or radio/hardware test was run.
+
+### Sonar acquisition and transport function contracts — 2026-12-06
+
+- Added direct contracts for ADC DMA setup/poll/failure cleanup, TUSS4470 SPI gating/register/parity handling, calibrated analog temperature sampling, and sonar UART DBT/profile/temperature transmission.
+- Targeted signature scan and `git diff --check` pass. Candidate hardware paths remain commissioning-gated; no firmware build, sonar acquisition run or physical test was performed.
