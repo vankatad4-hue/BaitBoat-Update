@@ -126,7 +126,7 @@ Boat:
 - Remote schematic capture: `Remote/New_Handheld_Remote/PCB/SCHEMATIC_CAPTURE_SHEETS_R4.md`; netlist `REMOTE_NETLIST_BLOCKS_R4.md`.
 - Remote power nets: `Remote/New_Handheld_Remote/PCB/POWER_SCHEMATIC_NET_DRAFT_R8.md`; capture spec `POWER_SHEET_CAPTURE_SPEC_R6.md`; BOM `REMOTE_POWER_BOM_CANDIDATES_R6.md`.
 - Boat test build: `Boat/docs/BOAT_HARDWARE_TEST_BUILD_R2.md`.
-- Boat electrical capture: `Boat/docs/BOAT_ELECTRICAL_SCHEMATIC_DESIGN_R2.md`; schematic sheets `BOAT_SCHEMATIC_CAPTURE_SHEETS_R2.md`.
+- Boat electrical schematic: none is fabrication-ready. Heltec-era R1/R2 drafts and capture sheets are archived; current status is in Boat master status, the R30A effective netlist, and combined Boat + Sonar carrier concept.
 
 ## Versioned ZIP status
 - [Build and checksum status](../../docs/ZIP_BUILD_STATUS_R1.md)

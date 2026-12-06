@@ -37,7 +37,7 @@
 - [Dual-radio architecture R3](Remote/docs/REMOTE_BOAT_DUAL_RADIO_REDUNDANCY_R3.md)
 - [Firmware protocol spec R2](Remote/docs/DUAL_RADIO_PROTOCOL_FIRMWARE_SPEC_R3.md)
 - [Boat test build R2](Boat/docs/BOAT_HARDWARE_TEST_BUILD_R2.md)
-- [Boat electrical design R2](Boat/docs/BOAT_ELECTRICAL_SCHEMATIC_DESIGN_R2.md)
+- [Boat electrical design R2](../../../Boat/docs/archive/revisions/BOAT_ELECTRICAL_SCHEMATIC_DESIGN_R2.md)
 - [Boat controller pin audit R1](Boat/docs/BOAT_CONTROLLER_PIN_AUDIT_R1.md)
 - [Boat radio pin assignment R3](Boat/docs/BOAT_RADIO_PIN_ASSIGNMENTS_R3.md)
 - [E22 configuration decode R1](Remote/docs/E22_CONFIGURATION_DECODE_R1.md)

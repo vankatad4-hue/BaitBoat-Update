@@ -1,6 +1,6 @@
 # Boat Electrical Schematic Design R2 — test hardware
 
-**Historical reference:** use [R5 board integration](BOAT_BOARD_INTEGRATION_R5.md) and [R5 BOM](BOAT_BOM_CANDIDATES_R5.md) for the active architecture. Earlier two-coil quantities and simultaneous-coil sizing assumptions are superseded by four independent channels, maximum one active, separate hardware cutoff, and direct Tracker PWM/DIR.
+**Historical draft only:** this document reflects the Heltec/R5-era candidate and is not a wiring or build authority. The current Boat selection is [R20 with the R27 override](../../BOAT_HARDWARE_SELECTION_R20.md); proposed assembly nets are in the [R30A effective netlist](../../BOAT_R30A_EFFECTIVE_ASSEMBLY_NETS.csv). The combined Boat + Sonar carrier remains a concept, not a completed electrical schematic.
 
 
 Supersedes R1 LoRa pairing assumptions. Initial prototype uses matching E22-900T22S modules on both endpoints; Heltec Tracker's onboard SX1262 is not used for backup in R2.

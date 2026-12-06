@@ -814,3 +814,8 @@ Edit shared radio, protocol and transport modules in `Common/source/` only. Run 
 
 - Archived the superseded R4 board-integration/GPIO candidate pair, repaired historical references and retained both records for traceability. No active hardware decision changed.
 - git diff --check passes; no build, test, or physical validation was performed.
+
+### Boat electrical draft archive — 2026-12-06
+
+- Archived three obsolete Heltec-era electrical drafts and removed stale “current schematic” pointers from Boat/Remote master status. Current assembly/concept documents are referenced without claiming a completed schematic.
+- `git diff --check` passes. No build, test, or physical validation was performed.

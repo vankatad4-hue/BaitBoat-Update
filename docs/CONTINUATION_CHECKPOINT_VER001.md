@@ -1690,3 +1690,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Archived the explicitly superseded, unverified R4 board-integration proposal and its GPIO candidate CSV. Repaired historical status links and the R5 cross-reference; active Boat hardware and pin authorities are unchanged.
 - git diff --check passes. No firmware or hardware checks were run.
+
+### Boat electrical draft archive — 2026-12-06
+
+- Archived the Heltec-era R1/R2 electrical drafts and R2 capture sheets after the master pages were found pointing to them as current. Master pages now direct readers to the effective R30A assembly netlist and combined-carrier concept, and state that a fabrication-ready electrical schematic is not available.
+- `git diff --check` passes. No build, test, or physical validation was performed.

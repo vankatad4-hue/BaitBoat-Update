@@ -19,3 +19,7 @@ Do not treat archived component recommendations, GPIO candidates, costs, or dime
 ## Archived Boat integration candidates
 
 - BOAT_BOARD_INTEGRATION_R4.md and BOAT_HARDWARE_PIN_CONNECTIONS_R4.csv — unverified Heltec/companion-controller and GPIO candidates explicitly superseded by later hardware revisions. Retained for engineering history only.
+
+## Archived Boat electrical design drafts
+
+- `BOAT_ELECTRICAL_SCHEMATIC_DESIGN_R1.md`, `BOAT_ELECTRICAL_SCHEMATIC_DESIGN_R2.md`, and `BOAT_SCHEMATIC_CAPTURE_SHEETS_R2.md` — Heltec-era interface/capture drafts superseded by the current Boat baseline. They are historical only; no fabrication-ready schematic for the combined Boat + Sonar carrier is available.

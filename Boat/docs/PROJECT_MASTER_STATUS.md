@@ -116,8 +116,8 @@ Current code scaffold includes:
 
 ## Project documents
 - Boat test build: `BOAT_HARDWARE_TEST_BUILD_R2.md`
-- Electrical design: `BOAT_ELECTRICAL_SCHEMATIC_DESIGN_R2.md`
-- Capture sheets: `BOAT_SCHEMATIC_CAPTURE_SHEETS_R2.md`
+- **Electrical schematic status:** no fabrication-ready schematic exists for the current Boat + Sonar concept. Historical R1/R2 Heltec-era drafts are archived; use the [R30A effective assembly netlist](BOAT_R30A_EFFECTIVE_ASSEMBLY_NETS.csv) for proposed module connections and the [combined carrier concept](../../docs/PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md) for the current PCB direction.
+- Historical schematic capture sheets R2: archived under `archive/revisions/`; not current wiring instructions.
 - Pin audit: `BOAT_CONTROLLER_PIN_AUDIT_R1.md`
 - Pin table: `BOAT_HARDWARE_PIN_CONNECTIONS_R3.csv`
 - Motor driver fit: `BOAT_MOTOR_DRIVER_FIT_REVIEW_R1.md`

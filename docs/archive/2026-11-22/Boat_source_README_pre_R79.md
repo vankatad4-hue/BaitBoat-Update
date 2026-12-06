@@ -57,7 +57,7 @@ Updated 2026-11-20. The repository is canonical; this is not operational firmwar
 - `../docs/BOAT_CONTROLLER_PIN_AUDIT_R1.md`
 - `../docs/BOAT_RADIO_PIN_ASSIGNMENTS_R3.md`
 - `../docs/BOAT_HARDWARE_TEST_BUILD_R2.md`
-- `../docs/BOAT_ELECTRICAL_SCHEMATIC_DESIGN_R2.md`
+- `../../../Boat/docs/archive/revisions/BOAT_ELECTRICAL_SCHEMATIC_DESIGN_R2.md`
 
 ## Continuation checkpoint
 Read `../../docs/CONTINUATION_CHECKPOINT_VER001.md` for project-wide current status and prioritized next work. Boat ver014 is a source-package marker only; the current branch ZIP is unverified. No boat target build, application executor, telemetry source, actuator or autopilot implementation is complete.
