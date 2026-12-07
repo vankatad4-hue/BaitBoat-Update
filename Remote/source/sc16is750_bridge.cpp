@@ -154,7 +154,8 @@ bool SC16IS750Bridge::commissioningTxIdle(){
 }
 // Send one permit-validated E22 configuration command through the bounded FIFO write path.
 bool SC16IS750Bridge::commissioningConfigWrite(const uint8_t* cmd,unsigned n){
-    if(!commissioningModeMatches(true)||!commissioningTxIdle()||!flytec_rtos::e22CommissioningCommand(cmd,n,n==3?12:4))return false;
+    if(!flytec_rtos::remoteI2cAllowed()||!commissioningModeMatches(true)||
+       !commissioningTxIdle()||!flytec_rtos::e22CommissioningCommand(cmd,n,n==3?12:4))return false;
     // One small I2C FIFO transaction, only with DLAB verified clear.
     wire_.beginTransmission(address_);wire_.write(i2cSubAddress(REG_RHR_THR_DLL));
     for(unsigned i=0;i<n;++i)wire_.write(cmd[i]);

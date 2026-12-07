@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -71,6 +72,43 @@ class TestRemoteWorkerActivationLock(unittest.TestCase):
             "REMOTE_E22_RF_AIRTIME_AUDIT_SIGNED",
         ):
             self.assertRegex(config, rf"#define {flag} 0\b")
+
+    def test_every_direct_i2c_transaction_rechecks_the_bound_owner(self):
+        # Check each current raw Wire transaction at its function boundary so
+        # a new bridge path cannot rely only on an earlier indirect guard.
+        guarded_entry_points = (
+            ("Remote/source/joystick_adc.cpp", "static bool writeRegister("),
+            ("Remote/source/joystick_adc.cpp", "static bool readRegister("),
+            ("Remote/source/mcp23017_ce_wire_io.cpp", "bool Mcp23017CeWireIo::writeReg("),
+            ("Remote/source/mcp23017_ce_wire_io.cpp", "bool Mcp23017CeWireIo::readReg("),
+            ("Remote/source/physical_button_scanner.cpp", "static bool wr("),
+            ("Remote/source/physical_button_scanner.cpp", "static bool rd("),
+            ("Remote/source/sc16is750_bridge.cpp", "bool SC16IS750Bridge::writeReg("),
+            ("Remote/source/sc16is750_bridge.cpp", "bool SC16IS750Bridge::readReg("),
+            ("Remote/source/sc16is750_bridge.cpp", "bool SC16IS750Bridge::commissioningConfigWrite("),
+            ("Remote/source/sc16is750_bridge.cpp", "size_t SC16IS750Bridge::readFifo("),
+            ("Remote/source/sc16is750_bridge.cpp", "size_t SC16IS750Bridge::writeFifo("),
+            ("Remote/source/sc18is606_wire_io.cpp", "bool Sc18is606WireIo::write("),
+            ("Remote/source/sc18is606_wire_io.cpp", "bool Sc18is606WireIo::read("),
+        )
+        direct_call = re.compile(r"\b(?:Wire|wire_)\.(?:beginTransmission|requestFrom)\s*\(")
+        covered_calls = 0
+        for relative_path, signature in guarded_entry_points:
+            source = (ROOT / relative_path).read_text()
+            body = function_body(source, signature)
+            self.assertIn(
+                "if(!flytec_rtos::remoteI2cAllowed())",
+                body,
+                f"{relative_path}: {signature} must fail before touching Wire",
+            )
+            covered_calls += len(direct_call.findall(body))
+
+        actual_calls = sum(
+            len(direct_call.findall(path.read_text()))
+            for path in (ROOT / "Remote/source").rglob("*")
+            if path.suffix in (".h", ".cpp")
+        )
+        self.assertEqual(actual_calls, covered_calls)
 
     def test_boat_production_worker_remains_compile_locked(self):
         header = (ROOT / "Boat/source/boat_dual_radio_port.h").read_text()
