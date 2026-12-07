@@ -12,10 +12,13 @@ class FakeStream:public Stream{
 public:
  std::deque<uint8_t> rx;
  bool shortWrite=false;
- int available() override{return static_cast<int>(rx.size());}
- int read() override{if(rx.empty())return -1;int v=rx.front();rx.pop_front();return v;}
+ bool continuousRx=false;
+ unsigned reads=0,writes=0;
+ int available() override{return continuousRx?1:static_cast<int>(rx.size());}
+ int read() override{++reads;if(continuousRx)return 0;if(rx.empty())return -1;int v=rx.front();rx.pop_front();return v;}
  void flush() override{}
  size_t write(const uint8_t*,size_t n) override{
+  ++writes;
   if(n==12||n==3){const uint8_t ack[]={0xc1,0,9,0,0,0,0x67,0xc3,0x12,0,0,0};rx.insert(rx.end(),ack,ack+12);}
   return shortWrite?n-1:n;
  }
@@ -24,9 +27,18 @@ public:
  }
 };
 int main(){
+ // Continuous setup noise must fail closed after a bounded stale-byte drain,
+ // before any profile command is written to a potentially misconfigured E22.
+ FakeStream noisyUart;noisyUart.continuousRx=true;
+ E22UartLink noisyLink(noisyUart,[](bool,bool,void*){},[](void*){return true;},nullptr,nullptr);
+ assert(!noisyLink.configureEU868TestProfile());
+ assert(noisyUart.reads==64&&noisyUart.writes==0);
+
  FakeStream uart;
+ uart.rx={0xaa,0xbb,0xcc}; // Finite stale bytes are cleared before setup.
  E22UartLink link(uart,[](bool,bool,void*){},[](void*){return true;},nullptr,nullptr);
  assert(link.configureEU868TestProfile());
+ assert(uart.reads==27); // Three stale bytes plus two twelve-byte acknowledgements.
  RadioFrame f{};f.magic[0]=RADIO_FRAME_MAGIC0;f.magic[1]=RADIO_FRAME_MAGIC1;
  RadioFrame out{};
  uart.inject(f,0,10);link.update();assert(!link.receiveFrame(out));

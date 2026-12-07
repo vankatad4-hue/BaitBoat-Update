@@ -6,6 +6,7 @@
 static const uint8_t E22_WRITE_CMD[12]={0xC0,0x00,0x09,0x00,0x00,0x00,0x67,0xC3,0x12,0x00,0x00,0x00};
 static const uint8_t E22_WRITE_ACK[12]={0xC1,0x00,0x09,0x00,0x00,0x00,0x67,0xC3,0x12,0x00,0x00,0x00};
 static const uint8_t E22_READ_CMD[3]={0xC1,0x00,0x09};
+static constexpr size_t E22_CONFIG_STALE_DRAIN_LIMIT=64U;
 
 // Store the endpoint's UART callbacks and start with no accepted TX or RX state.
 E22UartLink::E22UartLink(Stream &uart,E22SetModeFn mode,E22AuxReadyFn aux,E22ResetFn reset,void *ctx,E22TxCapacityFn capacityFn)
@@ -17,7 +18,14 @@ E22UartLink::E22UartLink(Stream &uart,E22SetModeFn mode,E22AuxReadyFn aux,E22Res
 // Send one setup command, drain stale bytes, then compare the bounded reply.
 // This function is blocking and is only valid during explicit setup/commissioning.
 bool E22UartLink::configCommand(const uint8_t *cmd,size_t length,const uint8_t *expected,size_t expectedLen,uint32_t timeout){
-    while(uart_.available()) uart_.read();
+    // Discard only a bounded amount of stale input before the setup command.
+    // Continuous UART noise must not trap worker startup before its timeout.
+    size_t drained=0;
+    while(drained<E22_CONFIG_STALE_DRAIN_LIMIT && uart_.available()){
+        if(uart_.read()<0)break;
+        ++drained;
+    }
+    if(uart_.available())return false;
     if(uart_.write(cmd,length)!=length) return false;
     uart_.flush();
     uint8_t response[16]; size_t n=0; const uint32_t start=millis();
