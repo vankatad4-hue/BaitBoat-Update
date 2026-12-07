@@ -24,7 +24,8 @@ module ok_position(){translate([bx(1,0),by(3),0]) children();}
 module front(){
  difference(){
   shell(front_th);
-  translate([0,screen_y,-.1]) cube([screen_w,screen_h,front_th+.2],center=true);
+  // Center the cutter through the panel thickness so the display opening is a true through-cut.
+  translate([0,screen_y,front_th/2]) cube([screen_w,screen_h,front_th+.2],center=true);
   for(s=[-1,1]) translate([s*stick_x,stick_y,-.1]) cylinder(d=stick_hole,h=front_th+.2);
   left_bank() translate([0,0,-.1]) cylinder(d=button_d,h=front_th+.2);
   release_keys() translate([0,0,-.1]) cylinder(d=release_d,h=front_th+.2);

@@ -1,6 +1,6 @@
 # Remote Concept and Fit Review R6.4
 
-**Status:** design review; no print release. This review compares the original concept image, updated R6.4 OpenSCAD source, concept SVGs and R6.6 button crosswalk. OpenSCAD is not installed in the current workspace, so the geometry was inspected from source and the dimensions below are calculated from its parameters. No mesh/fit validation is claimed.
+**Status:** design review; no print release. Hosted CAD workflow run [47873568385](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47873568385) successfully generated front/rear meshes, fit coupons and four previews from commit `d97f17db`. Inspecting that preview exposed a display-aperture bug: its centered cutter was positioned at Z=-0.1 instead of the front panel midpoint, leaving about 1.75 mm of material over the opening. The cutter has now been recentered through the full 3.5 mm panel; a fresh hosted render is pending. OpenSCAD is not installed locally. This result is a render/mesh generation check only, not a component-fit or print-release validation.
 
 ## Concept comparison
 

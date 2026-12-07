@@ -21,13 +21,18 @@ concurrency:
 jobs:
   cad:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
 
       - name: Install OpenSCAD renderer
-        run: sudo apt-get update && sudo apt-get install -y openscad xvfb
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y --no-install-recommends openscad xvfb
 
       - name: Export R6.4 print meshes and visual previews
         shell: bash
