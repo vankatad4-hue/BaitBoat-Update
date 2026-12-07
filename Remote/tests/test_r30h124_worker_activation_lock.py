@@ -96,9 +96,9 @@ class TestRemoteWorkerActivationLock(unittest.TestCase):
         for relative_path, signature in guarded_entry_points:
             source = (ROOT / relative_path).read_text()
             body = function_body(source, signature)
-            self.assertIn(
-                "if(!flytec_rtos::remoteI2cAllowed())",
+            self.assertRegex(
                 body,
+                r"if\(!flytec_rtos::remoteI2cAllowed\(\)(?:\)|\|\|)",
                 f"{relative_path}: {signature} must fail before touching Wire",
             )
             covered_calls += len(direct_call.findall(body))
