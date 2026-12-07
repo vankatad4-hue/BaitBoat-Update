@@ -41,7 +41,9 @@ int main(){
  foreign.join();
  assert(w.starts==0&&w.stops==0);
  assert(r.begin(true,true)&&!r.begin(true,true));
- assert(r.tick(1)&&!r.permit()&&s.calls==1);
+ // The owner-side I2C service must remain idle until the Core-0 worker
+ // publishes its first healthy poll heartbeat.
+ assert(r.tick(1)&&!r.permit()&&s.calls==0);
  w.health=RadioWatchdog::State::Healthy;
  assert(r.tick(2)&&r.permit()&&s.calls==2);
  w.health=RadioWatchdog::State::Fault;
