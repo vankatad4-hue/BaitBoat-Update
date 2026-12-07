@@ -1,8 +1,8 @@
 # Sonar coprocessor continuation
 
-**Updated:** 2026-12-03
-**Target:** owner's 4 MB, 40-pin classic ESP32 DevKit clone (exact manufacturer
-revision unresolved); custom Flytec TUSS4470 carrier concept, not commissioned.
+**Updated:** 2026-12-07
+**Target:** owner's 4 MB, 38-pin classic ESP32 DevKit clone (pin count owner-confirmed;
+exact manufacturer/module revision unresolved); custom Flytec TUSS4470 carrier concept, not commissioned.
 
 **Hardware decision update:** Open Echo Shield 002 is discarded for this project.
 The current PCB proposal combines Boat and Sonar controllers plus TUSS4470 on

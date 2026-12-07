@@ -87,7 +87,7 @@
   <rect x="129" y="1173" width="234" height="180" rx="13" class="block"/>
   <rect x="154" y="1195" width="184" height="136" rx="9" fill="#15212a" stroke="#718a98" stroke-width="2"/>
   <text x="246" y="1232" text-anchor="middle" class="small" font-weight="700">ESP32-DevKitC V4</text>
-  <text x="246" y="1255" text-anchor="middle" class="tiny muted">classic • 4 MB • owner's 40-pin board</text>
+  <text x="246" y="1255" text-anchor="middle" class="tiny muted">classic • 4 MB • owner's 38-pin board</text>
   <text x="246" y="1280" text-anchor="middle" class="tiny muted">GPIO18/19/23/21 • SPI</text>
   <text x="246" y="1300" text-anchor="middle" class="tiny muted">GPIO34/35 • ADC • DNI</text>
   <text x="246" y="1320" text-anchor="middle" class="tiny muted">GPIO22/17 • Boat UART</text>

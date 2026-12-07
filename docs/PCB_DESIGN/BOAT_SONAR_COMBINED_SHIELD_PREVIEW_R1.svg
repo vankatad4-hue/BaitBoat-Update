@@ -27,7 +27,7 @@
   <!-- Sonar module -->
   <rect x="84" y="410" width="292" height="168" rx="11" class="module"/>
   <text x="102" y="440" class="label">SONAR ESP32 DevKitC V4</text>
-  <text x="102" y="461" class="small">40-pin / 4 MB • body about 48 × 28 mm</text>
+  <text x="102" y="461" class="small">38-pin / 4 MB • DevKitC outline reference, about 48 × 28 mm</text>
   <rect x="101" y="477" width="58" height="59" rx="5" fill="#273743" stroke="#748b96"/>
   <text x="110" y="503" class="tiny">ESP32</text><text x="111" y="520" class="tiny">WROOM</text>
   <rect x="376" y="446" width="14" height="72" rx="3" class="conn"/>
