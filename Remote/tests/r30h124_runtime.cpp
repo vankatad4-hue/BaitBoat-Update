@@ -53,7 +53,8 @@ int main(){
  Worker failed;failed.launch=false;Service unused;Runtime bad(failed,unused);
  assert(!bad.begin(true,true)&&bad.state()==Runtime::State::Retired);
  assert(!bad.begin(true,true)&&failed.starts==1);
- Worker serviceFault;Service broken;Runtime f(serviceFault,broken);
+ Worker serviceFault;serviceFault.health=RadioWatchdog::State::Healthy;
+ Service broken;Runtime f(serviceFault,broken);
  assert(f.begin(true,true));broken.ok=false;
  assert(!f.tick(1)&&f.state()==Runtime::State::Retired&&!f.permit());
  assert(!f.tick(2)&&broken.calls==1);
