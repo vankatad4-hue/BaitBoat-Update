@@ -1,6 +1,7 @@
 #include "remote_async_tx.h"
 #include "bounded_tx_service.h"
 #include <cassert>
+#include <chrono>
 #include <thread>
 using namespace flytec_rtos;
 using A=RemoteAsyncTx;
@@ -9,6 +10,15 @@ struct Driver {
  static bool start(void* p,const TxRequest& r){
   auto& d=*static_cast<Driver*>(p);if(!d.ready)return false;
   ++d.starts;d.last=r;return true;
+ }
+};
+struct BlockingDriver {
+ std::atomic<bool> entered{false},release{false};
+ static bool start(void* p,const TxRequest&){
+  auto& d=*static_cast<BlockingDriver*>(p);
+  d.entered.store(true,std::memory_order_release);
+  while(!d.release.load(std::memory_order_acquire))std::this_thread::yield();
+  return true;
  }
 };
 static RadioFrame frame(PhyLink l,uint16_t id,bool stop){
@@ -64,4 +74,54 @@ int main(){
  std::thread foreign([&]{uint32_t v=0;assert(tx.submit(b,frame(b,4,false),8,100,8,v)==A::Submit::Denied);assert(!tx.invalidateSession());});
  foreign.join();assert(tx.invalidateSession());
  assert(tx.submit(p,frame(p,3,false),8,100,8,t)==A::Submit::Denied);
+
+ // Independent PHY lanes can accept traffic from concurrent producers without
+ // redirecting a primary frame into the backup queue or vice versa.
+ RadioFrameHandoff dual;assert(dual.begin());
+ TxRequest primaryRequest{};primaryRequest.link=p;primaryRequest.ticket=101;
+ TxRequest backupRequest{};backupRequest.link=b;backupRequest.ticket=202;
+ std::thread primaryProducer([&]{assert(dual.primaryTx.offer(primaryRequest));});
+ std::thread backupProducer([&]{assert(dual.backupTx.offer(backupRequest));});
+ primaryProducer.join();backupProducer.join();
+ TxRequest dequeued{};
+ assert(dual.takeTx(p,dequeued)&&dequeued.ticket==101&&dequeued.link==p);
+ assert(dual.takeTx(b,dequeued)&&dequeued.ticket==202&&dequeued.link==b);
+ assert(!dual.fault());
+
+ // Saturation is sticky and isolated per link; losing an ordinary queue entry
+ // faults only its PHY lane and cannot fill or corrupt the independent lane.
+ RadioFrameHandoff saturated;assert(saturated.begin());
+ for(uint32_t i=0;i<4;i++){TxRequest request{};request.ticket=i+1;request.link=p;assert(saturated.primaryTx.offer(request));}
+ TxRequest overflow{};overflow.ticket=5;overflow.link=p;
+ assert(!saturated.primaryTx.offer(overflow));
+ assert(saturated.fault(p)&&!saturated.fault(b));
+ RadioFrameHandoff criticalSaturated;assert(criticalSaturated.begin());
+ for(uint32_t i=0;i<2;i++){TxRequest request{};request.ticket=i+1;request.link=b;assert(criticalSaturated.backupCritical.offer(request));}
+ TxRequest criticalOverflow{};criticalOverflow.ticket=3;criticalOverflow.link=b;
+ assert(!criticalSaturated.backupCritical.offer(criticalOverflow));
+ assert(criticalSaturated.fault(b)&&!criticalSaturated.fault(p));
+
+ // STOP latches its inhibit immediately while a driver-start callback is in
+ // flight. The admitted TX may finish, but STOP admission must return promptly
+ // and its caller can retry the same generation after the callback releases.
+ TxGenerationGate racingGate;assert(racingGate.transition(1));
+ BlockingDriver blocking;std::atomic<int> admission{-1};
+ std::thread inFlight([&]{admission.store(static_cast<int>(racingGate.tryAdmit(
+     1,&BlockingDriver::start,&blocking)),std::memory_order_release);});
+ while(!blocking.entered.load(std::memory_order_acquire))std::this_thread::yield();
+ std::atomic<bool> stopFinished{false};bool stopAdmitted=false;
+ std::thread stopWriter([&]{stopAdmitted=racingGate.latchStop(2);stopFinished.store(true,std::memory_order_release);});
+ const auto deadline=std::chrono::steady_clock::now()+std::chrono::milliseconds(500);
+ while(!stopFinished.load(std::memory_order_acquire)&&std::chrono::steady_clock::now()<deadline)
+  std::this_thread::yield();
+ const bool stopWasNonblocking=stopFinished.load(std::memory_order_acquire);
+ const bool stopLatchedDuringTx=racingGate.stopped();
+ blocking.release.store(true,std::memory_order_release);
+ inFlight.join();stopWriter.join();
+ assert(stopWasNonblocking&&stopLatchedDuringTx&&!stopAdmitted);
+ assert(admission.load(std::memory_order_acquire)==static_cast<int>(TxGenerationGate::Result::Accepted));
+ assert(racingGate.latchStop(2)); // retry retained generation after lock release
+ assert(racingGate.tryAdmit(1,&Driver::start,&d)==TxGenerationGate::Result::Stale);
+ assert(racingGate.tryAdmit(2,&Driver::start,&d)==TxGenerationGate::Result::Inhibited);
+ assert(racingGate.tryAdmit(2,&Driver::start,&d,true)==TxGenerationGate::Result::Accepted);
 }
