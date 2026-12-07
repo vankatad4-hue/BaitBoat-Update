@@ -42,11 +42,14 @@ def mbtiles_tms_to_xyz_y(tms_y, zoom):
     return (1 << zoom) - 1 - tms_y
 
 def rgb565_le(image):
+    """Convert one image to the renderer's fixed-size little-endian RGB565 tile."""
     image=image.convert("RGB")
     if image.size!=(256,256):
         image=image.resize((256,256),Image.Resampling.LANCZOS)
     out=bytearray(256*256*2)
-    for i,(r,g,b) in enumerate(image.getdata()):
+    # Pillow deprecated getdata(); get_flattened_data preserves the ordered
+    # RGB pixel tuples while avoiding a future compatibility break.
+    for i,(r,g,b) in enumerate(image.get_flattened_data()):
         v=((r>>3)<<11)|((g>>2)<<5)|(b>>3)
         out[i*2]=v&0xff;out[i*2+1]=(v>>8)&0xff
     return out
