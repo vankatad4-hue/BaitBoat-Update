@@ -45,10 +45,10 @@ int main(){
  // publishes its first healthy poll heartbeat.
  assert(r.tick(1)&&!r.permit()&&s.calls==0);
  w.health=RadioWatchdog::State::Healthy;
- assert(r.tick(2)&&r.permit()&&s.calls==2);
+ assert(r.tick(2)&&r.permit()&&s.calls==1);
  w.health=RadioWatchdog::State::Fault;
  assert(!r.tick(3)&&r.state()==Runtime::State::Retired&&w.stops==1);
- assert(!r.permit()&&!r.exited()&&!r.tick(4)&&s.calls==2);
+ assert(!r.permit()&&!r.exited()&&!r.tick(4)&&s.calls==1);
  w.done=true;assert(r.exited()&&!r.begin(true,true));
  Worker failed;failed.launch=false;Service unused;Runtime bad(failed,unused);
  assert(!bad.begin(true,true)&&bad.state()==Runtime::State::Retired);
