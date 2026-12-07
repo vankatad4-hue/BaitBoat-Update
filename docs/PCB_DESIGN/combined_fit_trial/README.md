@@ -59,3 +59,9 @@ remain unverified; DRC is not an electrical or physical fit approval.
 
 Use the preview to decide whether to continue this 77 × 79 mm trial or enlarge
 the board. It is not proof of fit inside the boat hull.
+
+**Revalidated, 2026-12-07:** The current 38-pin generator again passed the same
+nominal rectangle checks, and KiCad CLI 10.0.8 DRC again reported 0 violations,
+0 unconnected pads, and 0 footprint errors. This verifies only the generated
+shell and unnetted placeholder header pads; all physical fit and electrical
+limitations above still apply.
