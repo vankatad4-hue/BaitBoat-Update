@@ -14,12 +14,13 @@ struct Driver {
 };
 struct BlockingDriver {
  std::atomic<bool> entered{false},release{false};
- static bool start(void* p,const TxRequest&){
+ static bool start(void* p){
   auto& d=*static_cast<BlockingDriver*>(p);
   d.entered.store(true,std::memory_order_release);
   while(!d.release.load(std::memory_order_acquire))std::this_thread::yield();
   return true;
  }
+ static bool accept(void*){return true;}
 };
 static RadioFrame frame(PhyLink l,uint16_t id,bool stop){
  RadioFrame f{};f.type=RADIO_MSG_ACTION;f.sessionEpoch=1;f.commandId=id;
@@ -121,7 +122,7 @@ int main(){
  assert(stopWasNonblocking&&stopLatchedDuringTx&&!stopAdmitted);
  assert(admission.load(std::memory_order_acquire)==static_cast<int>(TxGenerationGate::Result::Accepted));
  assert(racingGate.latchStop(2)); // retry retained generation after lock release
- assert(racingGate.tryAdmit(1,&Driver::start,&d)==TxGenerationGate::Result::Stale);
- assert(racingGate.tryAdmit(2,&Driver::start,&d)==TxGenerationGate::Result::Inhibited);
- assert(racingGate.tryAdmit(2,&Driver::start,&d,true)==TxGenerationGate::Result::Accepted);
+ assert(racingGate.tryAdmit(1,&BlockingDriver::accept,&blocking)==TxGenerationGate::Result::Stale);
+ assert(racingGate.tryAdmit(2,&BlockingDriver::accept,&blocking)==TxGenerationGate::Result::Inhibited);
+ assert(racingGate.tryAdmit(2,&BlockingDriver::accept,&blocking,true)==TxGenerationGate::Result::Accepted);
 }
