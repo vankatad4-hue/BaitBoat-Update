@@ -60,6 +60,7 @@ on:
       - 'Boat/docs/BOAT_R30G_RADIO_DIAGNOSTIC_PRIORITY.md'
       - 'Boat/hardware_test/INA231_Battery_Bench/**'
       - '.github/workflows/boat-host-tests.yml'
+  workflow_dispatch:
 
 jobs:
   host-tests:

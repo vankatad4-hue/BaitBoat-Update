@@ -41,7 +41,7 @@ on:
       - 'Remote/tests/**'
       - 'Boat/tests/**'
       - '.github/workflows/platformio-migration-build.yml'
-  workflow_dispatch:
+  workflow_dispatch: # Build Boat and Remote firmware without uploading.
 
 permissions:
   contents: read

@@ -46,7 +46,7 @@ on:
       - 'Remote/source/radio_payload_encoder.cpp'
       - 'Boat/platformio.ini'
       - '.github/workflows/sonar-host-and-target-tests.yml'
-  workflow_dispatch:
+  workflow_dispatch: # Run all sonar host and compile-only target profiles.
 
 jobs:
   sonar-host-tests:
