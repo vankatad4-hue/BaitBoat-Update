@@ -1,6 +1,6 @@
 # Remote Concept and Fit Review R6.4
 
-**Status:** design review; no print release. Hosted CAD workflow run [47873568385](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47873568385) successfully generated front/rear meshes, fit coupons and four previews from commit `d97f17db`. Inspecting that preview exposed a display-aperture bug: its centered cutter was positioned at Z=-0.1 instead of the front panel midpoint, leaving about 1.75 mm of material over the opening. The cutter has now been recentered through the full 3.5 mm panel; a fresh hosted render is pending. OpenSCAD is not installed locally. This result is a render/mesh generation check only, not a component-fit or print-release validation.
+**Status:** design review; no print release. Corrected CAD workflow run [47876426336](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47876426336) passed on commit `49681f64`, generating front/rear meshes, four fit coupons and four previews. Visual review of the front render confirms the display opening is now cut through the full 3.5 mm panel. OpenSCAD is not installed locally. This confirms OpenSCAD export and the corrected aperture geometry only; component fit, mesh-to-hardware fit and print readiness remain unverified.
 
 ## Concept comparison
 

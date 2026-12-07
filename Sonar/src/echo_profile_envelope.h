@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 #include "adc_capture_buffer.h"
 
@@ -34,12 +35,14 @@ inline EnvelopeStatus buildEnvelope(
 
   const uint16_t *samples = capture.samples();
   for (uint16_t bin = 0U; bin < BIN_COUNT; ++bin) {
-    const uint32_t first =
-        (static_cast<uint32_t>(bin) * summary.sampleCount) / BIN_COUNT;
-    const uint32_t end =
-        (static_cast<uint32_t>(bin + 1U) * summary.sampleCount) / BIN_COUNT;
+    // Keep sample indexing in size_t so host builds do not narrow the
+    // platform-width capture count before calculating each bin boundary.
+    const size_t first =
+        (static_cast<size_t>(bin) * summary.sampleCount) / BIN_COUNT;
+    const size_t end =
+        (static_cast<size_t>(bin + 1U) * summary.sampleCount) / BIN_COUNT;
     uint16_t peak = 0U;
-    for (uint32_t index = first; index < end; ++index) {
+    for (size_t index = first; index < end; ++index) {
       if (samples[index] > sonar_capture::ADC_RAW_MAX)
         return EnvelopeStatus::INVALID_CAPTURE;
       if (samples[index] > peak) peak = samples[index];
