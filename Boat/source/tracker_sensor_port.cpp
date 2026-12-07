@@ -2,6 +2,7 @@
 #include "ina231_voltage_contract.h"
 #include "ina231_arduino_wire.h"
 #include "sonar_echo_profile_v1.h"
+#include "sonar_data_protocol.h"
 #include <string.h>
 namespace{
  // Validate all signed pin/address/baud choices before any bus or UART setup.
@@ -182,9 +183,8 @@ void TrackerSensorPort::pollOpenEchoDbt(Stream &stream,uint32_t now){
 
 // Accept already converted water temperature only within the configured broad physical bounds.
 bool TrackerSensorPort::publishWaterTemperature(int16_t temperatureCentiC,uint8_t sample,uint32_t now){
- // Broad freshwater/saltwater operating range. The chosen probe must be
- // checked against its own data sheet before its driver calls this boundary.
- if(temperatureCentiC < -500 || temperatureCentiC > 5000){waterTemperatureValid_=false;return false;}
+ // Apply the shared sonar wire-envelope check; it is not a probe specification.
+ if(!sonar_data_v1::validWaterTemperatureCentiC(temperatureCentiC)){waterTemperatureValid_=false;return false;}
  waterTemperatureCentiC_=temperatureCentiC;waterTemperatureSample_=sample;waterTemperatureAt_=now;waterTemperatureValid_=true;return true;
 }
 

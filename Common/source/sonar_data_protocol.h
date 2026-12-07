@@ -17,6 +17,10 @@ constexpr uint8_t WATER_TEMPERATURE = 2U;
 constexpr uint8_t MAX_PAYLOAD = 128U;
 constexpr uint8_t OVERHEAD = 8U; // header 6, CRC16 2
 constexpr uint8_t MAX_FRAME = MAX_PAYLOAD + OVERHEAD;
+// Broad accepted water-temperature envelope, in signed centi-degrees Celsius.
+// This is a transport sanity bound, not a sensor specification or calibration.
+constexpr int16_t MIN_WATER_TEMPERATURE_CENTIC = -500;
+constexpr int16_t MAX_WATER_TEMPERATURE_CENTIC = 5000;
 
 struct Frame {
   uint8_t type = 0U;
@@ -41,6 +45,12 @@ inline uint16_t crc16(const uint8_t *data, uint8_t length) {
 inline bool validTypeLength(uint8_t type, uint8_t length) {
   return (type == ECHO_PROFILE && length == 128U) ||
          (type == WATER_TEMPERATURE && length == 3U);
+}
+
+// Reject implausible decoded water-temperature values at both endpoints.
+inline bool validWaterTemperatureCentiC(int16_t temperatureCentiC) {
+  return temperatureCentiC >= MIN_WATER_TEMPERATURE_CENTIC &&
+         temperatureCentiC <= MAX_WATER_TEMPERATURE_CENTIC;
 }
 
 // Serialize a valid typed sample with versioned framing and CRC, reporting the exact size.

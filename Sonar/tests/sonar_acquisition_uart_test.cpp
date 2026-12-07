@@ -43,6 +43,11 @@ int main() {
   assert(sonar_temperature::convert(temperatureCalibration, 2000U,
              temperatureCentiC) == sonar_temperature::Status::OK);
   assert(temperatureCentiC == 3000);
+  assert(sonar_data_v1::validWaterTemperatureCentiC(-500));
+  assert(sonar_data_v1::validWaterTemperatureCentiC(0));
+  assert(sonar_data_v1::validWaterTemperatureCentiC(5000));
+  assert(!sonar_data_v1::validWaterTemperatureCentiC(-501));
+  assert(!sonar_data_v1::validWaterTemperatureCentiC(5001));
   assert(sonar_temperature::convert(temperatureCalibration, 400U,
              temperatureCentiC) == sonar_temperature::Status::OUTSIDE_CALIBRATED_RANGE);
   temperatureCalibration.points[2].temperatureCentiC = 1000;

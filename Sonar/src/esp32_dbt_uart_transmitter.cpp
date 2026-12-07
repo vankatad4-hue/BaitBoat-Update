@@ -100,6 +100,8 @@ SonarCapturePublishResult Esp32DbtUartTransmitter::publishCapture(
 // Encode and transmit one signed centi-Celsius reading with its sample sequence.
 bool Esp32DbtUartTransmitter::sendWaterTemperature(int16_t temperatureCentiC,
                                                     uint8_t sample) {
+  if (!sonar_data_v1::validWaterTemperatureCentiC(temperatureCentiC))
+    return false;
   const uint16_t encoded = static_cast<uint16_t>(temperatureCentiC);
   const uint8_t payload[3] = {static_cast<uint8_t>(encoded >> 8U),
                               static_cast<uint8_t>(encoded), sample};
