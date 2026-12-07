@@ -23,7 +23,7 @@ This folder contains the current Remote enclosure, control-layout, electrical an
 
 ## Current status
 
-The R6.4 SCAD source updates the button layout and proposes shoulder antenna exits that clear the joystick envelopes. Exact radio placement/coax routing, screen retention, battery restraint, switch/connector dimensions, printer-bed size and full-shell segmentation remain open. OpenSCAD is unavailable in this workspace; no fresh CAD render, collision check or print acceptance is claimed.
+The R6.4 SCAD source updates the button layout and proposes shoulder antenna exits that clear the joystick envelopes. Exact radio placement/coax routing, screen retention, battery restraint, switch/connector dimensions, printer-bed size and full-shell segmentation remain open. OpenSCAD is unavailable locally. The artifact-only [R6.4 CAD workflow](../../.github/workflows/build-remote-cad-r6_4.yml) is being added on the active development branch to export front/rear meshes, fit coupons and assembly previews without committing generated files or changing Remote release versions. Until its first successful run, no fresh R6.4 render or mesh export is verified.
 
 Lights and Slow/Fast are physical inputs only. They remain inactive until the Boat firmware has safe, acknowledged output interfaces. The custom Remote carrier must preserve Waveshare-owned display/touch/TF/USB resources and provide connectors for the button expanders, joystick ADC and radio bridges.
 
