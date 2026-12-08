@@ -3,11 +3,13 @@
 #include <Arduino.h>
 #include "dual_core_diagnostic.h"
 static flytec_rtos::DualCoreDiagnostic diagnostic;
+// Initialize serial output and identify this as a non-actuating diagnostic image.
 void setup() {
  Serial.begin(115200);
  Serial.println("R30H-90 standalone scheduler bench; no application drivers");
  Serial.println("stack fields are raw uxTaskGetStackHighWaterMark API units");
 }
+// Repeat a bounded scheduler/stack sample, then request and confirm clean stop.
 void loop() {
  static unsigned cycle=0;
  if (!diagnostic.begin()) { Serial.println("FAIL start"); delay(1000); return; }

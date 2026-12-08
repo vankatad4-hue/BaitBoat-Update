@@ -11,6 +11,7 @@
 namespace flytec_rtos {
 class DualCoreDiagnostic {
 public:
+ // Immutable copy of the counters and minimum stack samples observed so far.
  struct Snapshot {
   uint32_t core0Ticks;
   uint32_t core1Ticks;
@@ -24,9 +25,15 @@ public:
   bool core1StackSampled;
   bool running;
  };
+ // Create an inactive diagnostic. begin() owns all worker-task creation.
  DualCoreDiagnostic() = default;
+ // Workers retain this object's address, so copying could invalidate their owner.
  DualCoreDiagnostic(const DualCoreDiagnostic&) = delete;
+ // Workers retain this object's address, so assignment is unsafe while active.
  DualCoreDiagnostic& operator=(const DualCoreDiagnostic&) = delete;
+ // Start one low-priority scheduler-only worker on each core. Returns false on
+ // unicore builds or task-creation failure; a running instance is idempotent.
+ // Call only from the exclusive lifecycle owner, never from an ISR or worker.
  bool begin() {
   if (running_.load(std::memory_order_acquire)) return true;
 #if defined(CONFIG_FREERTOS_UNICORE) && CONFIG_FREERTOS_UNICORE
@@ -57,6 +64,8 @@ public:
   return true;
 #endif
  }
+ // Read an atomic snapshot. Stack fields are raw API units, and their sampled
+ // flags distinguish a recorded zero from a worker that has not sampled yet.
  Snapshot snapshot() const {
   const uint32_t stack0 = stack0_.load(std::memory_order_acquire);
   const uint32_t stack1 = stack1_.load(std::memory_order_acquire);
@@ -66,23 +75,29 @@ public:
           stack0 != kNoStackSample, stack1 != kNoStackSample,
           running_.load(std::memory_order_acquire)};
  }
- // Blocking: only from a third task, not either diagnostic worker or ISR.
- // Wait for both workers to signal exit; do not free this object before stop.
+ // Request both workers to exit and block until each stops using this object.
+ // Call only from an external lifecycle owner, not a worker or ISR.
  void stop() {
   running_.store(false, std::memory_order_release);
   waitForExit();
  }
+ // Stop and join both workers before the owner storage is released.
  ~DualCoreDiagnostic() { stop(); }
 private:
+ // Adapt FreeRTOS's C task signature to the core-0 worker method.
  static void task0(void* arg) { static_cast<DualCoreDiagnostic*>(arg)->run(0); }
+ // Adapt FreeRTOS's C task signature to the core-1 worker method.
  static void task1(void* arg) { static_cast<DualCoreDiagnostic*>(arg)->run(1); }
  static constexpr uint32_t kNoStackSample = UINT32_MAX;
+ // Atomically preserve the smallest free-stack sample seen during this run.
  static void recordMinimum(std::atomic<uint32_t>& destination, uint32_t value) {
   uint32_t previous = destination.load(std::memory_order_relaxed);
   while (value < previous &&
          !destination.compare_exchange_weak(previous, value,
              std::memory_order_release, std::memory_order_relaxed)) {}
  }
+ // Sample stack headroom and verify that FreeRTOS kept this worker on its
+ // assigned core; this path never accesses application or peripheral drivers.
  void run(uint32_t expected) {
   while (running_.load(std::memory_order_acquire)) {
    // Keep the lowest observed free-stack value across the worker lifetime.
@@ -102,6 +117,7 @@ private:
   (expected == 0 ? done0_ : done1_).store(true, std::memory_order_release);
   vTaskDelete(nullptr);
  }
+ // Wait for both worker completion flags before restart or object destruction.
  void waitForExit() {
   while (!done0_.load(std::memory_order_acquire) ||
          !done1_.load(std::memory_order_acquire))
