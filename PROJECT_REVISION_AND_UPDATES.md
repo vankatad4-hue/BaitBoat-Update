@@ -4,15 +4,16 @@ This file is the project revision log and preserves the milestone history former
 
 ## Current project revision
 
-- **Date:** 2026-12-07
+- **Date:** 2026-12-08
 - **Project checkpoint:** R30H-124W8.5c.2, software completion push and acceptance closeout
 - **Finish target:** 2026-12-11. Complete software, reproducible CI, documentation and design work that can be verified without the physical prototype; report any hardware-dependent gates explicitly as not accepted.
 - **Working branch:** `platformio-unified-r30h20`
-- **Current head:** `d6b852e8bffbeaf64145ff4c6205fb9197387c8b`; local branch is clean and synchronized with `origin`.
+- **Current head:** `f1302d87`; local branch is synchronized with `origin` (BOM refresh currently in progress).
 - **Recent CI:** common-head Sonar host/target tests passed [CI 47881484930](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47881484930), CAD artifact export passed [CI 47881484709](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47881484709), and project packaging passed [CI 47881484982](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47881484982). The CAD artifact contains corrected front/rear meshes, fit coupons and four previews; source-level aperture correction was visually confirmed.
 - **Software status:** all 19 Boat/Remote/Sonar PlatformIO profiles pass locally; Boat Python tests 249/249, Remote map/tool tests 12/12, native Sonar contracts and targeted dual-core lifecycle/queue/STOP-generation mock tests pass. Memory use and exact evidence are recorded in the continuation checkpoint. No firmware was flashed.
 - **Finish blockers:** actual sonar and Lucky D+T interface, controller/hardware identities and wiring, RF/STOP timing, production dual-core runtime, electrical signoff, mechanical fit, and prototype/water acceptance require physical parts or measurements. Keep output drivers and production radio-worker ownership gated. Boat VER014 / Remote VER028 remain unchanged.
 - **Official firmware markers:** Boat VER014 / Remote VER028; unchanged.
+- **BOM:** refreshed the two current Sonar IC candidates from DigiKey Germany listings on 2026-12-08. Bulgarian VAT planning subtotal is €6.59 for U1/U2 before shipping; no complete-project subtotal was re-quoted.
 
 ## Historical project updates migrated from the former root README
 

@@ -1,6 +1,6 @@
 # Flytec V080 — priced procurement BOM (VER002)
 
-**Snapshot:** 2026-11-30 | **Development branch:** `platformio-unified-r30h20` | **Currency:** EUR gross planning values unless noted. Official firmware versions remain Boat VER014 / Remote VER028.
+**Snapshot:** 2026-12-08 (focused sonar candidate refresh) | **Development branch:** `platformio-unified-r30h20` | **Currency:** EUR gross planning values unless noted. Official firmware versions remain Boat VER014 / Remote VER028.
 
 **Carrier PCB design update:** Boat, Remote, and integrated Sonar assemblies are documented as candidates in [`PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv`](PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv). Exact connector/PCB selections and prices remain TBD, so they are excluded from the priced subtotal above. The separately priced Open Echo shield line below is retained only as a historical vendor quote; it is not in the current design.
 
@@ -17,7 +17,7 @@ The sonar option estimate combines the Open Echo TUSS4470 shield (€71.19 estim
 
 **Hardware selection update (2026-12-01):** the Open Echo board option O05 is superseded and should not be purchased for the current design. The current proposal is a custom integrated ESP32/TUSS4470 shield based on TI reference circuitry; its PCB, assembly, and parts remain unpriced/TBD. The 2026-11-30 O05 amount above is retained only as a historical quote, not the current sonar hardware budget.
 
-**Sonar component price refresh (2026-12-01):** the candidate BOM now includes a EUR 4.43 planning estimate for one TUSS4470 and EUR 1.33 for one TPS7B6933QDBVRQ1 LDO, based on distributor ex-VAT pricing plus 20% Bulgarian VAT. The known U1/U2 subtotal is EUR 5.76 before shipping; it excludes passive parts, power switch, PCB/assembly, connectors, and the unverified probe. Supplier links and stock snapshot notes are in [`CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv`](PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv).
+**Sonar component price refresh (2026-12-08):** DigiKey's German product pages returned one TUSS4470 at EUR 4.23 ex VAT (3,366 shown in stock) and one TPS7B6933QDBVRQ1 at EUR 1.26 ex VAT (2,622 shown in stock). The page captures are marked as crawled about three weeks ago and last month respectively, so these are the latest retrieved listing values, not verified live checkout quotes. Applying 20% Bulgarian VAT gives planning figures EUR 5.08 and EUR 1.51, or EUR 6.59 combined before shipping. Inventory and totals can change; confirm at checkout. This excludes passives, power switch, PCB/assembly, connectors and the unverified probe. Source URLs and the checked-date caveat are in [`CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv`](PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv).
 
 The sonar ESP32 DevKitC V4 with 4 MB flash is already owned by the user, so it adds **€0 new purchase cost**. A current replacement listing is not needed for this build. The existing €736.18 base subtotal and its previous assumptions were not re-quoted in this focused sonar price refresh; use the older register’s dated vendor entries as historical planning figures, not fresh quotes.
 
