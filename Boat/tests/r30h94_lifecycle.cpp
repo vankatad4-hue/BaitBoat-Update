@@ -19,9 +19,10 @@ int main(){
   }
   auto s=d.snapshot();assert(s.running && !s.core0WrongCore && !s.core1WrongCore);
   assert(s.core0StackSampled && s.core1StackSampled);
-  assert(s.core0StackHighWaterRaw==mockStackHighWater.load());
-  assert(s.core1StackHighWaterRaw==mockStackHighWater.load());
-  d.stop();d.stop();assert(!d.snapshot().running);drain();
+  assert(s.core0StackHighWaterRaw==900 && s.core1StackHighWaterRaw==900);
+  d.stop();d.stop();auto stopped=d.snapshot();
+  assert(!stopped.running && stopped.core0StackHighWaterRaw==900 &&
+         stopped.core1StackHighWaterRaw==900);drain();
  }
  {flytec_rtos::DualCoreDiagnostic scoped;assert(scoped.begin());}
  drain();std::cout<<"R30H-94 mock lifecycle PASS\n";
