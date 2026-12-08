@@ -29,7 +29,8 @@ def export_archive(mbtiles_path, output_dir, style, attribution, licence_url, so
     licence_url = single_line(licence_url)
     validate_source_type(source_type, attribution, licence_url)
     created = pack_created_utc()
-    db = sqlite3.connect(f"file:{Path(mbtiles_path).resolve()}?mode=ro", uri=True)
+    db_uri = f"{Path(mbtiles_path).resolve().as_uri()}?mode=ro"
+    db = sqlite3.connect(db_uri, uri=True)
     try:
         metadata = dict(db.execute("SELECT name,value FROM metadata"))
         provider = single_line(metadata.get("name", Path(mbtiles_path).name))

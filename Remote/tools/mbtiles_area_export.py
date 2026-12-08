@@ -66,7 +66,8 @@ def export_area(mbtiles_path,output_dir,style,lat,lon,side_m,zooms,provider,attr
     plan=build_plan(lat,lon,side_m,zooms,provider,attribution,licence_url)
     wanted={(t["z"],t["x"],t["y"]) for t in plan["tiles"]}
     root=Path(output_dir);maps=root/"maps";tile_root=maps/style;tile_root.mkdir(parents=True,exist_ok=True)
-    db=sqlite3.connect(f"file:{Path(mbtiles_path).resolve()}?mode=ro",uri=True)
+    db_uri=f"{Path(mbtiles_path).resolve().as_uri()}?mode=ro"
+    db=sqlite3.connect(db_uri,uri=True)
     metadata=dict(db.execute("SELECT name,value FROM metadata"));exported=0;missing=[];index_rows=[]
     # Remove the completion marker before mutating tile files. An interrupted
     # export must never leave an older manifest advertising mixed tile data.

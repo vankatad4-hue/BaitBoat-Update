@@ -39,9 +39,9 @@ def main() -> None:
     remote_pio = text("Remote/platformio.ini")
     require("-<firmware/**>" in boat_pio, "Boat nested sketch exclusion missing")
     require("+<*.ino>" in remote_pio, "Remote root sketch exclusion regression")
-    require('#include "firmware/Flytec_Boat.ino"' in text("Boat/source/platformio_entry.cpp"),
+    require('#include "firmware/Flytec_Boat.ino"' in text("Boat/source/boat_platformio_entry.cpp"),
             "Boat guarded sketch adapter missing")
-    require("FLYTEC_PLATFORMIO_BUILD" in text("Boat/source/platformio_entry.cpp"),
+    require("FLYTEC_PLATFORMIO_BUILD" in text("Boat/source/boat_platformio_entry.cpp"),
             "Boat adapter must remain guarded from Arduino CLI")
     require(not (ROOT / "Remote/source/platformio_entry.cpp").exists(),
             "Remote duplicate setup()/loop() adapter reappeared")

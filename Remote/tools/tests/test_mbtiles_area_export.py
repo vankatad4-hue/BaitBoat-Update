@@ -19,7 +19,7 @@ class MBTilesAreaExportTests(unittest.TestCase):
         self.assertEqual(data[:2],bytes((0x00,0xF8)))
     def test_coverage_index_records_present_and_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp);dbpath=root/"fixture.mbtiles"
+            root=Path(tmp);archive_dir=root/"archive # source";archive_dir.mkdir();dbpath=archive_dir/"fixture.mbtiles"
             db=sqlite3.connect(dbpath)
             db.execute("CREATE TABLE metadata(name TEXT,value TEXT)")
             db.executemany("INSERT INTO metadata VALUES (?,?)",[("name","fixture"),("bounds","-180,-85,180,85")])
@@ -40,7 +40,7 @@ class MBTilesAreaExportTests(unittest.TestCase):
 
     def test_full_archive_export_matches_import_contract_and_sorts_xyz_index(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp);dbpath=root/"fixture.mbtiles"
+            root=Path(tmp);archive_dir=root/"archive # source";archive_dir.mkdir();dbpath=archive_dir/"fixture.mbtiles"
             db=sqlite3.connect(dbpath)
             db.execute("CREATE TABLE metadata(name TEXT,value TEXT)")
             db.executemany("INSERT INTO metadata VALUES (?,?)",[("name","fixture"),("bounds","-180,-85,180,85")])
@@ -61,7 +61,7 @@ class MBTilesAreaExportTests(unittest.TestCase):
 
     def test_bad_reexport_removes_stale_completion_marker(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp);dbpath=root/"bad.mbtiles";maps=root/"out"/"maps"
+            root=Path(tmp);archive_dir=root/"archive # source";archive_dir.mkdir();dbpath=archive_dir/"bad.mbtiles";maps=root/"out"/"maps"
             maps.mkdir(parents=True);marker=maps/"manifest.txt";marker.write_text("old complete pack")
             db=sqlite3.connect(dbpath)
             db.execute("CREATE TABLE metadata(name TEXT,value TEXT)")
