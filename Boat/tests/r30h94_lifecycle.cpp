@@ -18,6 +18,9 @@ int main(){
    assert(std::chrono::steady_clock::now()<deadline);vTaskDelay(1);
   }
   auto s=d.snapshot();assert(s.running && !s.core0WrongCore && !s.core1WrongCore);
+  assert(s.core0StackSampled && s.core1StackSampled);
+  assert(s.core0StackHighWaterRaw==mockStackHighWater.load());
+  assert(s.core1StackHighWaterRaw==mockStackHighWater.load());
   d.stop();d.stop();assert(!d.snapshot().running);drain();
  }
  {flytec_rtos::DualCoreDiagnostic scoped;assert(scoped.begin());}

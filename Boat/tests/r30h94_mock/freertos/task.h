@@ -4,7 +4,9 @@
 #include <chrono>
 inline thread_local int mockCore=0;
 inline std::atomic<int> failCore{-1}, activeTasks{0};
+inline std::atomic<unsigned> mockStackHighWater{1536};
 inline int xPortGetCoreID(){return mockCore;}
+inline unsigned uxTaskGetStackHighWaterMark(void*){return mockStackHighWater.load();}
 inline int xTaskCreatePinnedToCore(void(*fn)(void*),const char*,unsigned,void* arg,unsigned,void*,int core){
  if(failCore.load()==core)return 0;
  ++activeTasks;
