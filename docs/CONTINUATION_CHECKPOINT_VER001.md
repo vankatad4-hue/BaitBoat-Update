@@ -1970,6 +1970,7 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Boat's endpoint compile profile includes the dormant `PhysicalTask` storage and start/stop methods, but `BOAT_R30H121_PHYSICAL_OWNER` defaults to 0 and a compile-time assertion rejects any value other than 0. `beginAsyncRuntime()` also rejects unless that gate and explicit commissioning/legacy-owner checks pass. No production task launch is enabled by the diagnostic endpoint build.
 - Remote worker/runtime types are exercised through compile and mock benches. A repository reference audit found no production `RemoteWorkerRuntime` instance or application call to its `begin()` path. Runtime start also checks the bound I²C task identity, commissioning, and absence of legacy ownership.
 - This confirms source-level activation gating only. It does not establish correct pin ownership, bus/RF arbitration under live load, task stack margin, STOP latency, or safe worker shutdown on physical boards. Production dual-core acceptance remains **NOT RUN**; no firmware or hardware was exercised in this audit.
+- Expanded the existing [R30H-97 ownership document](R30H97_RADIO_CORE_OWNERSHIP.md) with a six-gate, non-actuating board acceptance sequence and evidence requirements. Numeric limits must be approved against the real hardware before capture; there is still no production worker enable or accepted physical measurement.
 
 ### Expanded software sweep — 2026-12-08
 
