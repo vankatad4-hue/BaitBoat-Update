@@ -36,5 +36,16 @@ int main(){
     assert(t.begin(109,12,0,12,100));t.forgetWaiting(109);
     assert(!t.get(109,r));
     assert(!t.begin(110,13,0,12,100));
+    // Sonar power is primary-only and must expose all terminal outcomes that
+    // make the Remote power UI return to an unknown/retryable state.
+    assert(t.begin(111,11,0,20,100));
+    assert(!t.observe(ack(111,11,RADIO_ACK_DUPLICATE),RADIO_ACK_LINK_BACKUP,17,21));
+    assert(t.observe(ack(111,11,RADIO_ACK_DUPLICATE),RADIO_ACK_LINK_PRIMARY,17,22));
+    assert(t.get(111,r) && r.state==RADIO_CMD_ACK_DUPLICATE);
+    assert(t.begin(112,11,0,30,50));
+    t.update(80); assert(t.get(112,r) && r.state==RADIO_CMD_ACK_TIMEOUT);
+    assert(t.begin(113,11,0,90,100));
+    assert(t.observe(ack(113,11,RADIO_ACK_REJECTED_SAFETY),RADIO_ACK_LINK_PRIMARY,17,91));
+    assert(t.get(113,r) && r.state==RADIO_CMD_ACK_REJECTED);
     return 0;
 }

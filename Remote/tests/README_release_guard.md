@@ -6,7 +6,7 @@ Run: `g++ -std=c++17 -Wall -Wextra -Werror -IRemote/tests/stubs -IRemote/source 
 Run from the repository root: `g++ -std=c++11 -Wall -Wextra -Werror -IRemote/source Remote/source/radio_payload_codec.cpp Remote/tests/radio_payload_codec_test.cpp -o payload_codec_test && ./payload_codec_test`. Portable, no Arduino dependencies.
 
 ## ACK tracker tests
-Run: `g++ -std=c++11 -Wall -Wextra -Werror -IRemote/source Remote/source/radio_payload_codec.cpp Remote/source/radio_ack_tracker.cpp Remote/tests/radio_ack_tracker_test.cpp -o ack_tracker_test && ./ack_tracker_test`. Covers session/type matching, primary-only restrictions, ACCEPTED→EXECUTED, rejection, timeout and millis rollover. Tracker is wired into the Remote send/receive path; Boat-side ACK generation and UI display remain pending.
+Run: `g++ -std=c++11 -Wall -Wextra -Werror -IRemote/source Remote/source/radio_payload_codec.cpp Remote/source/radio_ack_tracker.cpp Remote/tests/radio_ack_tracker_test.cpp -o ack_tracker_test && ./ack_tracker_test`. Covers session/type matching, primary-only restrictions, ACCEPTED→EXECUTED, rejection, timeout and millis rollover. The tracker is wired into the Remote send/receive path and Boat application ACK path. Sonar power duplicate, rejected and timed-out results are checked so the Remote UI can clear the pending request and return to an unknown/retryable state. This does not verify physical ESP32 wake or deep-sleep behavior.
 
 
 ## Telemetry freshness tests
