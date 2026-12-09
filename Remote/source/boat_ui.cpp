@@ -1627,13 +1627,6 @@ void updateBoatScreen(const BoatState &state)
             lv_label_set_text(sonarStatus, "SONAR OFF REQUEST ACK • SLEEP/AFE UNVERIFIED");
         } else if (state.sonarSimulationProfileValid) {
             lv_label_set_text(sonarStatus, "СОНАР: СИМУЛАЦИЯ • НЕ Е РЕАЛНО ИЗМЕРВАНЕ");
-        } else if (sonarPowerStateKnown && !state.sonarReadingValid &&
-                   !state.sonarEchoProfileValid) {
-            // An ON acknowledgement confirms command handling only; live data is
-            // separate evidence that the acquisition path is producing readings.
-            lv_label_set_text(sonarStatus, "SONAR ON REQUEST ACK • LIVE DATA UNVERIFIED");
-        } else if (!sonarPowerStateKnown) {
-            lv_label_set_text(sonarStatus, "СОНАР: НЕИЗВЕСТНО СЪСТОЯНИЕ • НАТИСНИ ON");
         } else if (sonarTopViewDepthValid) {
             if (!state.sonarEchoProfileValid) {
                 lv_label_set_text(sonarStatus, "НЯМА СВЕЖ ЕХО-ПРОФИЛ");
@@ -1645,10 +1638,13 @@ void updateBoatScreen(const BoatState &state)
         } else if (state.sonarEchoProfileValid) {
             lv_label_set_text(sonarStatus, "ЕХОГРАМА: ПОЛУЧЕН ИЗМЕРЕН ПРОФИЛ");
         } else {
-            const char *statusText = !state.sonarReadingValid ? "СОНАР: НЯМА СВЕЖИ ДАННИ" :
-                (state.sonarHealth == 2 ? "DBT: САМО ДЪЛБОЧИНА / ЕХО НЕИЗВЕСТНО" :
-                 "СОНАР: СВЕЖО РЕЗЮМЕ; НЯМА ПРОФИЛ");
-            lv_label_set_text(sonarStatus, statusText);
+            if (sonarPowerStateKnown) {
+                // An ON acknowledgement confirms command handling only; live
+                // data is separate evidence that acquisition is producing readings.
+                lv_label_set_text(sonarStatus, "SONAR ON REQUEST ACK • LIVE DATA UNVERIFIED");
+            } else {
+                lv_label_set_text(sonarStatus, "СОНАР: НЕИЗВЕСТНО СЪСТОЯНИЕ • НАТИСНИ ON");
+            }
         }
         const SonarDisplayPreferences preferences = sonarDisplayPreferences_get();
         if (!sonarSoftwareStandby && !sonarReplayActive && !state.sonarSimulationProfileValid && sonarTopViewDepthValid && preferences.shallowAlarm &&
