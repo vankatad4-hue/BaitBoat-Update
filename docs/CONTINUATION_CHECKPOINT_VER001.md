@@ -2010,3 +2010,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Extended the existing Sonar host contract test to round-trip correlated ON and OFF frames, confirm ACK type/state/command ID, reject single-bit corruption in every frame byte, and reject invalid state or reserved command ID zero. This exercises the wire codec/parser only; it does not claim that the ESP32 woke or entered deep sleep.
 - Exact commit `840b3a9f75d66a56250a4e74103b22eb1e153e9a` passed Sonar host, all six Sonar PlatformIO compile profiles, and the isolated Boat UART target build ([CI run 48362323704](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/48362323704)). No physical board was connected or tested.
+
+### Remote Sonar power ACK recovery audit — 2026-12-09
+
+- Confirmed the Remote UI begins with power state unknown, keeps the request pending through ACCEPTED, and clears back to unknown/retryable after DUPLICATE, REJECTED, or TIMEOUT. Sonar power remains primary-link only; the display does not claim that a software ACK proves actual AFE power or deep sleep.
+- Extended `radio_ack_tracker_test.cpp` with Sonar power duplicate, rejection, timeout, and backup-link rejection cases. Corrected its test guide, which incorrectly said Boat ACK generation and UI display were still pending.
+- Exact commit `59f542690bd51ecb54409dced3828a636184978b` passed Remote portable host tests [48363837378](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/48363837378), Boat + Remote no-flash PlatformIO target builds [48363837763](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/48363837763), and project packaging [48363837681](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/48363837681). Actual wake, deep sleep, and AFE-off behavior remain NOT RUN on hardware.
