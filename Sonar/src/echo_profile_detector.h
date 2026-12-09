@@ -31,8 +31,14 @@ struct EchoDetectionResult {
 
 class EchoProfileDetector {
  public:
-  // Detect the first stable threshold crossing after the configured blanking
-  // window. Depth is an estimate from sample index; calibration is external.
+  // Classify a complete fixed-size capture using caller-supplied, measured
+  // timing and calibration. The scan starts after the transmit sample and
+  // blanking interval, then accepts the first run of consecutive samples at
+  // or above threshold; the run's peak is included in the result. Depth is a
+  // rounded time-of-flight estimate from the transmit sample coordinate and
+  // configured sound speed, limited to 50 cm..100 m. Invalid or incomplete
+  // captures/configuration are rejected, and this calculation does not replace
+  // real transducer, front-end, sound-speed, or tank/water calibration.
   EchoDetectionResult detect(const sonar_capture::AdcCaptureBuffer &capture,
                              const EchoDetectorConfig &config) const;
 };
