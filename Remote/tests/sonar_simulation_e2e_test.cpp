@@ -137,5 +137,29 @@ int main() {
   assert(livePreferred.source == sonar_display_model::Source::Measured);
   assert(livePreferred.bins == measured && livePreferred.liveMeasurement);
   assert(livePreferred.profileId == 0x22U);
+
+  // Exercise the same priority policy that maps these states to sonar-screen
+  // labels, including fresh measurements arriving before a power ACK.
+  using sonar_display_model::Status;
+  assert(sonar_display_model::selectStatus(
+      true,true,true,true,true,true,true,true)==Status::Waiting);
+  assert(sonar_display_model::selectStatus(
+      false,true,true,true,true,true,true,true)==Status::Replay);
+  assert(sonar_display_model::selectStatus(
+      false,false,true,true,true,true,true,true)==Status::StandbyAcknowledged);
+  assert(sonar_display_model::selectStatus(
+      false,false,false,true,true,true,true,false)==Status::Simulation);
+  assert(sonar_display_model::selectStatus(
+      false,false,false,false,true,true,true,false)==Status::LiveEchoWithHeading);
+  assert(sonar_display_model::selectStatus(
+      false,false,false,false,true,true,false,false)==Status::LiveEchoWithoutHeading);
+  assert(sonar_display_model::selectStatus(
+      false,false,false,false,true,false,false,false)==Status::LiveDepthWithoutProfile);
+  assert(sonar_display_model::selectStatus(
+      false,false,false,false,false,true,false,false)==Status::LiveProfileOnly);
+  assert(sonar_display_model::selectStatus(
+      false,false,false,false,false,false,false,true)==Status::OnAcknowledgedWithoutData);
+  assert(sonar_display_model::selectStatus(
+      false,false,false,false,false,false,false,false)==Status::PowerUnknown);
   return 0;
 }

@@ -5,6 +5,20 @@
 
 namespace sonar_display_model {
 enum class Source : uint8_t { None, Measured, Simulation };
+// Rendering status chosen from independent command, demo, and measurement evidence.
+enum class Status : uint8_t {
+  Waiting,
+  Replay,
+  StandbyAcknowledged,
+  Simulation,
+  LiveDepthWithoutProfile,
+  LiveEchoWithHeading,
+  LiveEchoWithoutHeading,
+  LiveProfileOnly,
+  OnAcknowledgedWithoutData,
+  PowerUnknown
+};
+
 struct ProfileView {
   Source source = Source::None;
   const uint8_t *bins = nullptr;
@@ -14,6 +28,27 @@ struct ProfileView {
   bool liveMeasurement = false;
   const char *status = "SONAR: NO PROFILE";
 };
+
+// Select the highest-priority truthful UI state without depending on LVGL.
+// Fresh measurements outrank a missing startup ACK; an ACK alone never counts
+// as proof of sensor acquisition, and all synthetic modes stay labeled demo.
+inline Status selectStatus(bool requestPending, bool replayActive,
+                          bool standbyAcknowledged, bool simulationValid,
+                          bool depthValid, bool echoProfileValid,
+                          bool headingValid, bool powerStateKnown) {
+  if (requestPending) return Status::Waiting;
+  if (replayActive) return Status::Replay;
+  if (standbyAcknowledged) return Status::StandbyAcknowledged;
+  if (simulationValid) return Status::Simulation;
+  if (depthValid) {
+    if (!echoProfileValid) return Status::LiveDepthWithoutProfile;
+    return headingValid ? Status::LiveEchoWithHeading
+                        : Status::LiveEchoWithoutHeading;
+  }
+  if (echoProfileValid) return Status::LiveProfileOnly;
+  return powerStateKnown ? Status::OnAcknowledgedWithoutData
+                         : Status::PowerUnknown;
+}
 
 // Prefer measured data for the main trace if both caches exist. The simulation
 // marker stays explicit and can never be treated as a measurement by consumers.

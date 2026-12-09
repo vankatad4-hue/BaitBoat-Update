@@ -1619,33 +1619,37 @@ void updateBoatScreen(const BoatState &state)
     }
     if (sonarStatus)
     {
-        if (sonarPowerRequestPending) {
-            lv_label_set_text(sonarStatus, "СОНАР: ЧАКА ПОТВЪРЖДЕНИЕ ОТ КОПРОЦЕСОРА");
-        } else if (sonarReplayActive) {
-            lv_label_set_text(sonarStatus, "СИМУЛАЦИЯ • ЕХО-ПИНГОВЕ • ЗВУК ИЗКЛ.");
-        } else if (sonarSoftwareStandby && sonarPowerStateKnown) {
-            lv_label_set_text(sonarStatus, "SONAR OFF REQUEST ACK • SLEEP/AFE UNVERIFIED");
-        } else if (state.sonarSimulationProfileValid) {
-            lv_label_set_text(sonarStatus, "СОНАР: СИМУЛАЦИЯ • НЕ Е РЕАЛНО ИЗМЕРВАНЕ");
-        } else if (sonarTopViewDepthValid) {
-            if (!state.sonarEchoProfileValid) {
-                lv_label_set_text(sonarStatus, "НЯМА СВЕЖ ЕХО-ПРОФИЛ");
-            } else if (sonarBoatHeadingValid) {
-                lv_label_set_text(sonarStatus, "ЕХО: OK • ЗЕЛЕНО=КУРС • ПИНГОВЕ БЕЗ АЗИМУТ");
-            } else {
-                lv_label_set_text(sonarStatus, "ЕХО: OK • КУРС/АЗИМУТ НЕ Е НАЛИЧЕН");
-            }
-        } else if (state.sonarEchoProfileValid) {
-            lv_label_set_text(sonarStatus, "ЕХОГРАМА: ПОЛУЧЕН ИЗМЕРЕН ПРОФИЛ");
-        } else {
-            if (sonarPowerStateKnown) {
-                // An ON acknowledgement confirms command handling only; live
-                // data is separate evidence that acquisition is producing readings.
-                lv_label_set_text(sonarStatus, "SONAR ON REQUEST ACK • LIVE DATA UNVERIFIED");
-            } else {
-                lv_label_set_text(sonarStatus, "СОНАР: НЕИЗВЕСТНО СЪСТОЯНИЕ • НАТИСНИ ON");
-            }
+        const auto status = sonar_display_model::selectStatus(
+            sonarPowerRequestPending, sonarReplayActive,
+            sonarSoftwareStandby && sonarPowerStateKnown,
+            state.sonarSimulationProfileValid, sonarTopViewDepthValid,
+            state.sonarEchoProfileValid, sonarBoatHeadingValid,
+            sonarPowerStateKnown);
+        const char *statusText = "СОНАР: НЕИЗВЕСТНО СЪСТОЯНИЕ • НАТИСНИ ON";
+        switch (status) {
+        case sonar_display_model::Status::Waiting:
+            statusText = "СОНАР: ЧАКА ПОТВЪРЖДЕНИЕ ОТ КОПРОЦЕСОРА"; break;
+        case sonar_display_model::Status::Replay:
+            statusText = "СИМУЛАЦИЯ • ЕХО-ПИНГОВЕ • ЗВУК ИЗКЛ."; break;
+        case sonar_display_model::Status::StandbyAcknowledged:
+            statusText = "SONAR OFF REQUEST ACK • SLEEP/AFE UNVERIFIED"; break;
+        case sonar_display_model::Status::Simulation:
+            statusText = "СОНАР: СИМУЛАЦИЯ • НЕ Е РЕАЛНО ИЗМЕРВАНЕ"; break;
+        case sonar_display_model::Status::LiveDepthWithoutProfile:
+            statusText = "НЯМА СВЕЖ ЕХО-ПРОФИЛ"; break;
+        case sonar_display_model::Status::LiveEchoWithHeading:
+            statusText = "ЕХО: OK • ЗЕЛЕНО=КУРС • ПИНГОВЕ БЕЗ АЗИМУТ"; break;
+        case sonar_display_model::Status::LiveEchoWithoutHeading:
+            statusText = "ЕХО: OK • КУРС/АЗИМУТ НЕ Е НАЛИЧЕН"; break;
+        case sonar_display_model::Status::LiveProfileOnly:
+            statusText = "ЕХОГРАМА: ПОЛУЧЕН ИЗМЕРЕН ПРОФИЛ"; break;
+        case sonar_display_model::Status::OnAcknowledgedWithoutData:
+            // An ON ACK confirms command handling only; acquisition needs live data.
+            statusText = "SONAR ON REQUEST ACK • LIVE DATA UNVERIFIED"; break;
+        case sonar_display_model::Status::PowerUnknown:
+            statusText = "СОНАР: НЕИЗВЕСТНО СЪСТОЯНИЕ • НАТИСНИ ON"; break;
         }
+        lv_label_set_text(sonarStatus, statusText);
         const SonarDisplayPreferences preferences = sonarDisplayPreferences_get();
         if (!sonarSoftwareStandby && !sonarReplayActive && !state.sonarSimulationProfileValid && sonarTopViewDepthValid && preferences.shallowAlarm &&
             sonarTopViewDepthCm <= static_cast<uint32_t>(preferences.shallowDepthMeters) * 100U) {
