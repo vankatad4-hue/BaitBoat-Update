@@ -555,6 +555,8 @@ static lv_obj_t *sonarPowerButtonLabel = nullptr;
 static lv_obj_t *sonarReplayButton = nullptr;
 static lv_obj_t *sonarReplayButtonLabel = nullptr;
 static lv_obj_t *sonarViewHint = nullptr;
+// True after the Remote receives a successful Sonar Off command ACK. The
+// current protocol does not confirm actual ESP32 sleep or AFE rail shutdown.
 static bool sonarSoftwareStandby = false;
 // A Remote restart loses its local copy of Sonar power state; require an
 // acknowledged wake command before offering Sonar Off as the next action.
@@ -1594,7 +1596,7 @@ void updateBoatScreen(const BoatState &state)
         if (sonarStatus) lv_label_set_text(sonarStatus, "СИМУЛАЦИЯ • ЕХО-ПИНГОВЕ • ЗВУК ИЗКЛ.");
         if (sonarViewHint) lv_label_set_text(sonarViewHint, "DEMO: СИНТЕТИЧНИ ДАННИ • ХАРДУЕРЪТ НЕ СЕ ЧЕТЕ");
     } else if (sonarSoftwareStandby) {
-        if (sonarStatus) lv_label_set_text(sonarStatus, "SONAR ESP32 DEEP SLEEP • AFE POWER UNVERIFIED");
+        if (sonarStatus) lv_label_set_text(sonarStatus, "SONAR OFF REQUEST ACK • SLEEP/AFE UNVERIFIED");
         if (sonarViewHint) lv_label_set_text(sonarViewHint, "STANDBY: НЯМА ОБРАБОТКА НА ПРОФИЛИ ОТ ДИСТАНЦИОННОТО");
     }
     if(weatherLabel){
@@ -1622,7 +1624,7 @@ void updateBoatScreen(const BoatState &state)
         } else if (sonarReplayActive) {
             lv_label_set_text(sonarStatus, "СИМУЛАЦИЯ • ЕХО-ПИНГОВЕ • ЗВУК ИЗКЛ.");
         } else if (sonarSoftwareStandby && sonarPowerStateKnown) {
-            lv_label_set_text(sonarStatus, "SONAR ESP32 DEEP SLEEP • AFE POWER UNVERIFIED");
+            lv_label_set_text(sonarStatus, "SONAR OFF REQUEST ACK • SLEEP/AFE UNVERIFIED");
         } else if (state.sonarSimulationProfileValid) {
             lv_label_set_text(sonarStatus, "СОНАР: СИМУЛАЦИЯ • НЕ Е РЕАЛНО ИЗМЕРВАНЕ");
         } else if (!sonarPowerStateKnown) {
