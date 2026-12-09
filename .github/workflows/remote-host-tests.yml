@@ -154,7 +154,7 @@ jobs:
           g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -IRemote/source \
             Remote/tests/sonar_profile_ack_v1_test.cpp -o /tmp/remote_sonar_profile_ack
           /tmp/remote_sonar_profile_ack
-      - name: Deterministic sonar simulation Boat-to-Remote display path
+      - name: Synthetic and measured sonar Boat-to-Remote display paths
         run: |
           g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror \
             -IRemote/tests/stubs -Itests/r30h20_stubs -IBoat/source -IRemote/source -ICommon/source \

@@ -1,6 +1,6 @@
-// Deterministic host-only path: Sonar profile -> Boat stop-and-wait sender and
-// payload encoder -> authenticated-transport payload boundary -> Remote decode,
-// reassembly and display-model selection. No radio, actuator, or sensor hardware.
+// Deterministic host-only paths for synthetic and measured profiles: Boat sender
+// and payload encoder -> authenticated-transport payload boundary -> Remote
+// decode, reassembly and display-model selection. No physical hardware.
 #include "radio_payload_codec.h"
 #include "radio_payload_encoder.h"
 #include "radio_protocol.h"
@@ -161,5 +161,80 @@ int main() {
       false,false,false,false,false,false,false,true)==Status::OnAcknowledgedWithoutData);
   assert(sonar_display_model::selectStatus(
       false,false,false,false,false,false,false,false)==Status::PowerUnknown);
+
+  // Carry one measured echo envelope from Boat's stop-and-wait sender through
+  // authenticated telemetry, Remote reassembly, and measured-profile selection.
+  telemetryInit();
+  uint8_t measuredProfile[sonar_profile_v1::BIN_COUNT]{};
+  for (uint8_t i = 0U; i < sonar_profile_v1::BIN_COUNT; ++i)
+    measuredProfile[i] = static_cast<uint8_t>(
+        (static_cast<uint16_t>(i) * 37U + 11U) & 0xFFU);
+  constexpr uint8_t measuredProfileId = 0x3AU;
+  sonar_profile_tx_v1::Sender measuredTransfer;
+  uint32_t measuredNow = fakeNow + 100U;
+  assert(measuredTransfer.begin(measuredProfileId, measuredNow));
+  for (uint8_t chunk = 0U; chunk < sonar_profile_v1::CHUNK_COUNT; ++chunk) {
+    assert(measuredTransfer.poll(measuredNow) == sonar_profile_tx_v1::PollResult::READY);
+    assert(measuredTransfer.chunkIndex() == chunk);
+
+    RadioDecodedPayload outbound{};
+    outbound.kind = RADIO_PAYLOAD_SONAR_PROFILE_FRAGMENT;
+    outbound.sonarProfileId = measuredProfileId;
+    outbound.sonarProfileChunk = chunk;
+    const uint16_t offset = static_cast<uint16_t>(chunk) * sonar_profile_v1::BINS_PER_CHUNK;
+    for (uint8_t i = 0U; i < sonar_profile_v1::BINS_PER_CHUNK &&
+         offset + i < sizeof(measuredProfile); ++i)
+      outbound.sonarProfileBins[i] = measuredProfile[offset + i];
+
+    uint8_t expectedPayload[8]{};
+    uint8_t encodedPayload[8]{};
+    assert(sonar_profile_v1::encode(measuredProfileId, chunk, measuredProfile,
+                                    expectedPayload));
+    assert(radio_encodeTelemetryPayload(outbound, encodedPayload));
+    assert(memcmp(expectedPayload, encodedPayload, sizeof(expectedPayload)) == 0);
+
+    RadioFrame boatFrame{};
+    radio_frameInit(boatFrame, RADIO_MSG_TELEMETRY, 2U, 1U,
+        static_cast<uint16_t>(chunk + 1U), 0U, measuredNow, 9U);
+    memcpy(boatFrame.payload, encodedPayload, sizeof(encodedPayload));
+    assert(radio_frameSeal(boatFrame, testKey));
+    assert(radio_frameVerify(boatFrame, testKey));
+    assert(measuredTransfer.noteTransmission(measuredNow));
+
+    RadioDecodedPayload received{};
+    assert(radio_decodeTelemetryPayload(boatFrame.payload, received));
+    assert(received.kind == RADIO_PAYLOAD_SONAR_PROFILE_FRAGMENT);
+    assert(received.sonarProfileId == measuredProfileId &&
+           received.sonarProfileChunk == chunk);
+    if (chunk == 0U)
+      assert(!telemetryApplyRadioPayload(received, false, measuredNow));
+    assert(telemetryApplyRadioPayload(received, true, measuredNow));
+    const auto ack = measuredTransfer.acknowledge(measuredProfileId, chunk, measuredNow);
+    assert(ack == (chunk + 1U == sonar_profile_v1::CHUNK_COUNT
+        ? sonar_profile_tx_v1::AckResult::PROFILE_COMPLETE
+        : sonar_profile_tx_v1::AckResult::CHUNK_ADVANCED));
+    measuredNow += 20U;
+  }
+  assert(!measuredTransfer.pending());
+
+  BoatState measuredRemote{};
+  telemetryApplyToBoatState(measuredRemote, measuredNow);
+  assert(measuredRemote.sonarEchoProfileValid);
+  assert(measuredRemote.sonarEchoProfileId == measuredProfileId);
+  assert(memcmp(measuredRemote.sonarEchoProfile, measuredProfile,
+                sizeof(measuredProfile)) == 0);
+  assert(!measuredRemote.sonarSimulationProfileValid);
+  const sonar_display_model::ProfileView measuredView =
+      sonar_display_model::select(measuredRemote.sonarEchoProfileValid,
+          measuredRemote.sonarEchoProfile, measuredRemote.sonarEchoProfileId,
+          measuredRemote.sonarSimulationProfileValid,
+          measuredRemote.sonarSimulationProfile,
+          measuredRemote.sonarSimulationProfileId);
+  assert(measuredView.source == sonar_display_model::Source::Measured);
+  assert(measuredView.bins == measuredRemote.sonarEchoProfile &&
+         measuredView.liveMeasurement);
+  assert(measuredView.profileId == measuredProfileId);
+  assert(sonar_display_model::selectStatus(false,false,false,false,false,true,
+      false,false) == Status::LiveProfileOnly);
   return 0;
 }
