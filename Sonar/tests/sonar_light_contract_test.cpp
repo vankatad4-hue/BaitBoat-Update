@@ -21,6 +21,37 @@ int main() {
   assert(!encode({REQUEST,ON,1U,APPLIED},wire));
   assert(!encode({REPLY,OFF,1U,DESIRED},wire));
   assert(encode(off,wire));
+
+  // Verify the independent sonar power envelope, including its full-frame
+  // checksum, request/ACK identity, and rejection of any single-byte damage.
+  sonar_power_v1::Frame powerFrame{};
+  sonar_power_v1::Parser powerParser;
+  uint8_t powerWire[sonar_power_v1::FRAME_SIZE]{};
+  assert(sonar_power_v1::encode(sonar_power_v1::REQUEST,sonar_power_v1::ON,
+                                0x42A7U,powerWire));
+  bool powerDecoded=false;
+  for (uint8_t i=0U;i<sonar_power_v1::FRAME_SIZE;++i)
+    powerDecoded=powerParser.feed(powerWire[i],powerFrame)||powerDecoded;
+  assert(powerDecoded && powerFrame.type==sonar_power_v1::REQUEST &&
+         powerFrame.state==sonar_power_v1::ON && powerFrame.commandId==0x42A7U);
+  assert(sonar_power_v1::encode(sonar_power_v1::ACK,sonar_power_v1::OFF,
+                                0x42A7U,powerWire));
+  powerParser.reset(); powerDecoded=false;
+  for (uint8_t byte:powerWire)
+    powerDecoded=powerParser.feed(byte,powerFrame)||powerDecoded;
+  assert(powerDecoded && powerFrame.type==sonar_power_v1::ACK &&
+         powerFrame.state==sonar_power_v1::OFF && powerFrame.commandId==0x42A7U);
+  for (uint8_t i=0U;i<sonar_power_v1::FRAME_SIZE;++i) {
+    powerWire[i]^=1U; powerParser.reset(); powerDecoded=false;
+    for (uint8_t byte:powerWire)
+      powerDecoded=powerParser.feed(byte,powerFrame)||powerDecoded;
+    assert(!powerDecoded);
+    powerWire[i]^=1U;
+  }
+  assert(!sonar_power_v1::encode(sonar_power_v1::REQUEST,sonar_power_v1::ON,
+                                 0U,powerWire));
+  assert(!sonar_power_v1::encode(sonar_power_v1::REQUEST,2U,1U,powerWire));
+
   ControlParser mux;
   sonar_power_v1::Frame power{};
   uint8_t pw[sonar_power_v1::FRAME_SIZE]{};
