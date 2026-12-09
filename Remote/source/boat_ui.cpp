@@ -1627,6 +1627,11 @@ void updateBoatScreen(const BoatState &state)
             lv_label_set_text(sonarStatus, "SONAR OFF REQUEST ACK • SLEEP/AFE UNVERIFIED");
         } else if (state.sonarSimulationProfileValid) {
             lv_label_set_text(sonarStatus, "СОНАР: СИМУЛАЦИЯ • НЕ Е РЕАЛНО ИЗМЕРВАНЕ");
+        } else if (sonarPowerStateKnown && !state.sonarReadingValid &&
+                   !state.sonarEchoProfileValid) {
+            // An ON acknowledgement confirms command handling only; live data is
+            // separate evidence that the acquisition path is producing readings.
+            lv_label_set_text(sonarStatus, "SONAR ON REQUEST ACK • LIVE DATA UNVERIFIED");
         } else if (!sonarPowerStateKnown) {
             lv_label_set_text(sonarStatus, "СОНАР: НЕИЗВЕСТНО СЪСТОЯНИЕ • НАТИСНИ ON");
         } else if (sonarTopViewDepthValid) {
