@@ -2001,6 +2001,6 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 ### Sonar detector contract comment audit — 2026-12-09
 
-- Reviewed every function in the active Sonar ADC acquisition, UART publisher, TUSS4470 SPI transport, and echo detector implementation. Each function has an adjacent implementation summary or a header contract; no runtime or pin-gate change was needed.
+- Reviewed every function in the active Sonar ADC acquisition, temperature ADC, UART publisher, TUSS4470 SPI transport/codec, and echo detector implementation. Each function has an adjacent implementation summary or a header contract; no runtime or pin-gate change was needed.
 - Expanded `EchoProfileDetector::detect()` documentation to state its measured-input requirement, threshold-run behavior, peak reporting, approximate 50 cm–100 m range gate, and the fact that its time-of-flight estimate still requires real transducer/front-end/water calibration.
 - This was a documentation-only change. It does not activate ADC capture, TUSS4470 SPI, UART output, or any production sonar hardware path. Exact-head Sonar host and target CI passed at `30e439a46bab8723eb08191484849928d49a707e` ([run 48358155682](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/48358155682)); project ZIP packaging also passed ([run 48358155683](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/48358155683)). Physical acquisition and sensor calibration remain NOT RUN.
