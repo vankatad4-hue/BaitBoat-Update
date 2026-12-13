@@ -6,6 +6,7 @@
 #include "radio_protocol.h"
 #include "boat_telemetry.h"
 #include "sonar_display_model.h"
+#include "sonar_profile_ack_v1.h"
 #include "sonar_profile_tx_v1.h"
 #include "sonar_simulation_v1.h"
 #include <assert.h>
@@ -170,6 +171,7 @@ int main() {
     measuredProfile[i] = static_cast<uint8_t>(
         (static_cast<uint16_t>(i) * 37U + 11U) & 0xFFU);
   constexpr uint8_t measuredProfileId = 0x3AU;
+  sonar_profile_ack_v1::Receipt remoteProfileReceipt;
   sonar_profile_tx_v1::Sender measuredTransfer;
   uint32_t measuredNow = fakeNow + 100U;
   assert(measuredTransfer.begin(measuredProfileId, measuredNow));
@@ -209,10 +211,45 @@ int main() {
     if (chunk == 0U)
       assert(!telemetryApplyRadioPayload(received, false, measuredNow));
     assert(telemetryApplyRadioPayload(received, true, measuredNow));
-    const auto ack = measuredTransfer.acknowledge(measuredProfileId, chunk, measuredNow);
+    // Mirror Remote's primary-link receipt path, then return the ACK in the
+    // authenticated heartbeat format consumed by Boat's production parser.
+    assert(remoteProfileReceipt.record(received.sonarProfileId,
+                                       received.sonarProfileChunk, measuredNow));
+    uint8_t ackProfileId = 0U;
+    uint8_t ackChunk = 0U;
+    assert(remoteProfileReceipt.snapshot(measuredNow, ackProfileId, ackChunk));
+    uint8_t heartbeatPayload[8]{};
+    assert(radio_encodeHeartbeatWithSonarAck(
+        1U, 1U, ackProfileId, ackChunk, heartbeatPayload));
+    RadioFrame remoteHeartbeat{};
+    radio_frameInit(remoteHeartbeat, RADIO_MSG_HEARTBEAT, 1U, 2U,
+        static_cast<uint16_t>(300U + chunk), 0U, measuredNow, 9U);
+    memcpy(remoteHeartbeat.payload, heartbeatPayload, sizeof(heartbeatPayload));
+    assert(radio_frameSeal(remoteHeartbeat, testKey));
+    assert(remoteHeartbeat.sourceId == 1U && remoteHeartbeat.destinationId == 2U);
+    assert(remoteHeartbeat.type == RADIO_MSG_HEARTBEAT &&
+           remoteHeartbeat.sessionEpoch == 9U);
+    assert(radio_frameVerify(remoteHeartbeat, testKey));
+    RadioFrame forgedHeartbeat = remoteHeartbeat;
+    forgedHeartbeat.payload[3] ^= 0x01U;
+    assert(!radio_frameVerify(forgedHeartbeat, testKey));
+    RadioDecodedPayload boatHeartbeat{};
+    assert(radio_decodeHeartbeatPayload(remoteHeartbeat.payload, boatHeartbeat));
+    assert(boatHeartbeat.kind == RADIO_PAYLOAD_HEARTBEAT &&
+           boatHeartbeat.sonarProfileAckValid &&
+           boatHeartbeat.sonarProfileAckId == measuredProfileId &&
+           boatHeartbeat.sonarProfileAckChunk == chunk);
+
+    const auto ack = measuredTransfer.acknowledge(
+        boatHeartbeat.sonarProfileAckId, boatHeartbeat.sonarProfileAckChunk,
+        measuredNow);
     assert(ack == (chunk + 1U == sonar_profile_v1::CHUNK_COUNT
         ? sonar_profile_tx_v1::AckResult::PROFILE_COMPLETE
         : sonar_profile_tx_v1::AckResult::CHUNK_ADVANCED));
+    if (chunk + 1U < sonar_profile_v1::CHUNK_COUNT)
+      assert(measuredTransfer.acknowledge(boatHeartbeat.sonarProfileAckId,
+          boatHeartbeat.sonarProfileAckChunk, measuredNow) ==
+          sonar_profile_tx_v1::AckResult::IGNORED);
     measuredNow += 20U;
   }
   assert(!measuredTransfer.pending());
