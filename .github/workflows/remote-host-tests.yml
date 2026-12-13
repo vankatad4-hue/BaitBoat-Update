@@ -158,7 +158,7 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror \
             -IRemote/tests/stubs -Itests/r30h20_stubs -IBoat/source -IRemote/source -ICommon/source \
-            Boat/source/radio_protocol.cpp Boat/source/radio_payload_encoder.cpp \
+            Boat/source/radio_protocol.cpp Remote/source/radio_payload_encoder.cpp \
             Remote/source/radio_payload_codec.cpp \
             Remote/source/boat_telemetry.cpp Remote/source/boat_state.cpp \
             Remote/tests/sonar_simulation_e2e_test.cpp -lcrypto -o /tmp/sonar_simulation_e2e
@@ -324,3 +324,4 @@ jobs:
           g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -IRemote/tests/stubs -IRemote/source \
             Remote/source/radio_command_codec.cpp Remote/tests/radio_command_backup_r63_test.cpp -o /tmp/remote_r63_backup
           /tmp/remote_r63_backup
+
