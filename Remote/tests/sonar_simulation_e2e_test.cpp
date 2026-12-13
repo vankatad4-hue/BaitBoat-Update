@@ -234,7 +234,61 @@ int main() {
     forgedHeartbeat.payload[3] ^= 0x01U;
     assert(!radio_frameVerify(forgedHeartbeat, testKey));
     RadioDecodedPayload boatHeartbeat{};
-    assert(radio_decodeHeartbeatPayload(remoteHeartbeat.payload, boatHeartbeat));
+    if (chunk == 0U) {
+      // Drop the first ACK in transit. Boat must wait for the configured
+      // timeout, retransmit the same fragment, and advance only on the ACK
+      // produced after Remote accepts that duplicate fragment.
+      assert(measuredTransfer.poll(measuredNow +
+          sonar_profile_tx_v1::ACK_RETRY_MS - 1U) ==
+          sonar_profile_tx_v1::PollResult::WAITING_FOR_ACK);
+      const uint32_t retryAt = measuredNow +
+          sonar_profile_tx_v1::ACK_RETRY_MS;
+      assert(measuredTransfer.poll(retryAt) ==
+          sonar_profile_tx_v1::PollResult::RETRY_READY);
+      assert(measuredTransfer.noteTransmission(retryAt));
+
+      RadioFrame retriedBoatFrame{};
+      radio_frameInit(retriedBoatFrame, RADIO_MSG_TELEMETRY, 2U, 1U,
+          0x100U, 0U, retryAt, 9U);
+      memcpy(retriedBoatFrame.payload, encodedPayload, sizeof(encodedPayload));
+      assert(radio_frameSeal(retriedBoatFrame, testKey));
+      assert(radio_frameVerify(retriedBoatFrame, testKey));
+      assert(retriedBoatFrame.sequence == 0x100U &&
+             memcmp(retriedBoatFrame.payload, boatFrame.payload,
+                    sizeof(boatFrame.payload)) == 0);
+
+      RadioDecodedPayload retriedFragment{};
+      assert(radio_decodeTelemetryPayload(retriedBoatFrame.payload,
+                                          retriedFragment));
+      assert(retriedFragment.kind == RADIO_PAYLOAD_SONAR_PROFILE_FRAGMENT &&
+             retriedFragment.sonarProfileId == measuredProfileId &&
+             retriedFragment.sonarProfileChunk == chunk);
+      assert(telemetryApplyRadioPayload(retriedFragment, true, retryAt));
+      assert(remoteProfileReceipt.record(retriedFragment.sonarProfileId,
+          retriedFragment.sonarProfileChunk, retryAt));
+      assert(remoteProfileReceipt.snapshot(retryAt, ackProfileId, ackChunk));
+      assert(ackProfileId == measuredProfileId && ackChunk == chunk);
+
+      uint8_t retryHeartbeatPayload[8]{};
+      assert(radio_encodeHeartbeatWithSonarAck(
+          1U, 1U, ackProfileId, ackChunk, retryHeartbeatPayload));
+      RadioFrame retryHeartbeat{};
+      radio_frameInit(retryHeartbeat, RADIO_MSG_HEARTBEAT, 1U, 2U,
+          0x200U, 0U, retryAt, 9U);
+      memcpy(retryHeartbeat.payload, retryHeartbeatPayload,
+             sizeof(retryHeartbeatPayload));
+      assert(radio_frameSeal(retryHeartbeat, testKey));
+      assert(radio_frameVerify(retryHeartbeat, testKey));
+      assert(radio_decodeHeartbeatPayload(retryHeartbeat.payload,
+                                          boatHeartbeat));
+      assert(boatHeartbeat.sonarProfileAckValid &&
+             boatHeartbeat.sonarProfileAckId == measuredProfileId &&
+             boatHeartbeat.sonarProfileAckChunk == chunk);
+      measuredNow = retryAt;
+    } else {
+      assert(radio_decodeHeartbeatPayload(remoteHeartbeat.payload,
+                                          boatHeartbeat));
+    }
     assert(boatHeartbeat.kind == RADIO_PAYLOAD_HEARTBEAT &&
            boatHeartbeat.sonarProfileAckValid &&
            boatHeartbeat.sonarProfileAckId == measuredProfileId &&
@@ -275,3 +329,4 @@ int main() {
       false,false) == Status::LiveProfileOnly);
   return 0;
 }
+
