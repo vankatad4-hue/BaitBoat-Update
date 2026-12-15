@@ -2,8 +2,8 @@ Board,Reference,Value,Footprint,Population
 boat,C1,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate
 boat,C2,10u 10V,Capacitor_THT:CP_Radial_D5.0mm_P2.00mm,Fit candidate
 boat,J1,S3 DevKit J1,Connector_PinSocket_2.54mm:PinSocket_1x22_P2.54mm_Vertical,Fit candidate
-boat,J10,RF input,Connector_JST:JST_VH_B2P-VH_1x02_P3.96mm_Vertical,Fit candidate
-boat,J11,Sensor input,Connector_JST:JST_VH_B2P-VH_1x02_P3.96mm_Vertical,Fit candidate
+boat,J10,RF input,Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,Fit candidate
+boat,J11,Sensor input,Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,Fit candidate
 boat,J2,S3 DevKit J3,Connector_PinSocket_2.54mm:PinSocket_1x22_P2.54mm_Vertical,Fit candidate
 boat,J3,M100 PRO adapter,Connector_JST:JST_VH_B6P-VH_1x06_P3.96mm_Vertical,Fit candidate
 boat,J4,GY-91 adapter,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,Fit candidate
@@ -33,13 +33,13 @@ remote,C4,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate
 remote,C5,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate
 remote,C6,10u 10V,Capacitor_THT:CP_Radial_D5.0mm_P2.00mm,Fit candidate
 remote,J1,Waveshare I2C adapter,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,Fit candidate
-remote,J10,SC18IS606 adapter,Connector_JST:JST_XH_B8B-XH-A_1x08_P2.50mm_Vertical,Fit candidate
+remote,J10,SC18IS606 adapter,Connector_JST:JST_PH_B8B-PH-K_1x08_P2.00mm_Vertical,Fit candidate
 remote,J11,SC16IS750 adapter,Connector_JST:JST_XH_B10B-XH-A_1x10_P2.50mm_Vertical,Fit candidate
 remote,J12,E22 adapter,Connector_JST:JST_VH_B8P-VH_1x08_P3.96mm_Vertical,Fit candidate
 remote,J13,Power module input,Connector_JST:JST_VH_B4P-VH_1x04_P3.96mm_Vertical,Fit candidate
 remote,J14,Waveshare power adapter,Connector_JST:JST_VH_B2P-VH_1x02_P3.96mm_Vertical,Fit candidate
 remote,J2,Left joystick,Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical,Fit candidate
-remote,J3,Right joystick,Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical,Fit candidate
+remote,J3,Right joystick,Connector_JST:JST_ZH_B4B-ZR_1x04_P1.50mm_Vertical,Fit candidate
 remote,J4,Left keys,Connector_JST:JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical,Fit candidate
 remote,J5,Right keys,Connector_JST:JST_XH_B9B-XH-A_1x09_P2.50mm_Vertical,Fit candidate
 remote,J6,MCP 0x20 adapter,Connector_JST:JST_XH_B15B-XH-A_1x15_P2.50mm_Vertical,Fit candidate

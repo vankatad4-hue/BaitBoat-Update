@@ -12,7 +12,7 @@ from pathlib import Path
 import uuid
 
 import pcbnew as p
-from carrier_model import boat, remote
+from carrier_model import boat, remote, mounting_holes
 
 HERE = Path(__file__).resolve().parent
 NS = uuid.UUID("bce4c67a-0840-46be-8f5a-08c8852c9f49")
@@ -209,6 +209,8 @@ def make_board(name, size, parts, keepouts):
             cy = sum(p.ToMM(pos.y) for pos in positions) / len(positions)
             if part.ref in ("J1", "J2") and name.startswith("Boat_"):
                 cy += 2.5
+            elif name.startswith("Boat_") and part.ref == "J7":
+                cy += 6.8
             else:
                 cy -= 5.5
             legend = p.PCB_TEXT(board)
@@ -245,7 +247,7 @@ def make_board(name, size, parts, keepouts):
         body.SetLayer(p.F_Fab)
         body.SetWidth(p.FromMM(0.15))
         board.Add(body)
-    for i, (x, y) in enumerate(((3.5, 3.5), (size[0]-3.5, 3.5), (3.5, size[1]-3.5), (size[0]-3.5, size[1]-3.5))):
+    for i, (x, y) in enumerate(mounting_holes(name, size)):
         fp = p.FootprintLoad(str(kicad_library_root() / "MountingHole.pretty"), "MountingHole_3.2mm_M3")
         fp.SetFPID(p.LIB_ID("MountingHole", "MountingHole_3.2mm_M3"))
         fp.SetReference(f"H{i+1}")

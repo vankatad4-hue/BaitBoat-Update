@@ -29,6 +29,8 @@ def header(ref, value, nets, x, y, family="XH", angle=0):
         fp = f"Connector_JST:JST_VH_B{n}P-VH_1x{n:02d}_P3.96mm_Vertical"
     elif family == "PH":
         fp = f"Connector_JST:JST_PH_B{n}B-PH-K_1x{n:02d}_P2.00mm_Vertical"
+    elif family == "ZH":
+        fp = f"Connector_JST:JST_ZH_B{n}B-ZR_1x{n:02d}_P1.50mm_Vertical"
     else:
         raise ValueError(family)
     return Part(ref, value, fp, tuple(nets), x, y, angle)
@@ -57,6 +59,13 @@ def testpoint(ref, net, x, y):
     return Part(ref, net, "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm", (net,), x, y)
 
 
+def mounting_holes(name, size):
+    """Return provisional M3 centers, keeping the Boat screw head clear of the DevKit."""
+    w, h = size
+    upper_left = (3.5, 33.0) if name.startswith("Boat_") else (3.5, 3.5)
+    return (upper_left, (w-3.5, 3.5), (3.5, h-3.5), (w-3.5, h-3.5))
+
+
 def boat():
     """Boat module carrier, with all sonar and actuator pins left open."""
     row1 = [None, None, "DEVKIT_EN", "GNSS_TX", "GNSS_RX", "E22_NRST", "I2C_SCL",
@@ -67,15 +76,15 @@ def boat():
     parts = [
         socket("J1", "S3 DevKit J1", row1, 66.47, 5.57),
         socket("J2", "S3 DevKit J3", row3, 66.47, 28.43),
-        header("J3", "M100 PRO adapter", ["5V_MAIN", "GND", "GNSS_TX", "GNSS_RX", "I2C_SCL", "I2C_SDA"], 4, 39, "VH"),
+        header("J3", "M100 PRO adapter", ["5V_MAIN", "GND", "GNSS_TX", "GNSS_RX", "I2C_SCL", "I2C_SDA"], 4, 41.5, "VH"),
         header("J4", "GY-91 adapter", ["3V3_SENSOR", "GND", "I2C_SCL", "I2C_SDA"], 33, 39),
         header("J5", "INA231 adapter", ["3V3_SENSOR", "GND", "I2C_SCL", "I2C_SDA"], 48, 39),
         header("J6", "MCP23017 adapter", ["3V3_SENSOR", "GND", "I2C_SCL", "I2C_SDA"], 62, 39),
         header("J7", "nRF adapter", ["3V3_RF", "GND", "NRF_SCK", "NRF_MOSI", "NRF_MISO", "NRF_CSN", "NRF_CE"], 4, 52, "VH"),
         header("J8", "E22 adapter", ["5V_MAIN", "GND", "E22_TX", "E22_RX", "E22_NRST", "E22_AUX", "E22_M0", "E22_M1"], 34, 52, "VH"),
         header("J9", "5V input", ["5V_MAIN", "GND"], 10, 72, "VH"),
-        header("J10", "RF input", ["3V3_RF", "GND"], 24, 72, "VH"),
-        header("J11", "Sensor input", ["3V3_SENSOR", "GND"], 44, 72, "VH"),
+        header("J10", "RF input", ["3V3_RF", "GND"], 24, 72, "XH"),
+        header("J11", "Sensor input", ["3V3_SENSOR", "GND"], 44, 72, "PH"),
         Part("JP1", "5V USB isolation link", "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
              ("5V_MAIN", "DEVKIT_5V"), 73, 52),
         resistor("R1", "47k", "NRF_CE", "GND", 13, 61),
@@ -100,37 +109,37 @@ def remote():
     parts = [
         header("J1", "Waveshare I2C adapter", ["3V3_LOGIC", "GND", "I2C_SDA", "I2C_SCL"], 10, 9),
         header("J2", "Left joystick", ["3V3_LOGIC", "GND", "JOY_LX", "JOY_LY"], 23, 8, "PH"),
-        header("J3", "Right joystick", ["3V3_LOGIC", "GND", "JOY_RX", "JOY_RY"], 40, 8, "PH"),
+        header("J3", "Right joystick", ["3V3_LOGIC", "GND", "JOY_RX", "JOY_RY"], 40, 8, "ZH"),
         header("J4", "Left keys", ["GND", "KEY_MENU", "KEY_CAL", "KEY_HOME", "KEY_STOP"], 60, 8),
         header("J5", "Right keys", ["GND", "KEY_HL", "KEY_HR", "KEY_KL", "KEY_KR", "KEY_LIGHT", "KEY_SPEED", "KEY_BACK", "KEY_OK"], 5, 22),
         header("J6", "MCP 0x20 adapter", ["3V3_LOGIC", "GND", "I2C_SDA", "I2C_SCL", "KEY_MENU", "KEY_CAL", "KEY_HOME", "KEY_STOP", "KEY_HL", "KEY_HR", "KEY_KL", "KEY_KR", "KEY_LIGHT", "KEY_SPEED", "KEY_BACK"], 34, 22),
         header("J7", "MCP 0x21 adapter", ["3V3_LOGIC", "GND", "I2C_SDA", "I2C_SCL", "NRF_CE", "KEY_OK"], 5, 37),
         header("J8", "ADS1115 adapter", ["3V3_LOGIC", "GND", "I2C_SDA", "I2C_SCL", "ADC_LX", "ADC_LY", "ADC_RX", "ADC_RY"], 29, 37),
         header("J9", "nRF adapter", ["3V3_RF", "GND", "NRF_SCK", "NRF_MOSI", "NRF_MISO", "NRF_CSN", "NRF_CE"], 56, 37, "VH"),
-        header("J10", "SC18IS606 adapter", ["3V3_LOGIC", "GND", "I2C_SDA", "I2C_SCL", "NRF_SCK", "NRF_MOSI", "NRF_MISO", "NRF_CSN"], 5, 52),
-        header("J11", "SC16IS750 adapter", ["3V3_LOGIC", "GND", "I2C_SDA", "I2C_SCL", "E22_RX", "E22_TX", "E22_M0", "E22_M1", "E22_AUX", "E22_NRST"], 34, 52),
-        header("J12", "E22 adapter", ["5V_E22", "GND", "E22_TX", "E22_RX", "E22_M0", "E22_M1", "E22_AUX", "E22_NRST"], 70, 52, "VH"),
-        header("J13", "Power module input", ["GND", "SYS_5V", "3V3_RF", "5V_E22"], 5, 72, "VH"),
-        header("J14", "Waveshare power adapter", ["SYS_5V", "GND"], 26, 72, "VH"),
+        header("J10", "SC18IS606 adapter", ["3V3_LOGIC", "GND", "I2C_SDA", "I2C_SCL", "NRF_SCK", "NRF_MOSI", "NRF_MISO", "NRF_CSN"], 5, 51, "PH"),
+        header("J11", "SC16IS750 adapter", ["3V3_LOGIC", "GND", "I2C_SDA", "I2C_SCL", "E22_RX", "E22_TX", "E22_M0", "E22_M1", "E22_AUX", "E22_NRST"], 29, 51),
+        header("J12", "E22 adapter", ["5V_E22", "GND", "E22_TX", "E22_RX", "E22_M0", "E22_M1", "E22_AUX", "E22_NRST"], 67, 51, "VH"),
+        header("J13", "Power module input", ["GND", "SYS_5V", "3V3_RF", "5V_E22"], 8, 63, "VH"),
+        header("J14", "Waveshare power adapter", ["SYS_5V", "GND"], 28, 63, "VH"),
     ]
     for i, axis in enumerate(("LX", "LY", "RX", "RY")):
-        x = 56 + (i % 2) * 13
-        y = 67 + (i // 2) * 8
+        x = 40 + (i % 2) * 12
+        y = 61 + (i // 2) * 8
         parts.append(resistor(f"R{i+1}", "1k", f"JOY_{axis}", f"ADC_{axis}", x, y))
         parts.append(capacitor(f"C{i+1}", "100n 16V", f"ADC_{axis}", "GND", x + 5, y))
     parts.extend([
-        resistor("R5", "47k", "NRF_CE", "GND", 80, 66),
-        resistor("R6", "10k", "NRF_CSN", "3V3_RF", 80, 70),
-        capacitor("C5", "100n 16V", "3V3_RF", "GND", 83, 75),
-        capacitor("C6", "10u 10V", "3V3_RF", "GND", 85, 80,
+        resistor("R5", "47k", "NRF_CE", "GND", 66, 61),
+        resistor("R6", "10k", "NRF_CSN", "3V3_RF", 66, 65),
+        capacitor("C5", "100n 16V", "3V3_RF", "GND", 71, 61),
+        capacitor("C6", "10u 10V", "3V3_RF", "GND", 76, 65,
                   "Capacitor_THT:CP_Radial_D5.0mm_P2.00mm"),
-        resistor("R7", "4k7 DNP", "I2C_SCL", "3V3_LOGIC", 80, 84, True),
-        resistor("R8", "4k7 DNP", "I2C_SDA", "3V3_LOGIC", 92, 84, True),
+        resistor("R7", "4k7 DNP", "I2C_SCL", "3V3_LOGIC", 84, 70, True),
+        resistor("R8", "4k7 DNP", "I2C_SDA", "3V3_LOGIC", 91, 68, True),
     ])
     for i, (net, x, y) in enumerate((
-        ("GND", 99, 70), ("SYS_5V", 38, 75), ("3V3_LOGIC", 45, 75),
-        ("3V3_RF", 94, 73), ("5V_E22", 100, 76), ("I2C_SDA", 48, 60),
-        ("I2C_SCL", 53, 60), ("E22_TX", 64, 60), ("E22_RX", 73, 63),
+        ("GND", 94, 8), ("SYS_5V", 85, 22), ("3V3_LOGIC", 94, 22),
+        ("3V3_RF", 86, 36), ("5V_E22", 94, 36), ("I2C_SDA", 22, 43),
+        ("I2C_SCL", 58, 46), ("E22_TX", 60, 54), ("E22_RX", 60, 60),
     ), 1):
         parts.append(testpoint(f"TP{i}", net, x, y))
-    return "Remote_Logic_Carrier", (105, 92), parts, []
+    return "Remote_Logic_Carrier", (100, 75), parts, []

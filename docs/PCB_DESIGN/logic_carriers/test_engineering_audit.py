@@ -1,0 +1,70 @@
+"""Regression tests for the independent carrier review rules."""
+from dataclasses import replace
+import unittest
+
+from carrier_model import boat, remote
+from engineering_audit import audit_connections, distance_to_box, overlaps
+from remote_stack_audit import study
+
+
+def change(parts, ref, **changes):
+    """Return a copy with one part modified for a fault-injection test."""
+    return [replace(p, **changes) if p.ref == ref else p for p in parts]
+
+
+class CarrierAuditTests(unittest.TestCase):
+    """Prove common wiring and mechanical mistakes are detected."""
+
+    def setUp(self):
+        """Load fresh candidate boards for each mutation."""
+        self.b = boat()[2]
+        self.r = remote()[2]
+
+    def test_baseline(self):
+        """The checked-in harness satisfies the independent contracts."""
+        self.assertEqual(audit_connections(self.b, self.r), [])
+
+    def test_reserved_gpio(self):
+        """A reserved DevKit pin cannot silently acquire a connection."""
+        p = next(p for p in self.b if p.ref == "J2")
+        changed = change(self.b, "J2", nets=p.nets[:16] + ("I2C_SDA",) + p.nets[17:])
+        self.assertTrue(any("J2.17" in e for e in audit_connections(changed, self.r)))
+
+    def test_swapped_supply(self):
+        """Swapping supply domains is rejected."""
+        changed = change(self.b, "J10", nets=("5V_MAIN", "GND"))
+        self.assertTrue(any("J10" in e for e in audit_connections(changed, self.r)))
+
+    def test_interchangeable_key(self):
+        """A matching connector family and size cannot hide a different pinout."""
+        fp = next(p.footprint for p in self.r if p.ref == "J2")
+        changed = change(self.r, "J3", footprint=fp)
+        self.assertTrue(any("interchangeable" in e for e in audit_connections(self.b, changed)))
+
+    def test_radio_default(self):
+        """Omitting the CE pull-down invalidates the default-off review."""
+        changed = change(self.r, "R5", dnp=True)
+        self.assertTrue(any("CE default" in e for e in audit_connections(self.b, changed)))
+
+    def test_filter_and_exclusion(self):
+        """Incorrect filtering and excluded outputs are both detected."""
+        changed = change(self.r, "R1", nets=("JOY_LX", "MOTOR_PWM"))
+        errors = audit_connections(self.b, changed)
+        self.assertTrue(any("series filter" in e for e in errors))
+        self.assertTrue(any("excluded outputs" in e for e in errors))
+
+    def test_geometry_helpers(self):
+        """Screw-clearance math handles corners, edges and overlap."""
+        self.assertEqual(distance_to_box(2, 2, (0, 0, 4, 4)), 0)
+        self.assertEqual(distance_to_box(7, 8, (0, 0, 4, 4)), 5)
+        self.assertTrue(overlaps((0, 0, 2, 2), (1, 1, 3, 3)))
+        self.assertFalse(overlaps((0, 0, 2, 2), (2, 0, 3, 2)))
+
+    def test_remote_stack(self):
+        """The compact placement clears planning zones and rejects the old outline."""
+        self.assertEqual(study(100, 75)[0], [])
+        self.assertTrue(study(105, 92)[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

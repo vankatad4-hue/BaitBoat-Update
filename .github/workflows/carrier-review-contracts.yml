@@ -1,0 +1,36 @@
+name: Logic carrier review contracts
+
+on:
+  push:
+    branches: [platformio-unified-r30h20]
+    paths:
+      - 'docs/PCB_DESIGN/logic_carriers/**'
+      - 'Boat/source/boat_pin_assignments.h'
+      - 'Boat/docs/BOAT_R20_GPIO_RESOURCE_CROSSWALK.csv'
+      - 'Remote/source/remote_pin_assignments.h'
+      - 'Remote/New_Handheld_Remote/CAD/Flytec_Remote_Enclosure_R6_3.scad'
+      - '.github/workflows/carrier-review-contracts.yml'
+  pull_request:
+    paths:
+      - 'docs/PCB_DESIGN/logic_carriers/**'
+      - 'Boat/source/boat_pin_assignments.h'
+      - 'Boat/docs/BOAT_R20_GPIO_RESOURCE_CROSSWALK.csv'
+      - 'Remote/source/remote_pin_assignments.h'
+      - 'Remote/New_Handheld_Remote/CAD/Flytec_Remote_Enclosure_R6_3.scad'
+      - '.github/workflows/carrier-review-contracts.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check connection contracts and generated tables
+        run: python3 -B docs/PCB_DESIGN/logic_carriers/review.py --contracts-only
+      - name: Run fault-injection tests
+        run: python3 -B docs/PCB_DESIGN/logic_carriers/test_engineering_audit.py -v
+      - name: Check nominal Remote placement and preview
+        run: python3 -B docs/PCB_DESIGN/logic_carriers/remote_stack_audit.py

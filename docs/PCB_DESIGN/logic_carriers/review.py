@@ -5,12 +5,14 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 
 from carrier_model import boat, remote
+from engineering_audit import audit_connections
 
 HERE = Path(__file__).resolve().parent
 BOARDS = (("boat", boat), ("remote", remote))
@@ -81,20 +83,45 @@ def verify_board(cli, key, factory, temp):
     print(f"{key}: ERC 0, DRC 0, unconnected 0, parity 0, {len(expected)} pins match")
 
 
+def write_previews(cli, temp):
+    """Export and normalize front assembly views from the checked PCB files."""
+    for key, factory in BOARDS:
+        name, _, _, _ = factory()
+        folder = HERE / key
+        output = temp / "assembly_preview.svg"
+        run_cli(cli, "pcb", "export", "svg", "--mode-single", "--layers", "F.Fab,F.SilkS,Edge.Cuts",
+                "--sketch-pads-on-fab-layers", "--fit-page-to-board", "--page-size-mode", "2",
+                "--exclude-drawing-sheet", "-o", output, folder / f"{name}.kicad_pcb")
+        content = "\n".join(line.rstrip() for line in output.read_text(encoding="utf-8-sig").splitlines()) + "\n"
+        content = re.sub(r"<title>.*?</title>", f"<title>{name} assembly preview</title>", content, count=1)
+        ET.fromstring(content)
+        (folder / "assembly_preview.svg").write_text(content, encoding="utf-8", newline="\n")
+
+
 def main():
     """Verify with KiCad CLI or refresh the two review tables."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write-tables", action="store_true")
+    parser.add_argument("--contracts-only", action="store_true", help="Check tables and firmware contracts without KiCad")
+    parser.add_argument("--write-previews", action="store_true", help="Refresh assembly SVGs after successful KiCad checks")
     parser.add_argument("--cli", default=os.environ.get("KICAD_CLI") or shutil.which("kicad-cli"))
     args = parser.parse_args()
     check_tables(args.write_tables)
+    errors = audit_connections(boat()[2], remote()[2])
+    if errors:
+        raise SystemExit("\n".join(errors))
     if args.write_tables:
+        return
+    if args.contracts_only:
+        print("PASS: carrier tables and firmware connection contracts")
         return
     if not args.cli:
         parser.error("Set KICAD_CLI or pass --cli to KiCad 10's kicad-cli")
     with tempfile.TemporaryDirectory(prefix="flytec-carrier-") as temp:
         for key, factory in BOARDS:
             verify_board(args.cli, key, factory, Path(temp))
+        if args.write_previews:
+            write_previews(args.cli, Path(temp))
 
 
 if __name__ == "__main__":

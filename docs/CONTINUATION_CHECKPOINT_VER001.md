@@ -2082,3 +2082,10 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - KiCad 10.0.8 review passed for both boards with zero ERC, DRC, unconnected and schematic-parity violations. The model-to-schematic comparison matched 106 Boat pins and 131 Remote pins. Run `review.py` as documented in the carrier README to repeat the checks.
 - Next, confirm actual module pinouts and voltage domains, connector ratings, regulator capacity and sequencing, RF return paths, and enclosure fit. The Boat draft is 77 × 79 mm; Remote is 105 × 92 mm. Neither design is released for fabrication. No physical tests were performed.
 - Boat VER014 and Remote VER028 remain unchanged. Production firmware gates and prior software CI evidence remain as recorded above.
+
+### Carrier fit and connector review — 2026-12-15
+
+- Reduced the Remote logic carrier to 100 × 75 mm and added a nominal display-stack placement study. The assumed stack places the display at 0–10 mm and the populated carrier at 15–34.6 mm behind the front panel, with 5.5 mm clearance to the power aperture. These are planning assumptions and require physical verification.
+- Separated adjacent harness keys to reduce accidental swaps, moved the Boat H1 mounting hole clear of the reference DevKit body, and refreshed the schematics, routed boards, BOM and assembly previews.
+- KiCad 10.0.8 reported zero ERC, DRC, unconnected and parity violations for both designs. The schematic comparison matched 106 Boat and 131 Remote pins. The independent firmware/geometry audit and eight fault-injection tests passed. A read-only CI workflow now checks the portable contracts and placement study.
+- Next, verify exact module pinouts and voltage domains, connector and trace current ratings, regulator sequencing, RF return paths, and physical enclosure fit. Neither carrier is released for fabrication. Sonar remains frozen and firmware gates are unchanged.
