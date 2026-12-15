@@ -13,6 +13,7 @@ import uuid
 
 import pcbnew as p
 from carrier_model import boat, remote, mounting_holes
+from ground_pour import add_ground_pour
 
 HERE = Path(__file__).resolve().parent
 NS = uuid.UUID("bce4c67a-0840-46be-8f5a-08c8852c9f49")
@@ -134,8 +135,11 @@ def write_schematic(name, parts, folder):
     lines.append(')\n')
     (folder / f"{name}.kicad_sch").write_text('\n'.join(lines), encoding="utf-8")
     (folder / "sym-lib-table").write_text('(sym_lib_table (version 7) (lib (name "Flytec")(type "KiCad")(uri "${KIPRJMOD}/../Flytec.kicad_sym")(options "")(descr "Flytec carrier symbols")))\n', encoding="utf-8")
-    (folder / f"{name}.kicad_pro").write_text(
-        '{"meta":{"filename":' + q(name + ".kicad_pro") + ',"version":1}}\n', encoding="utf-8")
+    project = folder / f"{name}.kicad_pro"
+    if not project.exists():
+        # Preserve reviewed KiCad design rules when regenerating the schematic.
+        project.write_text('{"meta":{"filename":' + q(name + ".kicad_pro") + ',"version":1}}\n',
+                           encoding="utf-8")
 
 
 def kicad_library_root():
@@ -534,6 +538,7 @@ def main():
         if not args.schematic_only:
             segments, vias = Router(size, pads, keepouts).route()
             add_routes(board, nets, segments, vias)
+            add_ground_pour(board, size, nets["GND"])
             p.SaveBoard(str(folder / f"{name}.kicad_pcb"), board)
             print(f"Saved {name}: {len(segments)} tracks, {len(vias)} vias", flush=True)
 

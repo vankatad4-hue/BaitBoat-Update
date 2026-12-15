@@ -32,5 +32,9 @@ jobs:
         run: python3 -B docs/PCB_DESIGN/logic_carriers/review.py --contracts-only
       - name: Run fault-injection tests
         run: python3 -B docs/PCB_DESIGN/logic_carriers/test_engineering_audit.py -v
+      - name: Test power-budget arithmetic and RF geometry
+        run: |
+          python3 -B docs/PCB_DESIGN/logic_carriers/power_budget.py --test
+          python3 -B docs/PCB_DESIGN/logic_carriers/rf_layout_audit.py --test
       - name: Check nominal Remote placement and preview
         run: python3 -B docs/PCB_DESIGN/logic_carriers/remote_stack_audit.py

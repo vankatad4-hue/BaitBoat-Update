@@ -2089,3 +2089,10 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Separated adjacent harness keys to reduce accidental swaps, moved the Boat H1 mounting hole clear of the reference DevKit body, and refreshed the schematics, routed boards, BOM and assembly previews.
 - KiCad 10.0.8 reported zero ERC, DRC, unconnected and parity violations for both designs. The schematic comparison matched 106 Boat and 131 Remote pins. The independent firmware/geometry audit and eight fault-injection tests passed. A read-only CI workflow now checks the portable contracts and placement study.
 - Next, verify exact module pinouts and voltage domains, connector and trace current ratings, regulator sequencing, RF return paths, and physical enclosure fit. Neither carrier is released for fabrication. Sonar remains frozen and firmware gates are unchanged.
+
+### Carrier power, thermal and RF review — 2026-12-15
+
+- Added a reproducible [provisional power budget and RF review](PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md). Under assumed simultaneous loads, 85% converter efficiency and 25% reserve, Boat logic is 6.180 W and Remote logic is 4.350 W. These exclude actuator, charging and sonar loads. The Remote logic supply path is unverified.
+- The initial boards had trace-only ground routing. Added interrupted In2 GND pours of 4,768.5 mm² on Boat and 5,977.4 mm² on Remote. Each fill has five outlines. The pour uses solid through-hole connections and thermal relief on SMD ground pads. The nominal Boat antenna reserve remains clear in the CAD audit.
+- Power arithmetic and RF geometry tests passed locally. The read-only carrier CI workflow also runs the portable checks. No physical thermal, current, RF or fit measurements were made.
+- Next, review return-path continuity and wider shared-power routing, then verify exact modules, regulator capacity and sequencing, connector ratings and enclosure clearances. Keep fabrication and commissioning pending. Sonar remains frozen and firmware gates are unchanged.

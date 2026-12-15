@@ -7,8 +7,9 @@ Sonar development is frozen. The previous [combined Boat/Sonar concept](../FLYTE
 - [Boat KiCad project](boat/Boat_Logic_Carrier.kicad_pro), [schematic](boat/Boat_Logic_Carrier.kicad_sch), [PCB](boat/Boat_Logic_Carrier.kicad_pcb), [assembly preview](boat/assembly_preview.svg) — 77 × 79 mm provisional four-layer logic carrier with a nominal S3 DevKit socket pair.
 - [Remote KiCad project](remote/Remote_Logic_Carrier.kicad_pro), [schematic](remote/Remote_Logic_Carrier.kicad_sch), [PCB](remote/Remote_Logic_Carrier.kicad_pcb), [assembly preview](remote/assembly_preview.svg) — 100 × 75 mm provisional four-layer carrier for cabled modules and controls.
 - [BOM](BOM.csv) lists candidate PCB parts and DNP positions. [Harness schedule](HARNESS.csv) gives every carrier connector pin in numbered order. [Model](carrier_model.py) is the source for both tables and the CAD generator.
-- [Generator](generate.py) creates the draft CAD using KiCad Python and standard KiCad footprints. [Review tool](review.py) checks the tables, exports and compares schematic pin nets, and runs KiCad ERC, DRC and schematic parity. [Engineering audit](engineering_audit.py) checks firmware crosswalks, connector keying, defaults and nominal CAD geometry.
+- [Generator](generate.py) creates the draft CAD using KiCad Python and standard KiCad footprints. [Ground pour](ground_pour.py) adds the interrupted In2 GND reference. [Review tool](review.py) checks the tables, exports and compares schematic pin nets, and runs KiCad ERC, DRC and schematic parity. [Engineering audit](engineering_audit.py) checks firmware crosswalks, connector keying, defaults and nominal CAD geometry.
 - [Remote placement study](remote/placement_study.svg) and [stack audit](remote_stack_audit.py) compare the carrier with the R6.4 face concept. The study assumes a stacked display and carrier.
+- The [power, thermal and RF review](POWER_THERMAL_RF_REVIEW.md) records provisional budgets, copper observations and open release gates. [Power calculations](power_budget.py) and the [RF layout audit](rf_layout_audit.py) reproduce the findings.
 
 The schematics describe carrier interconnections. Module internals, power conversion, protection and charging are external. Header pin numbers are **carrier-side assignments**. Make and verify adapter harnesses against the purchased modules before connection. They do not assert that a module has the same pin order.
 
@@ -33,13 +34,13 @@ The schematics describe carrier interconnections. Module internals, power conver
 
 ## Review and release gates
 
-These are engineering drafts. Confirm the exact purchased boards, connector mating parts and pin 1 orientation, pin voltage domains, bus pull-ups, current/thermal margins and power sequencing. Verify the connector current ratings, trace widths, copper weight, wire gauge, protection and fuse with the selected loads. The 0.5 mm supply traces are provisional and have no current rating assigned here. Check module heights, USB access, antenna clearances, mount holes and enclosure fit in 3D. The Boat body outline and antenna reserve are nominal. Remote modules are represented by harnesses.
+These are engineering drafts. Confirm the exact purchased boards, connector mating parts and pin 1 orientation, pin voltage domains, bus pull-ups, current/thermal margins and power sequencing. Verify the connector current ratings, trace widths, copper weight, wire gauge, protection and fuse with the selected loads. The supply traces include 0.50 mm runs and 0.25 mm neck-downs with no current rating assigned here. Check module heights, USB access, antenna clearances, mount holes and enclosure fit in 3D. The Boat body outline and antenna reserve are nominal. Remote modules are represented by harnesses.
 
 The Boat H1 position was moved away from the nominal DevKit body. The geometry audit assumes a 6 mm screw head without a washer and checks the actual PCB courtyards. The Remote study places the board at (0, +3) mm behind the display. It assumes 0–10 mm for the display and 15–34.6 mm for the populated carrier, measured inward from the front panel. The calculated power-aperture gap is 5.5 mm. Switch bodies, display flex, standoffs, wiring, antennas and battery restraint remain unverified. The study does not modify or validate the enclosure shell.
 
 Reference dimensions come from the [Waveshare documentation](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3), the [Espressif pin guide](https://docs.espressif.com/projects/esp-idf/en/v4.4.7/esp32s3/hw-reference/esp32s3/user-guide-devkitc-1.html) and the [R6.4 concept review](../../../Remote/New_Handheld_Remote/MECHANICAL/REMOTE_CONCEPT_AND_FIT_REVIEW_R6_4.md). Physical revisions and assumed clearances still need confirmation.
 
-The board has routed copper on four layers and no continuous ground planes. Review return paths and RF/EMC behavior before fabrication. No battery, charger, switching regulator, actuator driver, sonar AFE or transducer circuit is included. Remote STOP remains a software request and does not provide an independent physical cutoff.
+Both boards have routed copper on four layers and an interrupted In2 GND pour. Review return paths and RF/EMC behavior before fabrication. No battery, charger, switching regulator, actuator driver, sonar AFE or transducer circuit is included. Remote STOP remains a software request and does not provide an independent physical cutoff.
 
 ## Reproduce checks
 
@@ -51,6 +52,10 @@ $bin = "$env:LOCALAPPDATA\Programs\KiCad\10.0\bin"
 & "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\engineering_audit.py
 & "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\test_engineering_audit.py
 & "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\remote_stack_audit.py
+& "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\power_budget.py
+& "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\power_budget.py --test
+& "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\rf_layout_audit.py
+& "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\rf_layout_audit.py --test
 ```
 
 The check uses temporary reports and leaves the designs unchanged. Add `--write-previews` to the KiCad review command to refresh the assembly SVGs after a successful check. Use `review.py --contracts-only` for the portable table and firmware checks without KiCad. To regenerate after editing the model, run `generate.py` with KiCad’s `python.exe`, then `review.py --write-tables`, then repeat the check. The generator replaces the generated CAD and project files, so retain any manual changes separately. Set `FLYTEC_KICAD_FOOTPRINTS` if the standard library is in a nonstandard location.

@@ -9,6 +9,7 @@ This index consolidates the current source of truth for active project decisions
 - Firmware remains software-ready for compile/CI work, not physically commissioned. Keep motor, solenoid, sonar AFE and other unverified outputs gated until their respective electrical and bench acceptance steps pass.
 - Sonar development is frozen for a future upgrade. Its source, candidate netlist and combined Boat/Sonar mechanical trial are retained.
 - The active PCB work is the separate [Boat and Remote logic-carrier review drafts](PCB_DESIGN/logic_carriers/README.md). Their routed CAD and candidate harnesses require physical module, power and fit verification before fabrication.
+- The [power, thermal and RF review](PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md) records provisional loads, copper observations and remaining release gates.
 - The Sonar ESP32 has owner-confirmed 4 MB flash and 38 header pins. Exact 32E/32UE or clone revision, antenna variant and purchased-board dimensions remain unconfirmed.
 
 ## Active authorities

@@ -4,6 +4,7 @@ This file is the project revision log and preserves the milestone history former
 
 ## Current project revision
 
+- **Power and RF review, 2026-12-15:** [Provisional logic-carrier budgets](docs/PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md) estimate 6.18 W for Boat and 4.35 W for Remote under stated assumptions. Added interrupted In2 GND pours to both boards. Shared supply paths, thermal margins and antenna clearances require further review before fabrication.
 - **Carrier follow-up, 2026-12-15:** The Remote draft now fits a 100 × 75 mm nominal placement allowance. Distinct connector keys, a firmware crosswalk audit, screw-clearance checks and a provisional display-stack study are included. The Boat screw location was adjusted to clear the reference DevKit body.
 - **Verification:** KiCad ERC, DRC and schematic parity pass for both carriers. Eight fault-injection tests and the nominal placement check pass. A new read-only workflow checks the portable contracts on GitHub.
 - **Open gates:** Physical module pinouts, rail capacity and sequencing, RF return paths, display flex, standoffs, antenna routing and enclosure fit remain unverified. No fabrication release was made.
