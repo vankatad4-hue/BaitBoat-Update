@@ -7,8 +7,9 @@ This index consolidates the current source of truth for active project decisions
 - Firmware releases remain Boat **VER014** and Remote **VER028**. Their markers are frozen; CI or source changes do not authorize a release bump.
 - The active development branch is `platformio-unified-r30h20`.
 - Firmware remains software-ready for compile/CI work, not physically commissioned. Keep motor, solenoid, sonar AFE and other unverified outputs gated until their respective electrical and bench acceptance steps pass.
-- The current PCB direction is one combined Boat + Sonar carrier concept and one separate Remote carrier concept. The combined board has a software-generated mechanical fit trial only; it is not an electrical schematic, routed design, or fabrication-ready board.
-- The Sonar ESP32 is owner-confirmed as a classic Espressif DevKitC-style board with 4 MB flash and 38 header pins. Exact 32E/32UE or clone revision, antenna variant and purchased-board dimensions remain unconfirmed.
+- Sonar development is frozen for a future upgrade. Its source, candidate netlist and combined Boat/Sonar mechanical trial are retained.
+- The active PCB work is the separate [Boat and Remote logic-carrier review drafts](PCB_DESIGN/logic_carriers/README.md). Their routed CAD and candidate harnesses require physical module, power and fit verification before fabrication.
+- The Sonar ESP32 has owner-confirmed 4 MB flash and 38 header pins. Exact 32E/32UE or clone revision, antenna variant and purchased-board dimensions remain unconfirmed.
 
 ## Active authorities
 
@@ -19,8 +20,9 @@ This index consolidates the current source of truth for active project decisions
 | Boat hardware and wiring | [Boat master status](../Boat/docs/PROJECT_MASTER_STATUS.md), [R30A effective assembly nets](../Boat/docs/BOAT_R30A_EFFECTIVE_ASSEMBLY_NETS.csv), [R79 failsafe](../Boat/docs/BOAT_R79_LOW_BATTERY_FAILSAFE.md) | Current candidate hardware, wiring and fail-safe behavior |
 | Remote firmware and hardware | [Remote master status](../Remote/docs/PROJECT_MASTER_STATUS.md), [Remote project README](../Remote/README.md) | Remote hardware, UI and software status |
 | GPIO schedule | [Project GPIO hardware assignment](GPIO_HARDWARE_ASSIGNMENT_R1.md) and endpoint pin maps linked by each master status | Candidate assignments only; unsigned pins remain gated |
-| Sonar architecture | [Combined Boat + Sonar shield design](PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md), [candidate netlist](PCB_DESIGN/SONAR_SHIELD_NETLIST_R1.csv), [fit trial](PCB_DESIGN/combined_fit_trial/README.md) | Current concept, modeled geometry and explicit unresolved design gates |
-| General carrier requirements | [Carrier PCB requirements](BOAT_REMOTE_MODULE_CARRIER_PCB_REQUIREMENTS_R1.md) | Combined Boat + Sonar and separate Remote board boundaries |
+| Logic carriers | [Boat and Remote review drafts](PCB_DESIGN/logic_carriers/README.md) | Routed low-voltage carriers, harness schedules and verification gates |
+| Frozen sonar architecture | [Combined Boat + Sonar shield design](PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md), [candidate netlist](PCB_DESIGN/SONAR_SHIELD_NETLIST_R1.csv), [fit trial](PCB_DESIGN/combined_fit_trial/README.md) | Preserved concept and modeled geometry for a future upgrade |
+| General carrier requirements | [Carrier PCB requirements](BOAT_REMOTE_MODULE_CARRIER_PCB_REQUIREMENTS_R1.md) | Original combined Boat/Sonar and separate Remote board boundaries, retained as reference |
 | Map integration | Remote `docs/ONLINE_OFFLINE_MAP_POLICY_VER029.md`, `docs/OFFLINE_MAP_STORAGE.md`, and `source/map_renderer.cpp` | Online request limits, offline cache, attribution and renderer behavior |
 | Software revisions | [Project revision and updates](../PROJECT_REVISION_AND_UPDATES.md) | Chronological changes without release-marker bumps |
 

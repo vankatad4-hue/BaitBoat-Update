@@ -1,0 +1,101 @@
+"""Export review tables and verify the checked-in KiCad 10 design files."""
+import argparse
+import csv
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+
+from carrier_model import boat, remote
+
+HERE = Path(__file__).resolve().parent
+BOARDS = (("boat", boat), ("remote", remote))
+
+
+def csv_text(rows):
+    """Produce stable, platform-independent CSV text."""
+    stream = io.StringIO(newline="")
+    csv.writer(stream, lineterminator="\n").writerows(rows)
+    return stream.getvalue()
+
+
+def tables():
+    """Build the BOM and connector schedule from the same model as the CAD."""
+    bom = [["Board", "Reference", "Value", "Footprint", "Population"]]
+    harness = [["Board", "Reference", "Interface", "Pin", "Net"]]
+    for key, factory in BOARDS:
+        _, _, parts, _ = factory()
+        for part in sorted(parts, key=lambda a: a.ref):
+            population = "DNP" if part.dnp else "PCB pad" if part.ref.startswith("TP") else "Fit candidate"
+            bom.append([key, part.ref, part.value, part.footprint, population])
+            if part.ref.startswith("J"):
+                for pin, net in enumerate(part.nets, 1):
+                    harness.append([key, part.ref, part.value, pin, net or "NC"])
+    return {"BOM.csv": csv_text(bom), "HARNESS.csv": csv_text(harness)}
+
+
+def check_tables(write):
+    """Write generated tables on request or reject stale checked-in tables."""
+    for name, content in tables().items():
+        path = HERE / name
+        if write:
+            path.write_text(content, encoding="utf-8", newline="")
+        elif not path.exists() or path.read_text(encoding="utf-8") != content:
+            raise RuntimeError(f"Stale {name}; run review.py --write-tables")
+
+
+def run_cli(cli, *args):
+    """Run KiCad and preserve its diagnostic output if the command fails."""
+    result = subprocess.run([cli, *map(str, args)], capture_output=True, text=True, errors="replace")
+    if result.returncode:
+        raise RuntimeError(f"KiCad exited {result.returncode}: {result.stdout}\n{result.stderr}")
+
+
+def verify_board(cli, key, factory, temp):
+    """Check ERC, DRC, schematic parity and every schematic pin against the model."""
+    name, _, parts, _ = factory()
+    base = HERE / key / name
+    erc, drc, netlist = (temp / f"{key}-{suffix}" for suffix in ("erc.json", "drc.json", "net.xml"))
+    run_cli(cli, "sch", "erc", "--severity-all", "--format", "json", "-o", erc, base.with_suffix(".kicad_sch"))
+    run_cli(cli, "pcb", "drc", "--schematic-parity", "--severity-all", "--format", "json", "-o", drc, base.with_suffix(".kicad_pcb"))
+    run_cli(cli, "sch", "export", "netlist", "--format", "kicadxml", "-o", netlist, base.with_suffix(".kicad_sch"))
+    e, d = (json.loads(path.read_text(encoding="utf-8-sig")) for path in (erc, drc))
+    counts = {"ERC": sum(len(s.get("violations", [])) for s in e["sheets"]),
+              **{k: len(d.get(k, [])) for k in ("violations", "unconnected_items", "schematic_parity")}}
+    if any(counts.values()):
+        raise RuntimeError(f"{key} failed KiCad checks: {counts}")
+    actual = {}
+    for net in ET.parse(netlist).findall("./nets/net"):
+        for node in net.findall("node"):
+            actual[(node.attrib["ref"], node.attrib["pin"])] = net.attrib["name"]
+    expected = {(part.ref, str(i)): "/" + net if net else f"unconnected-({part.ref}-Pad{i})"
+                for part in parts for i, net in enumerate(part.nets, 1)}
+    if actual != expected:
+        differences = [(pin, expected.get(pin), actual.get(pin)) for pin in sorted(expected.keys() | actual.keys())
+                       if expected.get(pin) != actual.get(pin)]
+        raise RuntimeError(f"{key} schematic/model mismatch: {differences[:12]}")
+    print(f"{key}: ERC 0, DRC 0, unconnected 0, parity 0, {len(expected)} pins match")
+
+
+def main():
+    """Verify with KiCad CLI or refresh the two review tables."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write-tables", action="store_true")
+    parser.add_argument("--cli", default=os.environ.get("KICAD_CLI") or shutil.which("kicad-cli"))
+    args = parser.parse_args()
+    check_tables(args.write_tables)
+    if args.write_tables:
+        return
+    if not args.cli:
+        parser.error("Set KICAD_CLI or pass --cli to KiCad 10's kicad-cli")
+    with tempfile.TemporaryDirectory(prefix="flytec-carrier-") as temp:
+        for key, factory in BOARDS:
+            verify_board(args.cli, key, factory, Path(temp))
+
+
+if __name__ == "__main__":
+    main()

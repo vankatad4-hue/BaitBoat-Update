@@ -30,7 +30,7 @@ Read this file first. It supersedes the earlier Heltec/central-carrier/PCB-era c
 - Boat software: local 3S battery monitor, low-battery outbound hold, validated Home diversion, critical STOP and stale-ADC STOP.
 - Remote software: Boat battery voltage/estimated-percent indicator, green/yellow/red colors, Bulgarian recharge/RTH/critical STOP warnings and stale/red telemetry mission-preparation block.
 - Candidate Boat GPIO/header map and full J1/J3 crosswalk are prepared. **They are not signed** because the ESP32-S3-DevKitC-1-N32R16V board has not been purchased/inspected. Firmware pin-audit flags remain 0 and the selected hardware profile remains uncommissioned.
-- The Sonar ESP32's 4 MB flash and 38 header pins are owner-confirmed; exact 32E/32UE/clone revision and antenna geometry remain unknown. Combined Boat + Sonar and separate Remote carriers are design concepts, not fabrication-ready boards.
+- The Sonar ESP32's 4 MB flash and 38 header pins are owner-confirmed; exact 32E/32UE/clone revision and antenna geometry remain unknown. Sonar development is frozen. The combined concept is preserved for a future upgrade. Active Boat and Remote logic-carrier drafts require physical verification.
 - Boat and Remote remain design/software targets, not physically commissioned. Keep actual motors and solenoids disconnected until dummy-load acceptance.
 - Boat VER014 and Remote VER028 remain current version markers. No release bump or physical acceptance is authorized by CI.
 
@@ -2074,3 +2074,11 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Extended the existing measured-profile host scenario to drop Remote's first authenticated heartbeat ACK, assert Boat waits until the 350 ms retry deadline, retransmit the same profile fragment with a fresh authenticated frame sequence, and verify Remote accepts and ACKs the repeated fragment before Boat advances. Tampered heartbeat and duplicate-ACK rejection remain covered. This is deterministic transport-policy coverage; it does not measure real RF loss or latency.
 - Exact final head `f24cd25f7ab4b57608c53009062fdbae48759952` passed Remote host tests [49075102734](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/49075102734), Boat + Remote no-flash PlatformIO builds [49075102692](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/49075102692), and packaging [49075102735](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/49075102735). The Boat and Remote target jobs both passed; nothing was flashed.
 - Local and GitHub `platformio-unified-r30h20` now match cleanly at `f24cd25f`. No release marker or production-worker gate changed. Live sonar/RF behavior, hardware acceptance, and dual-core physical runtime acceptance remain open.
+
+## 2026-12-15 — Sonar frozen, logic-carrier electrical review
+
+- Freeze sonar development for a future upgrade. Preserve the existing sonar source, candidate netlist and combined mechanical trial. No sonar firmware or hardware activation was changed.
+- Prepare separate [Boat and Remote logic-carrier drafts](PCB_DESIGN/logic_carriers/README.md). Each includes a KiCad schematic, routed four-layer PCB, assembly preview, candidate BOM, connector schedule and test points. Sonar and motor/solenoid interfaces are excluded.
+- KiCad 10.0.8 review passed for both boards with zero ERC, DRC, unconnected and schematic-parity violations. The model-to-schematic comparison matched 106 Boat pins and 131 Remote pins. Run `review.py` as documented in the carrier README to repeat the checks.
+- Next, confirm actual module pinouts and voltage domains, connector ratings, regulator capacity and sequencing, RF return paths, and enclosure fit. The Boat draft is 77 × 79 mm; Remote is 105 × 92 mm. Neither design is released for fabrication. No physical tests were performed.
+- Boat VER014 and Remote VER028 remain unchanged. Production firmware gates and prior software CI evidence remain as recorded above.

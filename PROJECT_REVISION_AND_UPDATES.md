@@ -4,6 +4,14 @@ This file is the project revision log and preserves the milestone history former
 
 ## Current project revision
 
+- **Date:** 2026-12-15
+- **Decision:** Sonar development is frozen. Existing sonar source, candidate netlist and combined mechanical trial are retained for a future upgrade.
+- **Electrical design:** Separate [Boat and Remote logic-carrier drafts](docs/PCB_DESIGN/logic_carriers/README.md) include KiCad schematics, routed PCBs, candidate BOM and connector schedules. Sonar and actuator interfaces are excluded.
+- **Release gates:** Exact modules, pin orientations, power and thermal budgets, RF return paths and enclosure fit require verification. No fabrication release, firmware activation or hardware acceptance is claimed.
+- **Firmware baseline:** Boat VER014 and Remote VER028 remain unchanged. The last verified firmware CI is recorded below.
+
+## Software baseline and earlier updates
+
 - **Date:** 2026-12-13
 - **Project checkpoint:** R30H-124W8.5c.2, software closeout follow-up
 - **Finish target:** 2026-12-11 (elapsed). The software closeout was verified on 2026-12-13; hardware-dependent acceptance gates remain explicitly not accepted.

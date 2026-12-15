@@ -1,0 +1,1 @@
+(sym_lib_table (version 7) (lib (name "Flytec")(type "KiCad")(uri "${KIPRJMOD}/../Flytec.kicad_sym")(options "")(descr "Flytec carrier symbols")))
