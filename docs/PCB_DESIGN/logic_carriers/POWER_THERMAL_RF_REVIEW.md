@@ -23,13 +23,42 @@ The Boat's selected Olimex main converter is listed at 5 V/2 A, and each selecte
 
 ## Copper and temperature
 
-Both PCBs have four copper layers. The original trace-only ground routing has been supplemented with an In2 GND pour. Existing signal traces interrupt that layer, so it remains a partial ground reference. The filled areas are 4,768.5 mm² on Boat and 5,977.4 mm² on Remote, each with five outlines. KiCad reports no unconnected items or DRC violations. The pour uses solid connections for through-hole pads and thermal relief for SMD ground pads. Review solderability and the stackup with the assembler.
+Both PCBs have four copper layers. The original trace-only ground routing has been supplemented with an In2 GND pour. Existing signal traces interrupt that layer, so it remains a partial ground reference. After widening, the filled areas are 4,761.9 mm² on Boat and 5,951.7 mm² on Remote, each with five outlines. KiCad reports no unconnected items or DRC violations. The pour uses solid connections for through-hole pads and thermal relief for SMD ground pads. Review solderability and the stackup with the assembler.
 
-The actual CAD includes 0.25 mm neck-down segments on supply and ground nets, up to 1.75 mm per segment in this revision. Most supply segments are 0.50 mm. The ground paths are branched, and the reported total lengths are not series path lengths. Check the current carried by each shared segment, via, connector contact and return path before release.
+The layout pass widened 70 Boat and 77 Remote tracks from 0.50 to 0.80 mm where clearance allowed. Remaining tracks include 0.50 mm runs and 0.25 mm fanouts, up to 1.75 mm per narrow segment. The ground paths are branched, and the reported total lengths are not series path lengths. Check the current carried by each shared segment, via, connector contact and return path before release.
+
+## Shared-path estimate
+
+The [shared-path review](shared_path_review.py) reads the actual track centerlines and assigns each assumed load to one lowest-resistance path. It sums the currents on shared edges. It assumes 35 µm copper at 60 °C, 1.6 mm board thickness, 0.4 mm via drills and 25 µm plating. It excludes the GND pour, parallel current sharing, contact resistance and module copper. It is a routing diagnostic with uncertain results, not a network solution or a guaranteed bound. The Boat DevKit return is assigned to one header pin. Actual module current distribution is unknown.
+
+| Example | Before widening | After widening |
+| --- | ---: | ---: |
+| Boat DevKit 5 V path, 0.750 A | 180.8 mV | 148.4 mV |
+| Boat DevKit return path, 0.750 A | 86.0 mV | 59.9 mV |
+| Remote nRF supply path, 0.250 A | 29.7 mV | 20.9 mV |
+| Remote nRF return path, 0.250 A | 89.8 mV | 76.5 mV |
+
+These are assigned trace-only drops under simultaneous planning loads. The GND pour can change return currents and drops substantially. The Boat main supply and Remote shared return deserve priority during measurement. Check connector and jumper drops, radio bursts, rail tolerance and actual source voltage at the load.
 
 For illustration, a 100 mm one-way, 0.50 mm wide, 35 µm copper trace at 20 °C has about 0.0985 Ω resistance. An equally long and wide return doubles that to about 0.197 Ω. At 1 A the pair would drop about 0.197 V and dissipate about 0.197 W. A 0.25 mm trace has twice the resistance per unit length. These examples exclude vias, contacts and temperature rise. Actual copper thickness is unconfirmed. This calculation does not establish safe current or temperature rise.
 
 Review return-path continuity and routing before fabrication. Consider a dedicated ground layer and wider shared supply paths, then rerun the routing and parity checks. Check heat sources and enclosure temperature at maximum realistic load, low battery, and the intended ambient range. Record input/output voltages, ripple, branch current, converter and connector temperatures, and the hottest accessible enclosure surface after thermal stabilization. Set acceptance limits from the exact component, battery and enclosure specifications. No temperatures have been measured.
+
+## Enclosure heat sensitivity
+
+If all logic input power becomes heat inside the enclosure, the planning totals are 7.271 W for Boat and 5.118 W for Remote. This assumes the converters are inside. Charging, battery losses, sun exposure and other branches are excluded. The Boat enclosure geometry and material remain unverified.
+
+The Remote SCAD bounding box is approximately 310 × 209 × 70 mm. A rectangular approximation has 0.202 m² surface area. The following sensitivity study uses an assumed active fraction of that area, 3.25 mm plastic walls with conductivity 0.2 W/(m·K), and hypothetical internal/external heat-transfer coefficients. It treats convection and wall conduction as series resistances. Actual geometry, radiation, grip contact and local hot spots can change the result substantially.
+
+| Scenario | Active area | Internal / external coefficient W/(m²·K) | Resistance | Rise at 5.118 W |
+| --- | ---: | ---: | ---: | ---: |
+| Restricted | 25% | 2 / 5 | 14.17 K/W | 72.5 K |
+| Middle | 50% | 5 / 8 | 3.37 K/W | 17.3 K |
+| Favorable | 100% | 8 / 12 | 1.11 K/W | 5.7 K |
+
+These are sensitivity cases, not predicted operating temperatures. The linear model becomes especially unreliable at large rises. At an assumed 30 °C ambient the middle case gives about 47 °C lumped internal temperature. It cannot establish battery, display, converter or touch-surface temperature.
+
+Keep the converter zone away from the battery bay and radio antennas, preserve the display flex clearance, and assess a nonconductive path to the shell before changing vents or adding metal. The current CAD does not validate these heat paths. Measure the assembled enclosure at representative ambient temperatures, backlight levels and radio activity. Check battery and charging temperatures separately against the exact pack and charger limits.
 
 ## RF layout
 
@@ -39,6 +68,8 @@ Remote radio modules and the Waveshare board are connected by harnesses. Their a
 
 ## Verification
 
-Run `python -B power_budget.py` for the calculation and `python -B power_budget.py --test` for its tests. Run `python -B rf_layout_audit.py` with KiCad Python to inspect the actual boards. The `--test` option runs portable geometry tests. The CI workflow runs the portable tests. KiCad ERC, DRC and parity checks remain documented in the [carrier README](README.md).
+Run `python -B power_budget.py` for the calculation and `python -B power_budget.py --test` for its tests. Run `python -B rf_layout_audit.py` and `python -B shared_path_review.py` with KiCad Python to inspect the actual boards. Use `shared_path_review.py --thermal-only` for the thermal sensitivity study. Both audit scripts support `--test` for portable checks. The CI workflow runs the portable tests. KiCad ERC, DRC and parity checks remain documented in the [carrier README](README.md).
 
 Sources for published references and design guidance include [Waveshare display specifications](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3), [Ebyte E22-900T22S specifications](https://www.ebyte.com/product/1587.html), [Olimex DCDC6-16-TO5](https://www.olimex.com/Products/Power-Supply/Modules/DCDC6-16-TO5/), [Pololu D24V10F3](https://www.pololu.com/product/2830/specs), and [Espressif PCB layout guidance](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/pcb-layout-design.html).
+
+The trace resistance calculation follows the [Polar Instruments resistance method](https://www.polarinstruments.com/support/cits/AP144.html). Copper thickness and via plating remain assumptions.

@@ -14,6 +14,7 @@ import uuid
 import pcbnew as p
 from carrier_model import boat, remote, mounting_holes
 from ground_pour import add_ground_pour
+from power_routing import widen_power_tracks
 
 HERE = Path(__file__).resolve().parent
 NS = uuid.UUID("bce4c67a-0840-46be-8f5a-08c8852c9f49")
@@ -538,9 +539,10 @@ def main():
         if not args.schematic_only:
             segments, vias = Router(size, pads, keepouts).route()
             add_routes(board, nets, segments, vias)
+            widened = widen_power_tracks(board, size)
             add_ground_pour(board, size, nets["GND"])
             p.SaveBoard(str(folder / f"{name}.kicad_pcb"), board)
-            print(f"Saved {name}: {len(segments)} tracks, {len(vias)} vias", flush=True)
+            print(f"Saved {name}: {len(segments)} tracks, {len(vias)} vias, {widened} widened tracks", flush=True)
 
 
 if __name__ == "__main__":
