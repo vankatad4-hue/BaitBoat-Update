@@ -12,7 +12,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 from carrier_model import boat, remote
-from engineering_audit import audit_connections
+from engineering_audit import adapter_target, audit_connections
 
 HERE = Path(__file__).resolve().parent
 BOARDS = (("boat", boat), ("remote", remote))
@@ -28,7 +28,7 @@ def csv_text(rows):
 def tables():
     """Build the BOM and connector schedule from the same model as the CAD."""
     bom = [["Board", "Reference", "Value", "Footprint", "Population"]]
-    harness = [["Board", "Reference", "Interface", "Pin", "Net"]]
+    harness = [["Board", "Reference", "Interface", "Pin", "Net", "Endpoint target", "Evidence"]]
     for key, factory in BOARDS:
         _, _, parts, _ = factory()
         for part in sorted(parts, key=lambda a: a.ref):
@@ -36,7 +36,8 @@ def tables():
             bom.append([key, part.ref, part.value, part.footprint, population])
             if part.ref.startswith("J"):
                 for pin, net in enumerate(part.nets, 1):
-                    harness.append([key, part.ref, part.value, pin, net or "NC"])
+                    target, evidence = adapter_target(key, part.ref, pin, net)
+                    harness.append([key, part.ref, part.value, pin, net or "NC", target, evidence])
     return {"BOM.csv": csv_text(bom), "HARNESS.csv": csv_text(harness)}
 
 
@@ -106,10 +107,10 @@ def main():
     parser.add_argument("--write-previews", action="store_true", help="Refresh assembly SVGs after successful KiCad checks")
     parser.add_argument("--cli", default=os.environ.get("KICAD_CLI") or shutil.which("kicad-cli"))
     args = parser.parse_args()
-    check_tables(args.write_tables)
     errors = audit_connections(boat()[2], remote()[2])
     if errors:
         raise SystemExit("\n".join(errors))
+    check_tables(args.write_tables)
     if args.write_tables:
         return
     if args.contracts_only:

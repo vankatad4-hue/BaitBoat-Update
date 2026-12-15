@@ -3,7 +3,7 @@ from dataclasses import replace
 import unittest
 
 from carrier_model import boat, remote
-from engineering_audit import audit_connections, distance_to_box, overlaps
+from engineering_audit import adapter_target, audit_connections, distance_to_box, overlaps
 from remote_stack_audit import study
 
 
@@ -45,6 +45,20 @@ class CarrierAuditTests(unittest.TestCase):
         """Omitting the CE pull-down invalidates the default-off review."""
         changed = change(self.r, "R5", dnp=True)
         self.assertTrue(any("CE default" in e for e in audit_connections(self.b, changed)))
+
+    def test_adapter_directions(self):
+        """Host transmit reaches module receive, and bridge RX receives module TX."""
+        self.assertEqual(adapter_target("boat", "J8", 3, "E22_TX"), ("E22 RXD pad 22", "Vendor pad"))
+        self.assertEqual(adapter_target("remote", "J12", 4, "E22_RX"), ("E22 TXD pad 23", "Vendor pad"))
+        self.assertEqual(adapter_target("remote", "J11", 5, "E22_RX"), ("SC16IS750 RX input", "Signal label"))
+        self.assertEqual(adapter_target("remote", "J10", 8, "NRF_CSN"), ("SC18IS606-EVB JP1 SS0", "Vendor label"))
+        self.assertEqual(adapter_target("remote", "J10", 3, "I2C_SDA")[0], "SC18IS606-EVB JP2.6 (SDA)")
+
+    def test_e22_pin_order(self):
+        """A swapped E22 UART pair invalidates the adapter schedule."""
+        p = next(p for p in self.r if p.ref == "J12")
+        changed = change(self.r, "J12", nets=p.nets[:2] + (p.nets[3], p.nets[2]) + p.nets[4:])
+        self.assertTrue(any("E22 adapter order" in e for e in audit_connections(self.b, changed)))
 
     def test_filter_and_exclusion(self):
         """Incorrect filtering and excluded outputs are both detected."""

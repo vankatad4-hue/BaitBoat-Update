@@ -6,7 +6,7 @@ Sonar development is frozen. The previous [combined Boat/Sonar concept](../FLYTE
 
 - [Boat KiCad project](boat/Boat_Logic_Carrier.kicad_pro), [schematic](boat/Boat_Logic_Carrier.kicad_sch), [PCB](boat/Boat_Logic_Carrier.kicad_pcb), [assembly preview](boat/assembly_preview.svg) — 77 × 79 mm provisional four-layer logic carrier with a nominal S3 DevKit socket pair.
 - [Remote KiCad project](remote/Remote_Logic_Carrier.kicad_pro), [schematic](remote/Remote_Logic_Carrier.kicad_sch), [PCB](remote/Remote_Logic_Carrier.kicad_pcb), [assembly preview](remote/assembly_preview.svg) — 100 × 75 mm provisional four-layer carrier for cabled modules and controls.
-- [BOM](BOM.csv) lists candidate PCB parts and DNP positions. [Harness schedule](HARNESS.csv) gives every carrier connector pin in numbered order. [Model](carrier_model.py) is the source for both tables and the CAD generator.
+- [BOM](BOM.csv) lists candidate PCB parts and DNP positions. [Harness schedule](HARNESS.csv) gives every carrier connector pin, its candidate endpoint and the evidence level. The [carrier model](carrier_model.py) and [endpoint review](engineering_audit.py) generate the tables.
 - [Generator](generate.py) creates the draft CAD using KiCad Python and standard KiCad footprints. [Ground pour](ground_pour.py) adds the interrupted In2 GND reference. [Review tool](review.py) checks the tables, exports and compares schematic pin nets, and runs KiCad ERC, DRC and schematic parity. [Engineering audit](engineering_audit.py) checks firmware crosswalks, connector keying, defaults and nominal CAD geometry.
 - [Remote placement study](remote/placement_study.svg) and [stack audit](remote_stack_audit.py) compare the carrier with the R6.4 face concept. The study assumes a stacked display and carrier.
 - The [power, thermal and RF review](POWER_THERMAL_RF_REVIEW.md) records provisional budgets, copper observations and open release gates. [Power calculations](power_budget.py) and the [RF layout audit](rf_layout_audit.py) reproduce the findings.
@@ -34,6 +34,17 @@ The schematics describe carrier interconnections. Module internals, power conver
 - J10 adapts SC18IS606 at 0x28 to the nRF SPI signals. Its PH key differs from the XH key on J8. SS0 is CSN, SS1 stays with the EVB EEPROM and SS2 stays unconnected. CE comes from J7, with R5 holding it low. R6 pulls CSN high.
 - J11 adapts SC16IS750 at 0x48 to the E22. GPIO0/1/2/3 are M0/M1/AUX/NRST respectively. J12 is the E22 harness. TX names mean host transmit and connect to the E22 receive input. Verify the bridge clock, address straps, logic levels and reset defaults.
 - J13 accepts regulated SYS_5V, 3V3_RF and 5V_E22 with common ground. J14 supplies only the verified Waveshare power input. The one-piece 1S4P pack, charger, protection and regulators remain external. R7/R8 are optional I²C pull-ups.
+
+## Adapter endpoint evidence
+
+The schedule uses carrier-side pin numbers. **Vendor pad** and **Vendor header** identify a location in the linked manufacturer documentation. **Signal label** identifies a functional endpoint whose physical connector position remains unverified. **Unmapped** requires a selected module or harness drawing. The project DevKit crosswalk remains a candidate pending board inspection.
+
+- The [Ebyte E22-900T22S drawing](https://www.ebyte.com/product/1587.html) identifies RXD 22, TXD 23, AUX 24, VCC 25, M0 20, M1 21 and NRST 1. Host TX connects to RXD. Use the vendor land pattern and connect all required ground pads on a reviewed breakout. These pad numbers do not describe an arbitrary cable or other E22 variant.
+- The [NXP SC18IS606-EVB guide](https://www.nxp.com/document/guide/sc18is606-bridge-evaluation-boards:GS-SC18IS606-EVB) identifies JP2.5 as 3.3 V, JP2.4 as ground, JP2.6 as SDA and JP2.3 as SCL. The SPI signals use separate JP1. Check its orientation against the board drawing. Set A2/A1/A0 low for the firmware's 7-bit 0x28 address. SS0 connects to nRF CSN, and CE is on the separate MCP23017.
+- The SC16IS750 breakout remains unselected. Its UART TX goes to E22 RXD, and UART RX receives E22 TXD. The [NXP demo-board manual](https://www.nxp.com/docs/en/user-manual/UM11988.pdf) lists address straps. The firmware expects 7-bit 0x48 and assumes a 1.8432 MHz clock. The manual's 0x90 write-address byte corresponds to 0x48 when A1 and A0 are high. Verify the actual oscillator and GPIO reset behavior.
+- The [HGLRC M100 PRO](https://www.hglrc.com/products/hglrc-m100-pro-gps) lists a 3.6–5.5 V input, UBX at 115200 baud, a QMC5883L and a six-pin SH1.0 cable. Verify the cable order and I²C voltage before connecting it. Host GNSS TX connects to module RX.
+- The [TI ADS1115 data sheet](https://www.ti.com/lit/ds/symlink/ads1115.pdf) identifies ADDR=SDA as 0x4A. Check the breakout strap and keep analog inputs within the supply limits. The selected ±4.096 V gain does not permit inputs above VDD.
+- The [Waveshare standard-board schematic](https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4.3/ESP32-S3-Touch-LCD-4.3-Sch.pdf) and [FAQ](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3/FAQ) describe H7/H8. Keep J1.1 disconnected until H8 selection, 3.3 V capacity and sequencing are verified.
 
 ## Review and release gates
 

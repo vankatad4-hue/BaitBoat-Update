@@ -18,6 +18,94 @@ BOAT_GPIO = ("GNSS_TX", "GNSS_RX", "E22_NRST", "I2C_SCL", "E22_M0", "E22_M1",
 BODY = (5.13, 4.3, 67.87, 29.7)
 HEAD_RADIUS = 3.0  # Assumed 6 mm screw head, without a washer.
 
+# Targets describe adapter endpoints. Pad numbers apply only to the named
+# manufacturer part, viewed using its own drawing. Other entries are labels.
+E22_TARGETS = {
+    "5V_MAIN": ("E22 VCC pad 25", "Vendor pad"),
+    "5V_E22": ("E22 VCC pad 25", "Vendor pad"),
+    "GND": ("E22 GND pads per vendor land pattern", "Vendor label"),
+    "E22_TX": ("E22 RXD pad 22", "Vendor pad"),
+    "E22_RX": ("E22 TXD pad 23", "Vendor pad"),
+    "E22_NRST": ("E22 NRST pad 1", "Vendor pad"),
+    "E22_AUX": ("E22 AUX pad 24", "Vendor pad"),
+    "E22_M0": ("E22 M0 pad 20", "Vendor pad"),
+    "E22_M1": ("E22 M1 pad 21", "Vendor pad"),
+}
+SC18_TARGETS = {
+    "3V3_LOGIC": ("SC18IS606-EVB JP2.5 (3V3)", "Vendor header"),
+    "GND": ("SC18IS606-EVB JP2.4 (GND)", "Vendor header"),
+    "I2C_SDA": ("SC18IS606-EVB JP2.6 (SDA)", "Vendor header"),
+    "I2C_SCL": ("SC18IS606-EVB JP2.3 (SCL)", "Vendor header"),
+    "NRF_SCK": ("SC18IS606-EVB JP1 SPICLK", "Vendor label"),
+    "NRF_MOSI": ("SC18IS606-EVB JP1 MOSI", "Vendor label"),
+    "NRF_MISO": ("SC18IS606-EVB JP1 MISO", "Vendor label"),
+    "NRF_CSN": ("SC18IS606-EVB JP1 SS0", "Vendor label"),
+}
+SC16_TARGETS = {
+    "3V3_LOGIC": "SC16IS750 VCC", "GND": "SC16IS750 GND",
+    "I2C_SDA": "SC16IS750 SDA", "I2C_SCL": "SC16IS750 SCL",
+    "E22_TX": "SC16IS750 TX output", "E22_RX": "SC16IS750 RX input",
+    "E22_M0": "SC16IS750 GPIO0", "E22_M1": "SC16IS750 GPIO1",
+    "E22_AUX": "SC16IS750 GPIO2", "E22_NRST": "SC16IS750 GPIO3",
+}
+NRF_TARGETS = {
+    "3V3_RF": "nRF module VCC", "GND": "nRF module GND",
+    "NRF_SCK": "nRF module SCK input", "NRF_MOSI": "nRF module MOSI input",
+    "NRF_MISO": "nRF module MISO output", "NRF_CSN": "nRF module CSN input",
+    "NRF_CE": "nRF module CE input",
+}
+I2C_TARGETS = {"GND": "GND", "I2C_SDA": "SDA", "I2C_SCL": "SCL"}
+BUTTON_PINS = {
+    "KEY_MENU": "GPA0", "KEY_CAL": "GPA1", "KEY_HOME": "GPA2", "KEY_STOP": "GPA3",
+    "KEY_HL": "GPB0", "KEY_HR": "GPB1", "KEY_KL": "GPB2", "KEY_KR": "GPB3",
+    "KEY_LIGHT": "GPB4", "KEY_SPEED": "GPB5", "KEY_BACK": "GPB6",
+}
+
+
+def adapter_target(board, ref, pin, net):
+    """Return a documented endpoint and its evidence level for one carrier pin."""
+    if net is None:
+        return "No connection", "NC"
+    if (board, ref) == ("boat", "JP1"):
+        return "Removable 5V isolation link", "Carrier link"
+    if board == "boat" and ref in ("J1", "J2"):
+        header = "J1" if ref == "J1" else "J3"
+        return f"DevKit {header}.{pin}", "Project crosswalk"
+    if (board, ref) in (("boat", "J8"), ("remote", "J12")):
+        return E22_TARGETS[net]
+    if (board, ref) == ("remote", "J10"):
+        return SC18_TARGETS[net]
+    if (board, ref) == ("remote", "J11"):
+        return SC16_TARGETS[net], "Signal label"
+    if (board, ref) in (("boat", "J7"), ("remote", "J9")):
+        return NRF_TARGETS[net], "Signal label"
+    if board == "boat" and ref in ("J4", "J5", "J6"):
+        module = {"J4": "GY-91", "J5": "INA231", "J6": "MCP23017"}[ref]
+        label = "VCC" if net == "3V3_SENSOR" else I2C_TARGETS[net]
+        return f"{module} {label}", "Signal label"
+    if (board, ref) in (("remote", "J6"), ("remote", "J7")):
+        module = "MCP23017 0x20" if ref == "J6" else "MCP23017 0x21"
+        common = {"3V3_LOGIC": "VDD", **I2C_TARGETS}
+        pins = BUTTON_PINS if ref == "J6" else {"NRF_CE": "GPA0", "KEY_OK": "GPA4"}
+        return f"{module} {({**common, **pins})[net]}", "Signal label"
+    if (board, ref) == ("boat", "J3"):
+        labels = {"5V_MAIN": "M100 PRO VCC", "GND": "M100 PRO GND",
+                  "GNSS_TX": "M100 PRO RX", "GNSS_RX": "M100 PRO TX",
+                  "I2C_SDA": "M100 PRO SDA", "I2C_SCL": "M100 PRO SCL"}
+        return labels[net], "Signal label"
+    if (board, ref) == ("remote", "J1"):
+        labels = {"3V3_LOGIC": "Waveshare H7 VCC only after H8 verification",
+                  "GND": "Waveshare H7 GND", "I2C_SDA": "Waveshare H7 SDA",
+                  "I2C_SCL": "Waveshare H7 SCL"}
+        return labels[net], "Signal label"
+    if (board, ref) == ("remote", "J8"):
+        labels = {"3V3_LOGIC": "ADS1115 VDD", "GND": "ADS1115 GND",
+                  "I2C_SDA": "ADS1115 SDA", "I2C_SCL": "ADS1115 SCL",
+                  "ADC_LX": "ADS1115 AIN0", "ADC_LY": "ADS1115 AIN1",
+                  "ADC_RX": "ADS1115 AIN2", "ADC_RY": "ADS1115 AIN3"}
+        return labels[net], "Signal label"
+    return "Check selected harness or module", "Unmapped"
+
 
 def constants(path):
     """Read integer firmware constants used by the independent checks."""
@@ -72,6 +160,19 @@ def audit_connections(boat_parts, remote_parts):
                  (r, "J11", ("3V3_LOGIC", "GND", "I2C_SDA", "I2C_SCL", "E22_RX", "E22_TX", "E22_M0", "E22_M1", "E22_AUX", "E22_NRST")))
     for parts, ref, nets in contracts:
         require(parts.get(ref) is not None and parts[ref].nets == nets, f"{ref} harness contract changed")
+    e22_nets = ("GND", "E22_TX", "E22_RX", "E22_NRST", "E22_AUX", "E22_M0", "E22_M1")
+    require(b["J8"].nets == ("5V_MAIN", *e22_nets), "Boat E22 adapter order changed")
+    require(r["J12"].nets == ("5V_E22", "GND", "E22_TX", "E22_RX", "E22_M0", "E22_M1", "E22_AUX", "E22_NRST"),
+            "Remote E22 adapter order changed")
+    for label, parts, ref, mapping in (("Boat", b, "J8", E22_TARGETS),
+                                      ("Remote", r, "J12", E22_TARGETS),
+                                      ("Remote", r, "J10", SC18_TARGETS),
+                                      ("Remote", r, "J11", SC16_TARGETS)):
+        expected = set(mapping)
+        if mapping is E22_TARGETS:
+            expected.discard("5V_E22" if label == "Boat" else "5V_MAIN")
+        require(ref in parts and set(parts[ref].nets) == expected,
+                f"{label} {ref} adapter endpoint coverage changed")
     for label, parts, ce, csn in (("Boat", b, "R1", "R2"), ("Remote", r, "R5", "R6")):
         require(parts[ce].nets == ("NRF_CE", "GND") and parts[ce].value == "47k" and not parts[ce].dnp,
                 f"{label} CE default must be fitted pull-down")

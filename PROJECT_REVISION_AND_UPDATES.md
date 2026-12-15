@@ -4,6 +4,8 @@ This file is the project revision log and preserves the milestone history former
 
 ## Current project revision
 
+- **Module adapter review, 2026-12-15:** The [harness schedule](docs/PCB_DESIGN/logic_carriers/HARNESS.csv) now separates manufacturer pin references from candidate signal labels. Added UART direction and adapter-order checks. Physical connector verification remains open.
+
 - **Remote RF corridor study, 2026-12-15:** Added provisional coax routes around the joystick envelopes and refreshed the [placement preview](docs/PCB_DESIGN/logic_carriers/remote/placement_study.svg). The planar checks pass. Cable lengths, antenna performance and fit remain unverified.
 
 - **Module power review, 2026-12-15:** [Contact and clearance screening](docs/PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md) identifies an unverified Waveshare 3.3 V supply. Moved the distribution placeholder to clear the carrier in plan. No physical acceptance or fabrication release was made.

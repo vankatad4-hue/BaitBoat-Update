@@ -1,180 +1,180 @@
-Board,Reference,Interface,Pin,Net
-boat,J1,S3 DevKit J1,1,NC
-boat,J1,S3 DevKit J1,2,NC
-boat,J1,S3 DevKit J1,3,DEVKIT_EN
-boat,J1,S3 DevKit J1,4,GNSS_TX
-boat,J1,S3 DevKit J1,5,GNSS_RX
-boat,J1,S3 DevKit J1,6,E22_NRST
-boat,J1,S3 DevKit J1,7,I2C_SCL
-boat,J1,S3 DevKit J1,8,E22_M0
-boat,J1,S3 DevKit J1,9,E22_M1
-boat,J1,S3 DevKit J1,10,E22_TX
-boat,J1,S3 DevKit J1,11,E22_RX
-boat,J1,S3 DevKit J1,12,I2C_SDA
-boat,J1,S3 DevKit J1,13,NC
-boat,J1,S3 DevKit J1,14,NC
-boat,J1,S3 DevKit J1,15,NRF_CSN
-boat,J1,S3 DevKit J1,16,NRF_CE
-boat,J1,S3 DevKit J1,17,NRF_MOSI
-boat,J1,S3 DevKit J1,18,NRF_SCK
-boat,J1,S3 DevKit J1,19,NRF_MISO
-boat,J1,S3 DevKit J1,20,E22_AUX
-boat,J1,S3 DevKit J1,21,DEVKIT_5V
-boat,J1,S3 DevKit J1,22,GND
-boat,J10,RF input,1,3V3_RF
-boat,J10,RF input,2,GND
-boat,J11,Sensor input,1,3V3_SENSOR
-boat,J11,Sensor input,2,GND
-boat,J2,S3 DevKit J3,1,GND
-boat,J2,S3 DevKit J3,2,NC
-boat,J2,S3 DevKit J3,3,NC
-boat,J2,S3 DevKit J3,4,NC
-boat,J2,S3 DevKit J3,5,NC
-boat,J2,S3 DevKit J3,6,NC
-boat,J2,S3 DevKit J3,7,NC
-boat,J2,S3 DevKit J3,8,NC
-boat,J2,S3 DevKit J3,9,NC
-boat,J2,S3 DevKit J3,10,NC
-boat,J2,S3 DevKit J3,11,NC
-boat,J2,S3 DevKit J3,12,NC
-boat,J2,S3 DevKit J3,13,NC
-boat,J2,S3 DevKit J3,14,NC
-boat,J2,S3 DevKit J3,15,NC
-boat,J2,S3 DevKit J3,16,NC
-boat,J2,S3 DevKit J3,17,NC
-boat,J2,S3 DevKit J3,18,NC
-boat,J2,S3 DevKit J3,19,NC
-boat,J2,S3 DevKit J3,20,NC
-boat,J2,S3 DevKit J3,21,GND
-boat,J2,S3 DevKit J3,22,GND
-boat,J3,M100 PRO adapter,1,5V_MAIN
-boat,J3,M100 PRO adapter,2,GND
-boat,J3,M100 PRO adapter,3,GNSS_TX
-boat,J3,M100 PRO adapter,4,GNSS_RX
-boat,J3,M100 PRO adapter,5,I2C_SCL
-boat,J3,M100 PRO adapter,6,I2C_SDA
-boat,J4,GY-91 adapter,1,3V3_SENSOR
-boat,J4,GY-91 adapter,2,GND
-boat,J4,GY-91 adapter,3,I2C_SCL
-boat,J4,GY-91 adapter,4,I2C_SDA
-boat,J5,INA231 adapter,1,3V3_SENSOR
-boat,J5,INA231 adapter,2,GND
-boat,J5,INA231 adapter,3,I2C_SCL
-boat,J5,INA231 adapter,4,I2C_SDA
-boat,J6,MCP23017 adapter,1,3V3_SENSOR
-boat,J6,MCP23017 adapter,2,GND
-boat,J6,MCP23017 adapter,3,I2C_SCL
-boat,J6,MCP23017 adapter,4,I2C_SDA
-boat,J7,nRF adapter,1,3V3_RF
-boat,J7,nRF adapter,2,GND
-boat,J7,nRF adapter,3,NRF_SCK
-boat,J7,nRF adapter,4,NRF_MOSI
-boat,J7,nRF adapter,5,NRF_MISO
-boat,J7,nRF adapter,6,NRF_CSN
-boat,J7,nRF adapter,7,NRF_CE
-boat,J8,E22 adapter,1,5V_MAIN
-boat,J8,E22 adapter,2,GND
-boat,J8,E22 adapter,3,E22_TX
-boat,J8,E22 adapter,4,E22_RX
-boat,J8,E22 adapter,5,E22_NRST
-boat,J8,E22 adapter,6,E22_AUX
-boat,J8,E22 adapter,7,E22_M0
-boat,J8,E22 adapter,8,E22_M1
-boat,J9,5V input,1,5V_MAIN
-boat,J9,5V input,2,GND
-boat,JP1,5V USB isolation link,1,5V_MAIN
-boat,JP1,5V USB isolation link,2,DEVKIT_5V
-remote,J1,Waveshare I2C adapter,1,3V3_LOGIC
-remote,J1,Waveshare I2C adapter,2,GND
-remote,J1,Waveshare I2C adapter,3,I2C_SDA
-remote,J1,Waveshare I2C adapter,4,I2C_SCL
-remote,J10,SC18IS606 adapter,1,3V3_LOGIC
-remote,J10,SC18IS606 adapter,2,GND
-remote,J10,SC18IS606 adapter,3,I2C_SDA
-remote,J10,SC18IS606 adapter,4,I2C_SCL
-remote,J10,SC18IS606 adapter,5,NRF_SCK
-remote,J10,SC18IS606 adapter,6,NRF_MOSI
-remote,J10,SC18IS606 adapter,7,NRF_MISO
-remote,J10,SC18IS606 adapter,8,NRF_CSN
-remote,J11,SC16IS750 adapter,1,3V3_LOGIC
-remote,J11,SC16IS750 adapter,2,GND
-remote,J11,SC16IS750 adapter,3,I2C_SDA
-remote,J11,SC16IS750 adapter,4,I2C_SCL
-remote,J11,SC16IS750 adapter,5,E22_RX
-remote,J11,SC16IS750 adapter,6,E22_TX
-remote,J11,SC16IS750 adapter,7,E22_M0
-remote,J11,SC16IS750 adapter,8,E22_M1
-remote,J11,SC16IS750 adapter,9,E22_AUX
-remote,J11,SC16IS750 adapter,10,E22_NRST
-remote,J12,E22 adapter,1,5V_E22
-remote,J12,E22 adapter,2,GND
-remote,J12,E22 adapter,3,E22_TX
-remote,J12,E22 adapter,4,E22_RX
-remote,J12,E22 adapter,5,E22_M0
-remote,J12,E22 adapter,6,E22_M1
-remote,J12,E22 adapter,7,E22_AUX
-remote,J12,E22 adapter,8,E22_NRST
-remote,J13,Power module input,1,GND
-remote,J13,Power module input,2,SYS_5V
-remote,J13,Power module input,3,3V3_RF
-remote,J13,Power module input,4,5V_E22
-remote,J14,Waveshare power adapter,1,SYS_5V
-remote,J14,Waveshare power adapter,2,GND
-remote,J2,Left joystick,1,3V3_LOGIC
-remote,J2,Left joystick,2,GND
-remote,J2,Left joystick,3,JOY_LX
-remote,J2,Left joystick,4,JOY_LY
-remote,J3,Right joystick,1,3V3_LOGIC
-remote,J3,Right joystick,2,GND
-remote,J3,Right joystick,3,JOY_RX
-remote,J3,Right joystick,4,JOY_RY
-remote,J4,Left keys,1,GND
-remote,J4,Left keys,2,KEY_MENU
-remote,J4,Left keys,3,KEY_CAL
-remote,J4,Left keys,4,KEY_HOME
-remote,J4,Left keys,5,KEY_STOP
-remote,J5,Right keys,1,GND
-remote,J5,Right keys,2,KEY_HL
-remote,J5,Right keys,3,KEY_HR
-remote,J5,Right keys,4,KEY_KL
-remote,J5,Right keys,5,KEY_KR
-remote,J5,Right keys,6,KEY_LIGHT
-remote,J5,Right keys,7,KEY_SPEED
-remote,J5,Right keys,8,KEY_BACK
-remote,J5,Right keys,9,KEY_OK
-remote,J6,MCP 0x20 adapter,1,3V3_LOGIC
-remote,J6,MCP 0x20 adapter,2,GND
-remote,J6,MCP 0x20 adapter,3,I2C_SDA
-remote,J6,MCP 0x20 adapter,4,I2C_SCL
-remote,J6,MCP 0x20 adapter,5,KEY_MENU
-remote,J6,MCP 0x20 adapter,6,KEY_CAL
-remote,J6,MCP 0x20 adapter,7,KEY_HOME
-remote,J6,MCP 0x20 adapter,8,KEY_STOP
-remote,J6,MCP 0x20 adapter,9,KEY_HL
-remote,J6,MCP 0x20 adapter,10,KEY_HR
-remote,J6,MCP 0x20 adapter,11,KEY_KL
-remote,J6,MCP 0x20 adapter,12,KEY_KR
-remote,J6,MCP 0x20 adapter,13,KEY_LIGHT
-remote,J6,MCP 0x20 adapter,14,KEY_SPEED
-remote,J6,MCP 0x20 adapter,15,KEY_BACK
-remote,J7,MCP 0x21 adapter,1,3V3_LOGIC
-remote,J7,MCP 0x21 adapter,2,GND
-remote,J7,MCP 0x21 adapter,3,I2C_SDA
-remote,J7,MCP 0x21 adapter,4,I2C_SCL
-remote,J7,MCP 0x21 adapter,5,NRF_CE
-remote,J7,MCP 0x21 adapter,6,KEY_OK
-remote,J8,ADS1115 adapter,1,3V3_LOGIC
-remote,J8,ADS1115 adapter,2,GND
-remote,J8,ADS1115 adapter,3,I2C_SDA
-remote,J8,ADS1115 adapter,4,I2C_SCL
-remote,J8,ADS1115 adapter,5,ADC_LX
-remote,J8,ADS1115 adapter,6,ADC_LY
-remote,J8,ADS1115 adapter,7,ADC_RX
-remote,J8,ADS1115 adapter,8,ADC_RY
-remote,J9,nRF adapter,1,3V3_RF
-remote,J9,nRF adapter,2,GND
-remote,J9,nRF adapter,3,NRF_SCK
-remote,J9,nRF adapter,4,NRF_MOSI
-remote,J9,nRF adapter,5,NRF_MISO
-remote,J9,nRF adapter,6,NRF_CSN
-remote,J9,nRF adapter,7,NRF_CE
+Board,Reference,Interface,Pin,Net,Endpoint target,Evidence
+boat,J1,S3 DevKit J1,1,NC,No connection,NC
+boat,J1,S3 DevKit J1,2,NC,No connection,NC
+boat,J1,S3 DevKit J1,3,DEVKIT_EN,DevKit J1.3,Project crosswalk
+boat,J1,S3 DevKit J1,4,GNSS_TX,DevKit J1.4,Project crosswalk
+boat,J1,S3 DevKit J1,5,GNSS_RX,DevKit J1.5,Project crosswalk
+boat,J1,S3 DevKit J1,6,E22_NRST,DevKit J1.6,Project crosswalk
+boat,J1,S3 DevKit J1,7,I2C_SCL,DevKit J1.7,Project crosswalk
+boat,J1,S3 DevKit J1,8,E22_M0,DevKit J1.8,Project crosswalk
+boat,J1,S3 DevKit J1,9,E22_M1,DevKit J1.9,Project crosswalk
+boat,J1,S3 DevKit J1,10,E22_TX,DevKit J1.10,Project crosswalk
+boat,J1,S3 DevKit J1,11,E22_RX,DevKit J1.11,Project crosswalk
+boat,J1,S3 DevKit J1,12,I2C_SDA,DevKit J1.12,Project crosswalk
+boat,J1,S3 DevKit J1,13,NC,No connection,NC
+boat,J1,S3 DevKit J1,14,NC,No connection,NC
+boat,J1,S3 DevKit J1,15,NRF_CSN,DevKit J1.15,Project crosswalk
+boat,J1,S3 DevKit J1,16,NRF_CE,DevKit J1.16,Project crosswalk
+boat,J1,S3 DevKit J1,17,NRF_MOSI,DevKit J1.17,Project crosswalk
+boat,J1,S3 DevKit J1,18,NRF_SCK,DevKit J1.18,Project crosswalk
+boat,J1,S3 DevKit J1,19,NRF_MISO,DevKit J1.19,Project crosswalk
+boat,J1,S3 DevKit J1,20,E22_AUX,DevKit J1.20,Project crosswalk
+boat,J1,S3 DevKit J1,21,DEVKIT_5V,DevKit J1.21,Project crosswalk
+boat,J1,S3 DevKit J1,22,GND,DevKit J1.22,Project crosswalk
+boat,J10,RF input,1,3V3_RF,Check selected harness or module,Unmapped
+boat,J10,RF input,2,GND,Check selected harness or module,Unmapped
+boat,J11,Sensor input,1,3V3_SENSOR,Check selected harness or module,Unmapped
+boat,J11,Sensor input,2,GND,Check selected harness or module,Unmapped
+boat,J2,S3 DevKit J3,1,GND,DevKit J3.1,Project crosswalk
+boat,J2,S3 DevKit J3,2,NC,No connection,NC
+boat,J2,S3 DevKit J3,3,NC,No connection,NC
+boat,J2,S3 DevKit J3,4,NC,No connection,NC
+boat,J2,S3 DevKit J3,5,NC,No connection,NC
+boat,J2,S3 DevKit J3,6,NC,No connection,NC
+boat,J2,S3 DevKit J3,7,NC,No connection,NC
+boat,J2,S3 DevKit J3,8,NC,No connection,NC
+boat,J2,S3 DevKit J3,9,NC,No connection,NC
+boat,J2,S3 DevKit J3,10,NC,No connection,NC
+boat,J2,S3 DevKit J3,11,NC,No connection,NC
+boat,J2,S3 DevKit J3,12,NC,No connection,NC
+boat,J2,S3 DevKit J3,13,NC,No connection,NC
+boat,J2,S3 DevKit J3,14,NC,No connection,NC
+boat,J2,S3 DevKit J3,15,NC,No connection,NC
+boat,J2,S3 DevKit J3,16,NC,No connection,NC
+boat,J2,S3 DevKit J3,17,NC,No connection,NC
+boat,J2,S3 DevKit J3,18,NC,No connection,NC
+boat,J2,S3 DevKit J3,19,NC,No connection,NC
+boat,J2,S3 DevKit J3,20,NC,No connection,NC
+boat,J2,S3 DevKit J3,21,GND,DevKit J3.21,Project crosswalk
+boat,J2,S3 DevKit J3,22,GND,DevKit J3.22,Project crosswalk
+boat,J3,M100 PRO adapter,1,5V_MAIN,M100 PRO VCC,Signal label
+boat,J3,M100 PRO adapter,2,GND,M100 PRO GND,Signal label
+boat,J3,M100 PRO adapter,3,GNSS_TX,M100 PRO RX,Signal label
+boat,J3,M100 PRO adapter,4,GNSS_RX,M100 PRO TX,Signal label
+boat,J3,M100 PRO adapter,5,I2C_SCL,M100 PRO SCL,Signal label
+boat,J3,M100 PRO adapter,6,I2C_SDA,M100 PRO SDA,Signal label
+boat,J4,GY-91 adapter,1,3V3_SENSOR,GY-91 VCC,Signal label
+boat,J4,GY-91 adapter,2,GND,GY-91 GND,Signal label
+boat,J4,GY-91 adapter,3,I2C_SCL,GY-91 SCL,Signal label
+boat,J4,GY-91 adapter,4,I2C_SDA,GY-91 SDA,Signal label
+boat,J5,INA231 adapter,1,3V3_SENSOR,INA231 VCC,Signal label
+boat,J5,INA231 adapter,2,GND,INA231 GND,Signal label
+boat,J5,INA231 adapter,3,I2C_SCL,INA231 SCL,Signal label
+boat,J5,INA231 adapter,4,I2C_SDA,INA231 SDA,Signal label
+boat,J6,MCP23017 adapter,1,3V3_SENSOR,MCP23017 VCC,Signal label
+boat,J6,MCP23017 adapter,2,GND,MCP23017 GND,Signal label
+boat,J6,MCP23017 adapter,3,I2C_SCL,MCP23017 SCL,Signal label
+boat,J6,MCP23017 adapter,4,I2C_SDA,MCP23017 SDA,Signal label
+boat,J7,nRF adapter,1,3V3_RF,nRF module VCC,Signal label
+boat,J7,nRF adapter,2,GND,nRF module GND,Signal label
+boat,J7,nRF adapter,3,NRF_SCK,nRF module SCK input,Signal label
+boat,J7,nRF adapter,4,NRF_MOSI,nRF module MOSI input,Signal label
+boat,J7,nRF adapter,5,NRF_MISO,nRF module MISO output,Signal label
+boat,J7,nRF adapter,6,NRF_CSN,nRF module CSN input,Signal label
+boat,J7,nRF adapter,7,NRF_CE,nRF module CE input,Signal label
+boat,J8,E22 adapter,1,5V_MAIN,E22 VCC pad 25,Vendor pad
+boat,J8,E22 adapter,2,GND,E22 GND pads per vendor land pattern,Vendor label
+boat,J8,E22 adapter,3,E22_TX,E22 RXD pad 22,Vendor pad
+boat,J8,E22 adapter,4,E22_RX,E22 TXD pad 23,Vendor pad
+boat,J8,E22 adapter,5,E22_NRST,E22 NRST pad 1,Vendor pad
+boat,J8,E22 adapter,6,E22_AUX,E22 AUX pad 24,Vendor pad
+boat,J8,E22 adapter,7,E22_M0,E22 M0 pad 20,Vendor pad
+boat,J8,E22 adapter,8,E22_M1,E22 M1 pad 21,Vendor pad
+boat,J9,5V input,1,5V_MAIN,Check selected harness or module,Unmapped
+boat,J9,5V input,2,GND,Check selected harness or module,Unmapped
+boat,JP1,5V USB isolation link,1,5V_MAIN,Removable 5V isolation link,Carrier link
+boat,JP1,5V USB isolation link,2,DEVKIT_5V,Removable 5V isolation link,Carrier link
+remote,J1,Waveshare I2C adapter,1,3V3_LOGIC,Waveshare H7 VCC only after H8 verification,Signal label
+remote,J1,Waveshare I2C adapter,2,GND,Waveshare H7 GND,Signal label
+remote,J1,Waveshare I2C adapter,3,I2C_SDA,Waveshare H7 SDA,Signal label
+remote,J1,Waveshare I2C adapter,4,I2C_SCL,Waveshare H7 SCL,Signal label
+remote,J10,SC18IS606 adapter,1,3V3_LOGIC,SC18IS606-EVB JP2.5 (3V3),Vendor header
+remote,J10,SC18IS606 adapter,2,GND,SC18IS606-EVB JP2.4 (GND),Vendor header
+remote,J10,SC18IS606 adapter,3,I2C_SDA,SC18IS606-EVB JP2.6 (SDA),Vendor header
+remote,J10,SC18IS606 adapter,4,I2C_SCL,SC18IS606-EVB JP2.3 (SCL),Vendor header
+remote,J10,SC18IS606 adapter,5,NRF_SCK,SC18IS606-EVB JP1 SPICLK,Vendor label
+remote,J10,SC18IS606 adapter,6,NRF_MOSI,SC18IS606-EVB JP1 MOSI,Vendor label
+remote,J10,SC18IS606 adapter,7,NRF_MISO,SC18IS606-EVB JP1 MISO,Vendor label
+remote,J10,SC18IS606 adapter,8,NRF_CSN,SC18IS606-EVB JP1 SS0,Vendor label
+remote,J11,SC16IS750 adapter,1,3V3_LOGIC,SC16IS750 VCC,Signal label
+remote,J11,SC16IS750 adapter,2,GND,SC16IS750 GND,Signal label
+remote,J11,SC16IS750 adapter,3,I2C_SDA,SC16IS750 SDA,Signal label
+remote,J11,SC16IS750 adapter,4,I2C_SCL,SC16IS750 SCL,Signal label
+remote,J11,SC16IS750 adapter,5,E22_RX,SC16IS750 RX input,Signal label
+remote,J11,SC16IS750 adapter,6,E22_TX,SC16IS750 TX output,Signal label
+remote,J11,SC16IS750 adapter,7,E22_M0,SC16IS750 GPIO0,Signal label
+remote,J11,SC16IS750 adapter,8,E22_M1,SC16IS750 GPIO1,Signal label
+remote,J11,SC16IS750 adapter,9,E22_AUX,SC16IS750 GPIO2,Signal label
+remote,J11,SC16IS750 adapter,10,E22_NRST,SC16IS750 GPIO3,Signal label
+remote,J12,E22 adapter,1,5V_E22,E22 VCC pad 25,Vendor pad
+remote,J12,E22 adapter,2,GND,E22 GND pads per vendor land pattern,Vendor label
+remote,J12,E22 adapter,3,E22_TX,E22 RXD pad 22,Vendor pad
+remote,J12,E22 adapter,4,E22_RX,E22 TXD pad 23,Vendor pad
+remote,J12,E22 adapter,5,E22_M0,E22 M0 pad 20,Vendor pad
+remote,J12,E22 adapter,6,E22_M1,E22 M1 pad 21,Vendor pad
+remote,J12,E22 adapter,7,E22_AUX,E22 AUX pad 24,Vendor pad
+remote,J12,E22 adapter,8,E22_NRST,E22 NRST pad 1,Vendor pad
+remote,J13,Power module input,1,GND,Check selected harness or module,Unmapped
+remote,J13,Power module input,2,SYS_5V,Check selected harness or module,Unmapped
+remote,J13,Power module input,3,3V3_RF,Check selected harness or module,Unmapped
+remote,J13,Power module input,4,5V_E22,Check selected harness or module,Unmapped
+remote,J14,Waveshare power adapter,1,SYS_5V,Check selected harness or module,Unmapped
+remote,J14,Waveshare power adapter,2,GND,Check selected harness or module,Unmapped
+remote,J2,Left joystick,1,3V3_LOGIC,Check selected harness or module,Unmapped
+remote,J2,Left joystick,2,GND,Check selected harness or module,Unmapped
+remote,J2,Left joystick,3,JOY_LX,Check selected harness or module,Unmapped
+remote,J2,Left joystick,4,JOY_LY,Check selected harness or module,Unmapped
+remote,J3,Right joystick,1,3V3_LOGIC,Check selected harness or module,Unmapped
+remote,J3,Right joystick,2,GND,Check selected harness or module,Unmapped
+remote,J3,Right joystick,3,JOY_RX,Check selected harness or module,Unmapped
+remote,J3,Right joystick,4,JOY_RY,Check selected harness or module,Unmapped
+remote,J4,Left keys,1,GND,Check selected harness or module,Unmapped
+remote,J4,Left keys,2,KEY_MENU,Check selected harness or module,Unmapped
+remote,J4,Left keys,3,KEY_CAL,Check selected harness or module,Unmapped
+remote,J4,Left keys,4,KEY_HOME,Check selected harness or module,Unmapped
+remote,J4,Left keys,5,KEY_STOP,Check selected harness or module,Unmapped
+remote,J5,Right keys,1,GND,Check selected harness or module,Unmapped
+remote,J5,Right keys,2,KEY_HL,Check selected harness or module,Unmapped
+remote,J5,Right keys,3,KEY_HR,Check selected harness or module,Unmapped
+remote,J5,Right keys,4,KEY_KL,Check selected harness or module,Unmapped
+remote,J5,Right keys,5,KEY_KR,Check selected harness or module,Unmapped
+remote,J5,Right keys,6,KEY_LIGHT,Check selected harness or module,Unmapped
+remote,J5,Right keys,7,KEY_SPEED,Check selected harness or module,Unmapped
+remote,J5,Right keys,8,KEY_BACK,Check selected harness or module,Unmapped
+remote,J5,Right keys,9,KEY_OK,Check selected harness or module,Unmapped
+remote,J6,MCP 0x20 adapter,1,3V3_LOGIC,MCP23017 0x20 VDD,Signal label
+remote,J6,MCP 0x20 adapter,2,GND,MCP23017 0x20 GND,Signal label
+remote,J6,MCP 0x20 adapter,3,I2C_SDA,MCP23017 0x20 SDA,Signal label
+remote,J6,MCP 0x20 adapter,4,I2C_SCL,MCP23017 0x20 SCL,Signal label
+remote,J6,MCP 0x20 adapter,5,KEY_MENU,MCP23017 0x20 GPA0,Signal label
+remote,J6,MCP 0x20 adapter,6,KEY_CAL,MCP23017 0x20 GPA1,Signal label
+remote,J6,MCP 0x20 adapter,7,KEY_HOME,MCP23017 0x20 GPA2,Signal label
+remote,J6,MCP 0x20 adapter,8,KEY_STOP,MCP23017 0x20 GPA3,Signal label
+remote,J6,MCP 0x20 adapter,9,KEY_HL,MCP23017 0x20 GPB0,Signal label
+remote,J6,MCP 0x20 adapter,10,KEY_HR,MCP23017 0x20 GPB1,Signal label
+remote,J6,MCP 0x20 adapter,11,KEY_KL,MCP23017 0x20 GPB2,Signal label
+remote,J6,MCP 0x20 adapter,12,KEY_KR,MCP23017 0x20 GPB3,Signal label
+remote,J6,MCP 0x20 adapter,13,KEY_LIGHT,MCP23017 0x20 GPB4,Signal label
+remote,J6,MCP 0x20 adapter,14,KEY_SPEED,MCP23017 0x20 GPB5,Signal label
+remote,J6,MCP 0x20 adapter,15,KEY_BACK,MCP23017 0x20 GPB6,Signal label
+remote,J7,MCP 0x21 adapter,1,3V3_LOGIC,MCP23017 0x21 VDD,Signal label
+remote,J7,MCP 0x21 adapter,2,GND,MCP23017 0x21 GND,Signal label
+remote,J7,MCP 0x21 adapter,3,I2C_SDA,MCP23017 0x21 SDA,Signal label
+remote,J7,MCP 0x21 adapter,4,I2C_SCL,MCP23017 0x21 SCL,Signal label
+remote,J7,MCP 0x21 adapter,5,NRF_CE,MCP23017 0x21 GPA0,Signal label
+remote,J7,MCP 0x21 adapter,6,KEY_OK,MCP23017 0x21 GPA4,Signal label
+remote,J8,ADS1115 adapter,1,3V3_LOGIC,ADS1115 VDD,Signal label
+remote,J8,ADS1115 adapter,2,GND,ADS1115 GND,Signal label
+remote,J8,ADS1115 adapter,3,I2C_SDA,ADS1115 SDA,Signal label
+remote,J8,ADS1115 adapter,4,I2C_SCL,ADS1115 SCL,Signal label
+remote,J8,ADS1115 adapter,5,ADC_LX,ADS1115 AIN0,Signal label
+remote,J8,ADS1115 adapter,6,ADC_LY,ADS1115 AIN1,Signal label
+remote,J8,ADS1115 adapter,7,ADC_RX,ADS1115 AIN2,Signal label
+remote,J8,ADS1115 adapter,8,ADC_RY,ADS1115 AIN3,Signal label
+remote,J9,nRF adapter,1,3V3_RF,nRF module VCC,Signal label
+remote,J9,nRF adapter,2,GND,nRF module GND,Signal label
+remote,J9,nRF adapter,3,NRF_SCK,nRF module SCK input,Signal label
+remote,J9,nRF adapter,4,NRF_MOSI,nRF module MOSI input,Signal label
+remote,J9,nRF adapter,5,NRF_MISO,nRF module MISO output,Signal label
+remote,J9,nRF adapter,6,NRF_CSN,nRF module CSN input,Signal label
+remote,J9,nRF adapter,7,NRF_CE,nRF module CE input,Signal label

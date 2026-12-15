@@ -2117,3 +2117,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - Added nominal nRF and E22 coax routes around the joystick envelopes and showed them in the [placement preview](PCB_DESIGN/logic_carriers/remote/placement_study.svg). The center-to-opening planar paths measure 84.1 mm and 87.6 mm. These are planning distances.
 - The portable check clears modeled obstacles with 2 mm padding and checks the antenna openings. Actual connector positions, cable bends, depth, antenna separation and RF coexistence remain unverified.
 - Next, reconcile the purchased module drawings and harness geometry with the enclosure. Confirm the power-source hold before any assembly or fabrication release. Sonar and firmware remain unchanged.
+
+### Module adapter endpoint review — 2026-12-15
+
+- Extended the [harness schedule](PCB_DESIGN/logic_carriers/HARNESS.csv) with endpoint targets and evidence levels. E22-900T22S pad numbers and SC18IS606-EVB I²C header positions come from manufacturer documentation. Other module labels remain candidates.
+- Verified the host/module UART direction and added regression tests for swapped E22 connections. The Remote SC18IS606 adapter uses separate I²C and SPI headers. The SC16IS750 breakout, oscillator and strap settings still need physical confirmation.
+- Next, select the exact breakout revisions and confirm mating connectors, pin 1 orientation, voltage domains and cable lengths. The Waveshare 3.3 V hold and all physical acceptance gates remain open. Sonar and firmware remain unchanged.
