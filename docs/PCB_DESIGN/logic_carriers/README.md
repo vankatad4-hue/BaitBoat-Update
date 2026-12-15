@@ -11,6 +11,8 @@ Sonar development is frozen. The previous [combined Boat/Sonar concept](../FLYTE
 - [Remote placement study](remote/placement_study.svg) and [stack audit](remote_stack_audit.py) compare the carrier with the R6.4 face concept. The study assumes a stacked display and carrier.
 - The [power, thermal and RF review](POWER_THERMAL_RF_REVIEW.md) records provisional budgets, copper observations and open release gates. [Power calculations](power_budget.py) and the [RF layout audit](rf_layout_audit.py) reproduce the findings.
 - The [shared-path review](shared_path_review.py) estimates trace-only drops and enclosure heat sensitivity. [Power routing](power_routing.py) widens clear supply and return tracks during generation.
+- The [module power review](module_power_review.py) screens individual supply and return contacts and reads nominal power-zone clearances from the Remote SCAD.
+- The [Remote RF plan](rf_layout_audit.py) checks provisional coax corridors against the enclosure envelopes. The [placement preview](remote/placement_study.svg) shows the proposed routes.
 
 The schematics describe carrier interconnections. Module internals, power conversion, protection and charging are external. Header pin numbers are **carrier-side assignments**. Make and verify adapter harnesses against the purchased modules before connection. They do not assert that a module has the same pin order.
 
@@ -57,8 +59,11 @@ $bin = "$env:LOCALAPPDATA\Programs\KiCad\10.0\bin"
 & "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\power_budget.py --test
 & "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\rf_layout_audit.py
 & "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\rf_layout_audit.py --test
+& "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\rf_layout_audit.py --remote-plan
 & "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\shared_path_review.py
 & "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\shared_path_review.py --test
+& "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\module_power_review.py
+& "$bin\python.exe" -B .\docs\PCB_DESIGN\logic_carriers\module_power_review.py --test
 ```
 
 The check uses temporary reports and leaves the designs unchanged. Add `--write-previews` to the KiCad review command to refresh the assembly SVGs after a successful check. Use `review.py --contracts-only` for the portable table and firmware checks without KiCad. To regenerate after editing the model, run `generate.py` with KiCad’s `python.exe`, then `review.py --write-tables`, then repeat the check. The generator replaces the generated CAD and project files, so retain any manual changes separately. Set `FLYTEC_KICAD_FOOTPRINTS` if the standard library is in a nonstandard location.

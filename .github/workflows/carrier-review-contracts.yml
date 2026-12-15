@@ -36,6 +36,8 @@ jobs:
         run: |
           python3 -B docs/PCB_DESIGN/logic_carriers/power_budget.py --test
           python3 -B docs/PCB_DESIGN/logic_carriers/rf_layout_audit.py --test
+          python3 -B docs/PCB_DESIGN/logic_carriers/rf_layout_audit.py --remote-plan
           python3 -B docs/PCB_DESIGN/logic_carriers/shared_path_review.py --test
+          python3 -B docs/PCB_DESIGN/logic_carriers/module_power_review.py --test
       - name: Check nominal Remote placement and preview
         run: python3 -B docs/PCB_DESIGN/logic_carriers/remote_stack_audit.py

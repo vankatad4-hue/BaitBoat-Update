@@ -1,0 +1,267 @@
+"""Screen carrier contact currents and nominal Remote power-zone clearances.
+
+All currents and envelopes are planning assumptions. This is not a connector,
+thermal, regulator or assembly qualification.
+"""
+import argparse
+from collections import defaultdict
+import math
+import re
+import unittest
+
+from carrier_model import boat, remote
+from power_budget import HEADROOM
+from remote_stack_audit import BOARD_CENTER, SCAD, Zone, inside, separation, study
+from shared_path_review import BOAT_PATHS, REMOTE_PATHS
+
+# Reference ratings for genuine JST contacts with the stated wire. Actual
+# mating parts, crimps, ambient and populated circuit count remain unverified.
+RATINGS = {"VH": (10.0, "AWG 16"), "XH": (3.0, "AWG 22"),
+           "PH": (2.0, "AWG 24"), "ZH": (1.0, "AWG 26")}
+RETURN_INPUT = {"J9.1": "J9.2", "J10.1": "J10.2", "J11.1": "J11.2"}
+
+
+def pin_net(parts, pin):
+    """Resolve a carrier-side pin and reject absent or unconnected positions."""
+    ref, number = pin.split(".")
+    part = next((p for p in parts if p.ref == ref), None)
+    if part is None or not number.isdigit() or not 1 <= int(number) <= len(part.nets):
+        raise ValueError(f"Unknown pin {pin}")
+    net = part.nets[int(number)-1]
+    if net is None:
+        raise ValueError(f"Unconnected pin {pin}")
+    return net
+
+
+def contact_currents(parts, paths, remote_board=False):
+    """Assign simultaneous rail loads to supply and explicit return contacts."""
+    current = defaultdict(float)
+    for name, sources, loads, ties in paths:
+        if name == "GND":
+            continue
+        if len(sources) != 1:
+            raise ValueError(f"Expected one source for {name}")
+        source = sources[0]
+        allowed = set(name.split(" + "))
+        for pin in (source, *(p for p, _ in loads)):
+            if pin_net(parts, pin) not in allowed:
+                raise ValueError(f"{pin} is not on {name}")
+        total = sum(amps for _, amps in loads)
+        if any(amps < 0 for _, amps in loads):
+            raise ValueError(f"Negative load on {name}")
+        current[source] += total
+        for pin, amps in loads:
+            current[pin] += amps
+            ref, index = pin.split(".")
+            ground_index = "22" if pin == "J1.21" else "2"
+            ground = f"{ref}.{ground_index}"
+            if pin_net(parts, ground) != "GND":
+                raise ValueError(f"Check return mapping for {pin}")
+            if remote_board and pin == "J14.1":
+                # The display takes part of SYS_5V directly. The logic share
+                # returns through J1.2 and then J14.2 in the tie below.
+                logic = next(sum(i for _, i in ls) for n, ss, ls, _ in paths
+                             if n == "3V3_LOGIC")
+                if logic > amps:
+                    raise ValueError("Logic load exceeds the SYS_5V allowance")
+                current[ground] += amps - logic
+            else:
+                current[ground] += amps
+        for a, b in ties:
+            if pin_net(parts, a) in allowed and pin_net(parts, b) in allowed:
+                source_net = pin_net(parts, source)
+                other_net = pin_net(parts, b) if pin_net(parts, a) == source_net else pin_net(parts, a)
+                through = sum(i for p, i in loads if pin_net(parts, p) == other_net)
+                current[a] += through
+                current[b] += through
+            else:
+                raise ValueError(f"Unexpected tie {a} to {b}")
+        if remote_board and source != "J1.1":
+            current["J13.1"] += total
+        elif not remote_board:
+            current[RETURN_INPUT[source]] += total
+    if remote_board:
+        # The Remote logic return traverses J1.2 to J14.2.
+        logic = next(sum(i for _, i in ls) for n, ss, ls, _ in paths if n == "3V3_LOGIC")
+        ground_ties = next(ties for n, ss, ls, ties in paths if n == "GND")
+        for a, b in ground_ties:
+            if pin_net(parts, a) != "GND" or pin_net(parts, b) != "GND":
+                raise ValueError(f"Unexpected ground tie {a} to {b}")
+            current[a] += logic
+            current[b] += logic
+    for pin in current:
+        pin_net(parts, pin)
+    return dict(current)
+
+
+def family_rating(footprint):
+    """Return a conditional series rating, leaving other connectors unrated."""
+    match = re.search(r"JST_(VH|XH|PH|ZH)_", footprint)
+    return (match.group(1), RATINGS[match.group(1)]) if match else (None, None)
+
+
+def screen_contact(amps, rating):
+    """Compare reserved current with a reference rating for preliminary screening."""
+    if amps < 0 or (rating is not None and rating <= 0):
+        raise ValueError("Invalid contact current or rating")
+    if rating is None:
+        return "unrated"
+    return "above reference" if amps * HEADROOM > rating else "within reference"
+
+
+def logic_source_blockers(h8, spare_amps=None, sequencing_verified=False):
+    """List unresolved checks for the Waveshare H8/H7 logic supply candidate."""
+    required = sum(i for n, _, loads, _ in REMOTE_PATHS if n == "3V3_LOGIC"
+                   for _, i in loads) * HEADROOM
+    issues = []
+    if h8 != "3V3":
+        issues.append("H8 must be verified at 3V3 before connecting J1.1")
+    if spare_amps is None or not math.isfinite(spare_amps) or spare_amps < required:
+        issues.append(f"Verify at least {required:.4f} A spare capacity after onboard loads")
+    if not sequencing_verified:
+        issues.append("Verify power sequencing and backfeed with all interfaces connected")
+    return issues
+
+
+def power_envelopes(source):
+    """Read the tagged SCAD power placeholders as front-view rectangles."""
+    pattern = (r"^\s*block\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,"
+               r"\s*([\d.]+)\s*,\s*([\d.]+)\s*,[^\n]*//\s*review-envelope:\s*(\w+)")
+    zones = {}
+    for x, y, w, h, name in re.findall(pattern, source, re.MULTILINE):
+        if name in zones or min(float(w), float(h)) <= 0:
+            raise ValueError(f"Invalid or duplicate envelope {name}")
+        zones[name] = Zone(name, float(x), float(y), float(w), float(h))
+    if set(zones) != {"battery", "charge", "converter", "distribution"}:
+        raise ValueError("Update the tagged SCAD power envelopes")
+    return zones
+
+
+def clearance_rows():
+    """Return planar gaps only, since real component depths are unknown."""
+    _, size, _, _ = remote()
+    board = Zone("carrier", *BOARD_CENTER, *size)
+    zones = power_envelopes(SCAD.read_text(encoding="utf-8-sig"))
+    return [(name, separation(board.box(), zone.box())) for name, zone in zones.items()]
+
+
+def power_zone_gaps():
+    """Return planar separation of the battery from nearby power placeholders."""
+    zones = power_envelopes(SCAD.read_text(encoding="utf-8-sig"))
+    return [(name, separation(zones["battery"].box(), zones[name].box()))
+            for name in ("charge", "converter", "distribution")]
+
+
+def placement_issues(zones=None):
+    """Check nominal power blocks against the carrier, other blocks and shell."""
+    if zones is None:
+        zones = power_envelopes(SCAD.read_text(encoding="utf-8-sig"))
+    _, size, _, _ = remote()
+    _, board, display, obstacles, _, polygon, _ = study(*size)
+    pack = next(z for z in obstacles if z.name == "1S4P pack")
+    if zones["battery"].box() != pack.box():
+        raise ValueError("Update the stack study to match the SCAD battery envelope")
+    checks = [board, display, *(z for z in obstacles if z is not pack)]
+    issues = []
+    for zone in zones.values():
+        l, b, r, t = zone.box()
+        if not all(inside(p, polygon) for p in ((l, b), (l, t), (r, b), (r, t))):
+            issues.append(f"{zone.name} extends beyond the conservative shell outline")
+        for other in checks:
+            if separation(zone.box(), other.box()) == 0:
+                issues.append(f"{zone.name} overlaps or touches {other.name} in plan")
+        checks.append(zone)
+    return issues
+
+
+def report():
+    """Print contact screening and unresolved physical assumptions."""
+    for label, model, paths, is_remote in (("Boat", boat, BOAT_PATHS, False),
+                                            ("Remote", remote, REMOTE_PATHS, True)):
+        _, _, parts, _ = model()
+        currents = contact_currents(parts, paths, is_remote)
+        by_ref = {p.ref: p for p in parts}
+        print(f"\n{label} contact screening, 25% planning reserve")
+        for pin, amps in sorted(currents.items(), key=lambda item: (
+                re.match(r"[A-Z]+", item[0]).group(),  # Connector family
+                int(re.search(r"\d+", item[0]).group()), int(item[0].split(".")[1]))):
+            part = by_ref[pin.split(".")[0]]
+            family, rating = family_rating(part.footprint)
+            amps_rating = rating[0] if rating else None
+            reference = f"{family} {rating[0]:g} A {rating[1]}" if rating else "no rating"
+            print(f"  {pin:8} {amps:.4f} A -> {amps*HEADROOM:.4f} A  "
+                  f"{reference}, {screen_contact(amps, amps_rating)}")
+    print("\nRemote carrier planar gaps to SCAD placeholders")
+    for name, gap in clearance_rows():
+        print(f"  {name:14} {gap:.1f} mm" + (" (plan overlap or contact)" if gap == 0 else ""))
+    print("\nRemote battery to power placeholders, planar only")
+    for name, gap in power_zone_gaps():
+        print(f"  {name:14} {gap:.1f} mm")
+    issues = placement_issues()
+    print("\nNominal power-zone placement:", "REVIEW" if issues else "no planar overlaps")
+    for issue in issues:
+        print(f"  OPEN: {issue}")
+    print("\nWaveshare source gate, default unknown")
+    for issue in logic_source_blockers("unknown"):
+        print(f"  OPEN: {issue}")
+    print("LIMIT: no contact, temperature, depth, cable or physical capacity verification.")
+
+
+class ReviewTests(unittest.TestCase):
+    """Check current conservation, screening and geometry failure cases."""
+
+    def test_contacts(self):
+        b = contact_currents(boat()[2], BOAT_PATHS)
+        r = contact_currents(remote()[2], REMOTE_PATHS, True)
+        self.assertAlmostEqual(b["J9.1"], 1.005)
+        self.assertAlmostEqual(b["J9.2"], 1.005)
+        self.assertAlmostEqual(b["JP1.1"], .750)
+        self.assertAlmostEqual(r["J13.1"], .955)
+        self.assertAlmostEqual(r["J14.2"], .550)
+        self.assertAlmostEqual(r["J1.2"], .100)
+
+    def test_rating(self):
+        self.assertEqual(family_rating("Connector_JST:JST_ZH_B4B")[1][0], 1)
+        self.assertEqual(screen_contact(.8, 1), "within reference")
+        self.assertEqual(screen_contact(.81, 1), "above reference")
+        self.assertEqual(screen_contact(.1, None), "unrated")
+        with self.assertRaises(ValueError):
+            screen_contact(-1, 1)
+
+    def test_source_gate(self):
+        self.assertEqual(len(logic_source_blockers("unknown")), 3)
+        self.assertTrue(logic_source_blockers("5V", 1, True))
+        self.assertTrue(logic_source_blockers("3V3", .12, True))
+        self.assertTrue(logic_source_blockers("3V3", float("nan"), True))
+        self.assertFalse(logic_source_blockers("3V3", .125, True))
+
+    def test_envelopes(self):
+        gaps = dict(clearance_rows())
+        self.assertAlmostEqual(gaps["battery"], 8.5)
+        self.assertAlmostEqual(gaps["distribution"], 9.5)
+        self.assertAlmostEqual(dict(power_zone_gaps())["converter"], 10)
+        self.assertEqual(placement_issues(), [])
+        old = power_envelopes(SCAD.read_text(encoding="utf-8-sig"))
+        old["distribution"] = Zone("distribution", 0, -35, 30, 12)
+        self.assertTrue(any("carrier" in issue.lower() for issue in placement_issues(old)))
+        with self.assertRaises(ValueError):
+            power_envelopes("")
+
+    def test_invalid_pin(self):
+        with self.assertRaises(ValueError):
+            pin_net(boat()[2], "J1.1")
+
+
+def main():
+    """Run the portable review or its fault-focused tests."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--test", action="store_true")
+    args = parser.parse_args()
+    if args.test:
+        unittest.main(argv=[__file__])
+    else:
+        report()
+
+
+if __name__ == "__main__":
+    main()

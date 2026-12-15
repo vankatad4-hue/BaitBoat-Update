@@ -4,6 +4,10 @@ This file is the project revision log and preserves the milestone history former
 
 ## Current project revision
 
+- **Remote RF corridor study, 2026-12-15:** Added provisional coax routes around the joystick envelopes and refreshed the [placement preview](docs/PCB_DESIGN/logic_carriers/remote/placement_study.svg). The planar checks pass. Cable lengths, antenna performance and fit remain unverified.
+
+- **Module power review, 2026-12-15:** [Contact and clearance screening](docs/PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md) identifies an unverified Waveshare 3.3 V supply. Moved the distribution placeholder to clear the carrier in plan. No physical acceptance or fabrication release was made.
+
 - **Shared-path review, 2026-12-15:** Widened 70 Boat and 77 Remote power/return tracks where clearance permits. [Trace-only drop and enclosure heat studies](docs/PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md) remain provisional. KiCad checks pass and physical thermal acceptance remains open.
 - **Power and RF review, 2026-12-15:** [Provisional logic-carrier budgets](docs/PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md) estimate 6.18 W for Boat and 4.35 W for Remote under stated assumptions. Added interrupted In2 GND pours to both boards. Shared supply paths, thermal margins and antenna clearances require further review before fabrication.
 - **Carrier follow-up, 2026-12-15:** The Remote draft now fits a 100 × 75 mm nominal placement allowance. Distinct connector keys, a firmware crosswalk audit, screw-clearance checks and a provisional display-stack study are included. The Boat screw location was adjusted to clear the reference DevKit body.

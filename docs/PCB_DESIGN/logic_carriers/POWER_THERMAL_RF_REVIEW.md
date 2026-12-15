@@ -66,6 +66,8 @@ The Boat PCB has a nominal antenna rule area at x=59.5–70.0 mm and y=7.6–26.
 
 Remote radio modules and the Waveshare board are connected by harnesses. Their antenna locations and keepouts are outside the carrier's geometry. The carrier has no designed RF feedline. Verify the exact module antenna connectors, coax bend and strain relief, separation from batteries and switching converters, and the final ground return arrangement. Check Wi-Fi and nRF coexistence at 2.4 GHz and test both radio links in the assembled enclosure. Verify regional radio settings and antenna gain before transmitting. RF performance remains unmeasured.
 
+The [Remote placement preview](remote/placement_study.svg) shows candidate coax corridors as cyan dashed lines. Direct center-to-exit lines cross the joystick envelopes, so the proposed routes pass along their inner sides. The nRF and E22 routes are 84.1 mm and 87.6 mm in plan from module centers to antenna openings. The audit checks a 2 mm padding on each side against the nominal obstacles and shell. These lengths are not cable order lengths. Actual connector locations, depth, bend radius, antenna spacing, coax loss and strain relief remain unverified. Run `python -B rf_layout_audit.py --remote-plan` to repeat the check.
+
 ## Verification
 
 Run `python -B power_budget.py` for the calculation and `python -B power_budget.py --test` for its tests. Run `python -B rf_layout_audit.py` and `python -B shared_path_review.py` with KiCad Python to inspect the actual boards. Use `shared_path_review.py --thermal-only` for the thermal sensitivity study. Both audit scripts support `--test` for portable checks. The CI workflow runs the portable tests. KiCad ERC, DRC and parity checks remain documented in the [carrier README](README.md).
@@ -73,3 +75,48 @@ Run `python -B power_budget.py` for the calculation and `python -B power_budget.
 Sources for published references and design guidance include [Waveshare display specifications](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3), [Ebyte E22-900T22S specifications](https://www.ebyte.com/product/1587.html), [Olimex DCDC6-16-TO5](https://www.olimex.com/Products/Power-Supply/Modules/DCDC6-16-TO5/), [Pololu D24V10F3](https://www.pololu.com/product/2830/specs), and [Espressif PCB layout guidance](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/pcb-layout-design.html).
 
 The trace resistance calculation follows the [Polar Instruments resistance method](https://www.polarinstruments.com/support/cits/AP144.html). Copper thickness and via plating remain assumptions.
+
+## Module power and contact review
+
+The [module power review](module_power_review.py) assigns the assumed simultaneous loads to individual supply and return contacts. With the 25% planning reserve, Boat J9 carries 1.25625 A per supply and return contact. Boat JP1 and the assigned DevKit socket return each carry 0.9375 A. Their actual contact ratings are unverified. Remote J13.1 carries 1.19375 A, J14.1 and J14.2 each carry 0.6875 A, and the proposed J1.1 logic source carries 0.125 A. The allocation assigns each load to one return contact and assumes the logic share returns through J1.2 and J14.2. Signal currents and alternative return paths are excluded.
+
+The following manufacturer series ratings are conditional reference values for genuine contacts with the indicated wire. They do not establish the rating of a purchased harness, PCB, jumper or clone. Verify the exact mating housings, contact part numbers, crimp tooling, wire gauge, ambient temperature and populated circuits.
+
+| JST series | Reference current | Reference wire | Source |
+| --- | ---: | --- | --- |
+| VH | 10 A | AWG 16 | [JST VH](https://www.jst.com/wp-content/uploads/2021/08/eVH-new.pdf) |
+| XH | 3 A | AWG 22 | [JST XH](https://www.jst.com/wp-content/uploads/2025/06/eXH.pdf) |
+| PH | 2 A | AWG 24 | [JST PH](https://www.jst.com/products/crimp-style-connectors-wire-to-board-type/ph-connector/) |
+| ZH | 1 A | AWG 26 | [JST ZH](https://www.jst.com/products/crimp-style-connectors-wire-to-board-type/zh-connector/) |
+
+All modeled JST contacts fall within these reference values. The DevKit socket and JP1 require part-specific ratings. The Waveshare H7 cable also needs a verified adapter to the carrier's XH J1. Check both pin order and mating geometry against the actual board. The [Waveshare schematic](https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4.3/ESP32-S3-Touch-LCD-4.3-Sch.pdf) and [FAQ](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3/FAQ) are references for H7 and H8.
+
+### Remote logic supply hold
+
+H7 VCC depends on the H8 selection in the reference schematic. Confirm the exact board revision and select and verify 3V3 before connecting H7 VCC to carrier J1.1. A 5 V selection could apply 5 V to the carrier's 3V3_LOGIC rail. Leave J1.1 disconnected until the selection, polarity, and spare capacity are established.
+
+The reference board lists an 800 mA regulator. Its total rating does not establish available external current. The planning gate requires at least 125 mA of verified spare 3.3 V capacity after onboard loads, plus verified sequencing and backfeed behavior. Check the I²C voltage domains and pull-ups as well. If capacity is insufficient, review a separate regulated supply and an isolated J1.1 connection. Never join regulator outputs.
+
+J14 must feed a verified 5 V input on the Waveshare board through an appropriate adapter. Do not connect 5 V to the single-cell battery connector. The 1S4P pack, charger and converters remain external and unselected. Confirm input protection, charging behavior and low-battery operation against the actual parts.
+
+### Boat supply and USB
+
+J9, J10 and J11 use separate regulated inputs. JP1 carries the DevKit's assumed 0.750 A load. Open JP1 before connecting USB to the DevKit and verify the full power sequence against the [Espressif guide](https://docs.espressif.com/projects/esp-idf/en/v4.4.7/esp32s3/hw-reference/esp32s3/user-guide-devkitc-1.html). JP1 only opens the 5 V link. Radio, GNSS and I/O paths can still backfeed. Check those paths before powering either source. Confirm the exact socket and jumper ratings and converter protection.
+
+### Nominal Remote heat clearances
+
+The tagged SCAD blocks are visual placeholders. The calculations use their front-view rectangles and the candidate 100 × 75 mm carrier at (0, +3) mm. They give minimum planar distances only.
+
+| Pair | Nominal planar gap |
+| --- | ---: |
+| Carrier to battery | 8.5 mm |
+| Carrier to charge/protection block | 29.5 mm |
+| Carrier to converter block | 24.6 mm |
+| Carrier to distribution block | 9.5 mm |
+| Battery to charge/protection block | 8 mm |
+| Battery to converter block | 10 mm |
+| Battery to distribution block | 8 mm |
+
+Moved the distribution placeholder from (0, −35) to (−65, −50) mm to clear the carrier in plan. The placement check also screens the power blocks against the nominal shell and neighboring envelopes. Check the actual distribution board depth, wiring route and strain relief, especially where wiring crosses the battery zone. The SCAD blocks do not establish component heights, thermal contact, airflow, insulation or temperature limits. Verify the actual converter hot spots, battery separation, display flex and antenna clearances in the assembled enclosure. No physical thermal clearance or temperature has been validated.
+
+Run `python -B module_power_review.py` for the screening report and `python -B module_power_review.py --test` for the portable tests. The default logic-source state remains unknown.

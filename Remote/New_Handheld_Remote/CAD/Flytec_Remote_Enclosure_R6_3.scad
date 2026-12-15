@@ -11,6 +11,8 @@ power_d=18; power_y=55; ok_d=16;
 // Candidate shoulder exits clear the 40 mm joystick envelopes; radio modules
 // and coax routes still need re-placement against the actual purchased parts.
 antenna_x=70; antenna_y=78; antenna_d=8.6;
+// Plan-view coax waypoints only. Confirm connector locations and bend radii later.
+nrf_coax_via=[-82,39]; e22_coax_via=[82,39];
 usb_w=15.5; usb_h=8.5;
 outline_pts=[[-143,-48],[-151,-27],[-151,18],[-143,44],[-130,65],[-111,82],[-91,91],[-70,88],[-50,73],[-31,62],[31,62],[50,73],[70,88],[91,91],[111,82],[130,65],[143,44],[151,18],[151,-27],[143,-48],[130,-69],[114,-86],[95,-99],[75,-96],[55,-86],[35,-86],[-35,-86],[-55,-86],[-75,-96],[-95,-99],[-114,-86],[-130,-69]];
 module outline(){scale([W/318,H/206]) offset(r=8) polygon(outline_pts);}
@@ -57,12 +59,13 @@ module internal_layout(){
  // Joystick module envelopes: enlarged to 40x40 placeholder after KY-023 candidate review
  block(-108,66,40,40,6,6,"#b7c2d0"); block(108,66,40,40,6,6,"#b7c2d0");
  // Primary nRF PA/LNA and backup E22 radio near antenna exits
- block(-123,25,42,26,6,6,"#7c9bd0"); block(126,23,26,16,6,6,"#7c9bd0");
+ block(-123,25,42,26,6,6,"#7c9bd0"); // review-rf: nrf
+ block(126,23,26,16,6,6,"#7c9bd0"); // review-rf: e22
  // Lower pack and power zone
- block(0,-61,84,36,6,8,"#a5aab0");
- block(-65,-74,30,20,6,5,"#e0b477"); // charge/protection placeholder
- block(71,-71,38,24,6,5,"#e0b477"); // DC/DC placeholder
- block(0,-35,30,12,6,5,"#e0b477"); // distribution
+ block(0,-61,84,36,6,8,"#a5aab0"); // review-envelope: battery
+ block(-65,-74,30,20,6,5,"#e0b477"); // review-envelope: charge
+ block(71,-71,38,24,6,5,"#e0b477"); // review-envelope: converter
+ block(-65,-50,30,12,6,5,"#e0b477"); // review-envelope: distribution
 }
 
 module assembly(){

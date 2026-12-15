@@ -4,7 +4,10 @@ Run with KiCad Python. The reserve is a nominal rectangular planning area,
 not a validated antenna keepout. No RF performance is inferred from this check.
 """
 from collections import Counter, defaultdict
+import ast
+import math
 from pathlib import Path
+import re
 import argparse
 import unittest
 
@@ -31,6 +34,56 @@ def segment_hits_box(start, end, box, padding=0):
         if lo > hi:
             return False
     return True
+
+
+def remote_rf_plan(via_override=None):
+    """Check assumed coax corridors against the nominal Remote plan."""
+    from remote_stack_audit import SCAD, edge_distance, inside, scad_parameters, separation, study
+    from module_power_review import power_envelopes
+    from carrier_model import remote
+    source = SCAD.read_text(encoding="utf-8-sig")
+    p, _ = scad_parameters()
+    _, size, _, _ = remote()
+    _, board, display, obstacles, _, polygon, _ = study(*size)
+    radios = {z.name: z for z in obstacles if "radio" in z.name}
+    power = list(power_envelopes(source).values())
+    routes, errors = {}, []
+    for key, name, side in (("nrf", "nRF radio", -1), ("e22", "E22 radio", 1)):
+        radio = radios[name]
+        tagged = re.search(r"block\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*([\d.]+)"
+                           r"\s*,\s*([\d.]+)[^\n]*//\s*review-rf:\s*" + key + r"\b", source)
+        if not tagged or tuple(map(float, tagged.groups())) != (radio.x, radio.y, radio.w, radio.h):
+            raise ValueError(f"Update the {key} radio envelope in the stack study")
+        match = re.search(r"\b" + key + r"_coax_via\s*=\s*(\[[^\]]+\])\s*;", source)
+        if not match:
+            raise ValueError(f"Missing {key} coax waypoint")
+        via = ast.literal_eval(match.group(1))
+        if via_override and key in via_override:
+            via = via_override[key]
+        if len(via) != 2 or not all(isinstance(v, (int, float)) and math.isfinite(v) for v in via):
+            raise ValueError(f"Invalid {key} coax waypoint")
+        points = [(radio.x, radio.y), tuple(via), (side*p["antenna_x"], p["antenna_y"])]
+        routes[key] = points
+        blockers = [board, display, *[z for z in obstacles if z != radio], *power]
+        x, y = points[-1]
+        radius = p["antenna_d"]/2
+        for zone in blockers:
+            if separation((x, y, x, y), zone.box()) <= radius:
+                errors.append(f"{key} antenna opening intersects {zone.name}")
+        if min(edge_distance((x, y), a, b) for a, b in zip(polygon, polygon[1:]+polygon[:1])) <= radius:
+            errors.append(f"{key} antenna opening approaches the shell boundary")
+        for a, b in zip(points, points[1:]):
+            for zone in blockers:
+                # The 2 mm corridor is a planning allowance for cable routing.
+                if segment_hits_box(a, b, zone.box(), padding=2):
+                    errors.append(f"{key} corridor intersects {zone.name}")
+            for i in range(101):
+                point = tuple(a[j] + (b[j]-a[j])*i/100 for j in (0, 1))
+                margin = min(edge_distance(point, x, y) for x, y in zip(polygon, polygon[1:]+polygon[:1]))
+                if not inside(point, polygon) or margin < 2:
+                    errors.append(f"{key} corridor approaches the shell boundary")
+                    break
+    return routes, sorted(set(errors))
 
 
 def audit_board(path, boat=False):
@@ -118,12 +171,27 @@ class GeometryTests(unittest.TestCase):
         self.assertFalse(segment_hits_box((0, 1.8), (6, 1.8), box))
         self.assertTrue(segment_hits_box((0, 1.8), (6, 1.8), box, 0.25))
 
+    def test_remote_routes(self):
+        """Check candidate routes and detect a direct path through a stick."""
+        self.assertEqual(remote_rf_plan()[1], [])
+        self.assertTrue(any("stick" in e.lower() for e in remote_rf_plan({"nrf": [-96, 52]})[1]))
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--test", action="store_true", help="Test geometry without KiCad")
+    parser.add_argument("--remote-plan", action="store_true", help="Check nominal Remote coax corridors")
     args = parser.parse_args()
     if args.test:
         unittest.main(argv=[__file__])
+    elif args.remote_plan:
+        routes, errors = remote_rf_plan()
+        for key, points in routes.items():
+            length = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
+            print(f"{key}: {length:.1f} mm nominal planar route via {points[1]}")
+        if errors:
+            raise SystemExit("\n".join(errors))
+        print("PASS: nominal corridors with 2 mm padding clear modeled obstacles")
+        print("LIMIT: connector locations, depth, cable length and bend radius remain unverified")
     else:
         main()

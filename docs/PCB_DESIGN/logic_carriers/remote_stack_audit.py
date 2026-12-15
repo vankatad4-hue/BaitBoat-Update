@@ -53,7 +53,7 @@ def scad_parameters():
     points = re.search(r"outline_pts\s*=\s*(\[.*?\])\s*;", source)
     if not points:
         raise ValueError("Missing SCAD outline")
-    return ({k: number(k) for k in ("W", "H", "screen_y", "stick_x", "stick_y", "power_y", "power_d", "bank_x", "bank_y", "pitch_x", "pitch_y")},
+    return ({k: number(k) for k in ("W", "H", "screen_y", "stick_x", "stick_y", "power_y", "power_d", "bank_x", "bank_y", "pitch_x", "pitch_y", "antenna_x", "antenna_y", "antenna_d")},
             ast.literal_eval(points.group(1)))
 
 
@@ -113,6 +113,11 @@ def study(width, height):
 
 def preview(result):
     """Render the planning envelopes as an editable, labelled SVG."""
+    from rf_layout_audit import remote_rf_plan
+    from module_power_review import power_envelopes
+    routes, errors = remote_rf_plan()
+    if errors:
+        raise ValueError("Invalid RF planning routes: " + "; ".join(errors))
     _, board, display, obstacles, gap, polygon, p = result
     def pt(x, y):
         """Convert front-view coordinates into SVG coordinates."""
@@ -127,20 +132,26 @@ def preview(result):
                 f'<text x="{cx}" y="{cy}" class="zone">{zone.name}</text>')
     points = " ".join(f"{pt(x,y)[0]:.2f},{pt(x,y)[1]:.2f}" for x,y in polygon)
     px, py = pt(0, p["power_y"])
-    items = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 275" role="img" aria-label="Nominal remote carrier stack study">',
+    items = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 285" role="img" aria-label="Nominal remote carrier stack study">',
              '<style>text{font-family:Arial,sans-serif;fill:#e2ecf4}.zone{font-size:4px;text-anchor:middle;dominant-baseline:middle}.note{font-size:4px;fill:#aebdca}</style>',
-             '<rect width="340" height="275" fill="#101b26"/>',
+             '<rect width="340" height="285" fill="#101b26"/>',
              '<text x="10" y="10" font-size="6" font-weight="bold">Remote carrier placement study</text>',
-             f'<polygon points="{points}" fill="#1c2b38" stroke="#708799" stroke-width="0.8"/>',
-             rect(display, "#285681", "#77aee5")]
+             f'<polygon points="{points}" fill="#1c2b38" stroke="#708799" stroke-width="0.8"/>']
+    for route in routes.values():
+        line = " ".join(f"{pt(x,y)[0]:.2f},{pt(x,y)[1]:.2f}" for x, y in route)
+        items.append(f'<polyline points="{line}" fill="none" stroke="#6de5ef" stroke-width="0.9" stroke-dasharray="2,1"/>')
+    items.append(rect(display, "#285681", "#77aee5"))
     items += [rect(zone, "#37495a" if "stick" in zone.name else "#654c30" if "pack" in zone.name else "#574470", "#9baabb") for zone in obstacles]
+    power = power_envelopes(SCAD.read_text(encoding="utf-8-sig"))
+    items += [rect(zone, "#805a32", "#e0b477") for name, zone in power.items() if name != "battery"]
     items += [rect(board, "#167e66", "#77e4bd"),
               f'<circle cx="{px}" cy="{py}" r="{p["power_d"]/2}" fill="#a7433d" stroke="#ef9d88" stroke-width="0.7"/>',
               f'<text x="{px}" y="{py}" class="zone">Power</text>',
               '<text x="10" y="245" class="note">Green overlaps the display in plan. Proposed carrier depth 15–34.6 mm.</text>',
               '<text x="10" y="252" class="note">Blue display depth 0–10 mm assumed. Verify flex, mounts and connector access.</text>',
               f'<text x="10" y="259" class="note">Power aperture gap {gap:.1f} mm. Pack and radio blocks are provisional.</text>',
-              '<text x="10" y="266" class="note">Planning view only. Shell shown without SCAD outer offset.</text>', '</svg>']
+              '<text x="10" y="266" class="note">Cyan dashes show assumed coax corridors. Connector positions are unknown.</text>',
+              '<text x="10" y="273" class="note">Planning view only. Shell shown without SCAD outer offset.</text>', '</svg>']
     return "\n".join(items) + "\n"
 
 

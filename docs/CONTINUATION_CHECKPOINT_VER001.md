@@ -2104,3 +2104,16 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - The [shared-path model](PCB_DESIGN/logic_carriers/shared_path_review.py) estimates lower assigned trace-only drops for the Boat DevKit and Remote nRF paths. The model omits the ground pour and parallel current sharing. Its assumptions and before/after figures are recorded in the [power review](PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md).
 - Added a sensitivity study using the nominal Remote SCAD bounding box. The middle assumed case gives a 17.3 K lumped rise at 5.118 W, with large variation across assumptions. Battery, charging, solar heating and local hot spots remain unmodeled. No physical thermal or current tests were performed.
 - Next, verify actual module power paths and connector ratings, review local heat transfer around the display, battery and converters, and validate antenna clearances. Physical measurements and fabrication release remain open. Sonar is frozen and firmware gates are unchanged.
+
+### Module power and heat-clearance review — 2026-12-15
+
+- Added a reproducible [contact and clearance screening](PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md). The modeled JST contacts are within conditional series reference ratings. Socket and jumper ratings remain unverified.
+- The proposed Remote 3.3 V logic feed depends on Waveshare H8 selection and at least 125 mA of verified spare capacity. Keep J1.1 disconnected until voltage, capacity and sequencing are confirmed.
+- Moved the distribution placeholder to (−65, −50) mm. Its nominal carrier gap is now 9.5 mm and its battery gap is 8 mm. Actual depth and cable routing remain open. All clearances are planning distances only.
+- Next, review RF and enclosure integration against the actual modules and connector drawings. Physical verification and fabrication release remain open. Sonar stays frozen.
+
+### Remote RF corridor study — 2026-12-15
+
+- Added nominal nRF and E22 coax routes around the joystick envelopes and showed them in the [placement preview](PCB_DESIGN/logic_carriers/remote/placement_study.svg). The center-to-opening planar paths measure 84.1 mm and 87.6 mm. These are planning distances.
+- The portable check clears modeled obstacles with 2 mm padding and checks the antenna openings. Actual connector positions, cable bends, depth, antenna separation and RF coexistence remain unverified.
+- Next, reconcile the purchased module drawings and harness geometry with the enclosure. Confirm the power-source hold before any assembly or fabrication release. Sonar and firmware remain unchanged.
