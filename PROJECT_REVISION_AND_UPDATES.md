@@ -4,6 +4,8 @@ This file is the project revision log and preserves the milestone history former
 
 ## Current project revision
 
+- **Session handoff, 2026-12-15:** Saved the active branch checkpoint and next connector-review tasks in the [continuation checkpoint](docs/CONTINUATION_CHECKPOINT_VER001.md). The last engineering commit passed carrier review and packaging. Physical acceptance remains open.
+
 - **Module adapter review, 2026-12-15:** The [harness schedule](docs/PCB_DESIGN/logic_carriers/HARNESS.csv) now separates manufacturer pin references from candidate signal labels. Added UART direction and adapter-order checks. Physical connector verification remains open.
 
 - **Remote RF corridor study, 2026-12-15:** Added provisional coax routes around the joystick envelopes and refreshed the [placement preview](docs/PCB_DESIGN/logic_carriers/remote/placement_study.svg). The planar checks pass. Cable lengths, antenna performance and fit remain unverified.
