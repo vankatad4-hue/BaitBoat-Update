@@ -4,6 +4,7 @@ Run with KiCad Python to inspect the actual PCBs. The geometric assumptions are
 provisional and cannot establish purchased-module or enclosure fit.
 """
 import csv
+from dataclasses import dataclass
 import math
 from pathlib import Path
 import re
@@ -36,10 +37,10 @@ SC18_TARGETS = {
     "GND": ("SC18IS606-EVB JP2.4 (GND)", "Vendor header"),
     "I2C_SDA": ("SC18IS606-EVB JP2.6 (SDA)", "Vendor header"),
     "I2C_SCL": ("SC18IS606-EVB JP2.3 (SCL)", "Vendor header"),
-    "NRF_SCK": ("SC18IS606-EVB JP1 SPICLK", "Vendor label"),
-    "NRF_MOSI": ("SC18IS606-EVB JP1 MOSI", "Vendor label"),
-    "NRF_MISO": ("SC18IS606-EVB JP1 MISO", "Vendor label"),
-    "NRF_CSN": ("SC18IS606-EVB JP1 SS0", "Vendor label"),
+    "NRF_SCK": ("SC18IS606-EVB JP1.2 (SPICLK)", "Vendor header"),
+    "NRF_MOSI": ("SC18IS606-EVB JP1.3 (MOSI)", "Vendor header"),
+    "NRF_MISO": ("SC18IS606-EVB JP1.4 (MISO)", "Vendor header"),
+    "NRF_CSN": ("SC18IS606-EVB JP1.7 (-CS0)", "Vendor header"),
 }
 SC16_TARGETS = {
     "3V3_LOGIC": "SC16IS750 VCC", "GND": "SC16IS750 GND",
@@ -48,11 +49,10 @@ SC16_TARGETS = {
     "E22_M0": "SC16IS750 GPIO0", "E22_M1": "SC16IS750 GPIO1",
     "E22_AUX": "SC16IS750 GPIO2", "E22_NRST": "SC16IS750 GPIO3",
 }
+# Sirius i5344 reference only. Other PA/LNA modules can have different headers.
 NRF_TARGETS = {
-    "3V3_RF": "nRF module VCC", "GND": "nRF module GND",
-    "NRF_SCK": "nRF module SCK input", "NRF_MOSI": "nRF module MOSI input",
-    "NRF_MISO": "nRF module MISO output", "NRF_CSN": "nRF module CSN input",
-    "NRF_CE": "nRF module CE input",
+    "3V3_RF": "2 VCC", "GND": "1 GND", "NRF_SCK": "5 SCK",
+    "NRF_MOSI": "6 MOSI", "NRF_MISO": "7 MISO", "NRF_CSN": "4 CSN", "NRF_CE": "3 CE",
 }
 I2C_TARGETS = {"GND": "GND", "I2C_SDA": "SDA", "I2C_SCL": "SCL"}
 BUTTON_PINS = {
@@ -60,6 +60,39 @@ BUTTON_PINS = {
     "KEY_HL": "GPB0", "KEY_HR": "GPB1", "KEY_KL": "GPB2", "KEY_KR": "GPB3",
     "KEY_LIGHT": "GPB4", "KEY_SPEED": "GPB5", "KEY_BACK": "GPB6",
 }
+
+
+@dataclass(frozen=True)
+class Crimp:
+    """Carrier contact limits from JST and one candidate stranded wire size."""
+    terminal: str
+    awg_range: tuple
+    od_range: tuple
+    awg: int
+    od_mm: float
+
+    def accepts(self, awg, od_min, od_max):
+        """Check the full insulation tolerance interval against the contact drawing."""
+        return (awg in range(self.awg_range[0], self.awg_range[1] + 1)
+                and self.od_range[0] <= od_min <= od_max <= self.od_range[1])
+
+
+# Candidate stock is specified at nominal OD +/-0.05 mm for the carrier end.
+# A module pigtail of another gauge needs its own reviewed transition.
+CRIMPS = {
+    "VHR": Crimp("SVH-21T-P1.1", (18, 22), (1.7, 3.0), 22, 1.80),
+    "XHP": Crimp("SXH-001T-P0.6", (22, 28), (0.9, 1.9), 26, 1.00),
+    "PHR": Crimp("SPH-002T-P0.5S", (24, 30), (0.8, 1.5), 26, 1.00),
+    "ZHR": Crimp("SZH-002T-P0.5", (26, 28), (0.8, 1.1), 26, 1.00),
+}
+
+
+def contact_for(mate):
+    """Return a reviewed carrier-side candidate or reject an unsupported wire."""
+    crimp = CRIMPS[mate.split("-")[0]]
+    if not crimp.accepts(crimp.awg, crimp.od_mm - 0.05, crimp.od_mm + 0.05):
+        raise ValueError(f"{mate} wire exceeds contact limits")
+    return crimp
 
 
 def housing(part):
@@ -109,14 +142,15 @@ def adapter_target(board, ref, pin, net):
     if (board, ref) == ("remote", "J11"):
         return SC16_TARGETS[net], "Signal label"
     if (board, ref) in (("boat", "J7"), ("remote", "J9")):
-        return NRF_TARGETS[net], "Signal label"
+        return "Sirius i5344 pin " + NRF_TARGETS[net], "Seller drawing"
     if board == "boat" and ref in ("J4", "J5", "J6"):
         module = {"J4": "GY-91", "J5": "INA231", "J6": "MCP23017"}[ref]
-        label = "VCC" if net == "3V3_SENSOR" else I2C_TARGETS[net]
+        supply = "VIN" if ref == "J4" else "VCC"
+        label = supply if net == "3V3_SENSOR" else I2C_TARGETS[net]
         return f"{module} {label}", "Signal label"
     if (board, ref) in (("remote", "J6"), ("remote", "J7")):
         module = "MCP23017 0x20" if ref == "J6" else "MCP23017 0x21"
-        common = {"3V3_LOGIC": "VDD", **I2C_TARGETS}
+        common = {"3V3_LOGIC": "VIN", **I2C_TARGETS}
         pins = BUTTON_PINS if ref == "J6" else {"NRF_CE": "GPA0", "KEY_OK": "GPA4"}
         return f"{module} {({**common, **pins})[net]}", "Signal label"
     if (board, ref) == ("boat", "J3"):
@@ -130,7 +164,7 @@ def adapter_target(board, ref, pin, net):
                   "I2C_SCL": "Waveshare H7 SCL"}
         return labels[net], "Signal label"
     if (board, ref) == ("remote", "J8"):
-        labels = {"3V3_LOGIC": "ADS1115 VDD", "GND": "ADS1115 GND",
+        labels = {"3V3_LOGIC": "ADS1115 VIN", "GND": "ADS1115 GND",
                   "I2C_SDA": "ADS1115 SDA", "I2C_SCL": "ADS1115 SCL",
                   "ADC_LX": "ADS1115 AIN0", "ADC_LY": "ADS1115 AIN1",
                   "ADC_RX": "ADS1115 AIN2", "ADC_RY": "ADS1115 AIN3"}
@@ -164,6 +198,8 @@ def audit_connections(boat_parts, remote_parts):
     }
     require(shared == expected_shared, "Cross-board plug compatibility changed, review cable labels")
     fw = constants(ROOT / "Boat/source/boat_pin_assignments.h")
+    require(fw.get("MCP_ADDR") == 0x27 and fw.get("INA231_ADDR") == 0x40,
+            "Boat J5/J6 I2C address changed, review module straps")
     gpio = {fw[n]: n for n in BOAT_GPIO if n in fw}
     require(len(gpio) == len(BOAT_GPIO), "Boat firmware GPIO constants missing or duplicated")
     crosswalk = ROOT / "Boat/docs/BOAT_R20_GPIO_RESOURCE_CROSSWALK.csv"
@@ -190,7 +226,10 @@ def audit_connections(boat_parts, remote_parts):
                        "E22_AUX_GPIO": 2, "E22_NRST_GPIO": 3}.items():
         require(remote_fw.get(key) == value, f"Remote firmware {key} changed; review harness")
     # These are carrier-side pin orders. A change requires a deliberate harness review.
-    contracts = ((b, "J9", ("5V_MAIN", "GND")), (b, "J10", ("3V3_RF", "GND")),
+    contracts = ((b, "J3", ("5V_MAIN", "GND", "GNSS_TX", "GNSS_RX", "I2C_SCL", "I2C_SDA")),
+                 *((b, ref, ("3V3_SENSOR", "GND", "I2C_SCL", "I2C_SDA")) for ref in ("J4", "J5", "J6")),
+                 (r, "J1", ("3V3_LOGIC", "GND", "I2C_SDA", "I2C_SCL")),
+                 (b, "J9", ("5V_MAIN", "GND")), (b, "J10", ("3V3_RF", "GND")),
                  (b, "J11", ("3V3_SENSOR", "GND")), (b, "JP1", ("5V_MAIN", "DEVKIT_5V")),
                  (b, "J7", ("3V3_RF", "GND", "NRF_SCK", "NRF_MOSI", "NRF_MISO", "NRF_CSN", "NRF_CE")),
                  (r, "J9", ("3V3_RF", "GND", "NRF_SCK", "NRF_MOSI", "NRF_MISO", "NRF_CSN", "NRF_CE")),

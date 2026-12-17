@@ -89,7 +89,7 @@ The following manufacturer series ratings are conditional reference values for g
 | PH | 2 A | AWG 24 | [JST PH](https://www.jst.com/products/crimp-style-connectors-wire-to-board-type/ph-connector/) |
 | ZH | 1 A | AWG 26 | [JST ZH](https://www.jst.com/products/crimp-style-connectors-wire-to-board-type/zh-connector/) |
 
-All modeled JST contacts fall within these reference values. The DevKit socket and JP1 require part-specific ratings. The Waveshare H7 cable also needs a verified adapter to the carrier's XH J1. Check both pin order and mating geometry against the actual board. The [Waveshare schematic](https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4.3/ESP32-S3-Touch-LCD-4.3-Sch.pdf) and [FAQ](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3/FAQ) are references for H7 and H8.
+The [proposed wire sizes](README.md#candidate-crimp-contacts) differ from these reference gauges on VH, XH and PH. The report leaves those combinations unrated. Only ZH matches its reference gauge. Check the actual wire, terminal, bundling and temperature before assigning current capacity. The DevKit socket and JP1 also require part-specific ratings. The Waveshare H7 cable needs a verified adapter to the carrier's XH J1. Check pin order and mating geometry against the [Waveshare schematic](https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4.3/ESP32-S3-Touch-LCD-4.3-Sch.pdf) and [FAQ](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3/FAQ). The modeled J1.1 load is a future scenario. That cavity stays empty for now. Prevent backfeed via SDA/SCL while the logic supply is absent.
 
 ### Remote logic supply hold
 

@@ -10,6 +10,7 @@ import re
 import unittest
 
 from carrier_model import boat, remote
+from engineering_audit import contact_for, housing
 from power_budget import HEADROOM
 from remote_stack_audit import BOARD_CENTER, SCAD, Zone, inside, separation, study
 from shared_path_review import BOAT_PATHS, REMOTE_PATHS
@@ -187,8 +188,14 @@ def report():
                 int(re.search(r"\d+", item[0]).group()), int(item[0].split(".")[1]))):
             part = by_ref[pin.split(".")[0]]
             family, rating = family_rating(part.footprint)
-            amps_rating = rating[0] if rating else None
+            mate = housing(part)
+            wire = f"AWG {contact_for(mate).awg}" if mate else None
+            # A series maximum specified with thicker wire cannot qualify
+            # the narrower gauge selected for this provisional harness.
+            amps_rating = rating[0] if rating and wire == rating[1] else None
             reference = f"{family} {rating[0]:g} A {rating[1]}" if rating else "no rating"
+            if wire:
+                reference += f" reference, proposed {wire}"
             print(f"  {pin:8} {amps:.4f} A -> {amps*HEADROOM:.4f} A  "
                   f"{reference}, {screen_contact(amps, amps_rating)}")
     print("\nRemote carrier planar gaps to SCAD placeholders")

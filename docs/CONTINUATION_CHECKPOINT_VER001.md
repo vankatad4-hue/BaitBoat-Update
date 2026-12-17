@@ -2135,3 +2135,9 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 
 - Generated candidate housings and cable labels for 23 JST headers. The [swap review](PCB_DESIGN/logic_carriers/README.md#cable-labels-and-mating-housings) records the six matching Boat/Remote plug pairs. Label both ends, especially E22, I²C and 5 V. Local contracts, placement and 29 tests passed.
 - Next, check module-side connectors and SC16IS750 breakout clock and straps. Choose crimp contacts against wire gauge and insulation. Keep Remote J1.1 disconnected pending supply checks. No PCB or firmware changes. Sonar remains frozen.
+
+### Wire and bridge review — 2026-12-17
+
+- The [carrier BOM](PCB_DESIGN/logic_carriers/BOM.csv) lists 132 candidate crimps across 23 housings. Leave Remote J1.1 empty. The [schedule](PCB_DESIGN/logic_carriers/HARNESS.csv) now identifies GY-91 VIN, the Sirius radio reference pins and both SC18IS606-EVB headers. Confirm actual wire, pin orientation and loaded voltage drops before assembly.
+- Remote SC16IS750 startup retains 9600 baud, with 1.8432 MHz as default and 14.7456 MHz as a [build option](PCB_DESIGN/logic_carriers/README.md#remote-j11-clock-and-address). Bank and divisor readback do not establish the fitted oscillator. The exact breakout remains open. All 32 local carrier tests, placement and unsigned radio preflight passed. No hardware was flashed or physically verified.
+- Next, review module cable transitions and the shared I²C pull-up budget. Confirm J11 GPIO access, clock and 0x48 straps, J8 ADDR=SDA at 0x4A and H8 voltage, headroom and backfeed before power-up. Keep production workers gated and sonar frozen.

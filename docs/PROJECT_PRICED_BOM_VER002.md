@@ -2,7 +2,7 @@
 
 **Snapshot:** 2026-12-08 (focused sonar candidate refresh) | **Development branch:** `platformio-unified-r30h20` | **Currency:** EUR gross planning values unless noted. Official firmware versions remain Boat VER014 / Remote VER028.
 
-**Carrier PCB design update:** Boat, Remote, and integrated Sonar assemblies are documented as candidates in [`PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv`](PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv). Exact connector/PCB selections and prices remain TBD, so they are excluded from the priced subtotal above. The separately priced Open Echo shield line below is retained only as a historical vendor quote; it is not in the current design.
+The current [logic-carrier BOM](PCB_DESIGN/logic_carriers/BOM.csv) and [harness schedule](PCB_DESIGN/logic_carriers/HARNESS.csv) cover the Boat and Remote drafts. Carrier contacts and wire sizes are candidates and have no new price quote. R09 still requires a confirmed breakout. R10's historical quantity includes a second ADC, while the current Remote carrier connects one joystick ADC. The [older combined carrier list](PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv) and Open Echo quote remain historical. Sonar development is frozen. The snapshot totals below are unchanged.
 
 ## Summary
 

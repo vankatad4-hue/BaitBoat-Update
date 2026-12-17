@@ -46,18 +46,44 @@ The [BOM](BOM.csv) lists one candidate cable housing for each of the 23 JST head
 | VHR-2N | J9 | J14 | Boat receives 5 V here. Remote feeds the display here. Verify the source and load before connection. |
 | VHR-7N | J7 | J9 | The nRF carrier pin order matches. Verify the module ends separately. |
 
-These are carrier-side candidates from the JST [VH](https://www.jst.com/wp-content/uploads/2021/08/eVH-new.pdf), [XH](https://www.jst.com/wp-content/uploads/2025/06/eXH.pdf), [PH](https://www.jst.com/wp-content/uploads/2021/08/ePH-new.pdf) and [ZH](https://www.jst.com/wp-content/uploads/2021/01/eZH-new.pdf) drawings. Select contacts after confirming wire gauge, insulation diameter and tooling. Blank housing fields cover other parts, including the DevKit sockets and isolation link. Labels cannot physically prevent a swap.
+### Candidate crimp contacts
+
+The carrier ends have 133 cavities. The schedule allocates 132 contacts, leaving **Remote J1.1 empty** while the Waveshare supply remains unresolved. The count excludes spares, module ends, DevKit sockets and JP1. No carrier wiring is released for assembly.
+
+| JST drawing | Contact | Qty | Allowed AWG | Allowed insulation OD (mm) | Proposed AWG / OD (mm) |
+| --- | --- | ---: | --- | --- | --- |
+| [VH](https://www.jst.com/wp-content/uploads/2021/08/eVH-new.pdf#page=2) | SVH-21T-P1.1 | 44 | 22–18 | 1.7–3.0 | 22 / 1.80 ±0.05 |
+| [XH](https://www.jst.com/wp-content/uploads/2025/06/eXH.pdf#page=3) | SXH-001T-P0.6 | 70 | 28–22 | 0.9–1.9 | 26 / 1.00 ±0.05 |
+| [PH](https://www.jst.com/wp-content/uploads/2021/08/ePH-new.pdf#page=2) | SPH-002T-P0.5S | 14 | 30–24 | 0.8–1.5 | 26 / 1.00 ±0.05 |
+| [ZH](https://www.jst.com/wp-content/uploads/2021/01/eZH-new.pdf#page=2) | SZH-002T-P0.5 | 4 | 28–26 | 0.8–1.1 | 26 / 1.00 ±0.05 |
+
+These two stranded-wire sizes are planning choices. Confirm conductor area, insulation tolerance, cable length, voltage drop and [tooling for the exact terminal packaging](https://www.jst.com/wp-content/uploads/2025/12/eCRIMPING_MACHINES_AND_TOOLS.pdf). Check crimp height, retention and continuity on samples. Do not crimp a thin factory pigtail into a VH terminal outside its range. Plan a separate transition where the module cable needs finer wire. Labels cannot physically prevent a swap.
 
 ## Adapter endpoint evidence
 
-The schedule uses carrier-side pin numbers. **Vendor pad** and **Vendor header** identify a location in the linked manufacturer documentation. **Signal label** identifies a functional endpoint whose physical connector position remains unverified. **Unmapped** requires a selected module or harness drawing. The project DevKit crosswalk remains a candidate pending board inspection.
+The schedule uses carrier-side pin numbers. **Vendor pad** and **Vendor header** identify a location in the linked manufacturer documentation. **Seller drawing** applies only to the named listing. **Signal label** identifies a functional endpoint whose physical connector position remains unverified. **Unmapped** requires a selected module or harness drawing. The project DevKit crosswalk remains a candidate pending board inspection.
 
 - The [Ebyte E22-900T22S drawing](https://www.ebyte.com/product/1587.html) identifies RXD 22, TXD 23, AUX 24, VCC 25, M0 20, M1 21 and NRST 1. Host TX connects to RXD. Use the vendor land pattern and connect all required ground pads on a reviewed breakout. These pad numbers do not describe an arbitrary cable or other E22 variant.
-- The [NXP SC18IS606-EVB guide](https://www.nxp.com/document/guide/sc18is606-bridge-evaluation-boards:GS-SC18IS606-EVB) identifies JP2.5 as 3.3 V, JP2.4 as ground, JP2.6 as SDA and JP2.3 as SCL. The SPI signals use separate JP1. Check its orientation against the board drawing. Set A2/A1/A0 low for the firmware's 7-bit 0x28 address. SS0 connects to nRF CSN, and CE is on the separate MCP23017.
-- The SC16IS750 breakout remains unselected. Its UART TX goes to E22 RXD, and UART RX receives E22 TXD. The [NXP demo-board manual](https://www.nxp.com/docs/en/user-manual/UM11988.pdf) lists address straps. The firmware expects 7-bit 0x48 and assumes a 1.8432 MHz clock. The manual's 0x90 write-address byte corresponds to 0x48 when A1 and A0 are high. Verify the actual oscillator and GPIO reset behavior.
+- Boat J7 and Remote J9 use the [Sirius i5344 / 11020025 seller drawing](https://www.sirius-pcb.com/download/YTozOntzOjY6Im9iamVjdCI7czo4OiJwcm9kdWN0cyI7czo5OiJmaWxlX3R5cGUiO3M6OToiZG9jdW1lbnRzIjtzOjc6ImZpbGVfaWQiO3M6NToiMjIxNjYiO30%3D#page=2). In the drawing's top view, carrier positions 1–7 go to 2, 1, 5, 6, 7, 4, 3 respectively. Leave IRQ 8 unused. Verify pin 1 and the antenna connector on each module.
+- Remote J10 splits across two headers on the [NXP SC18IS606-EVB, UM11666 tables 2–4](https://www.nxp.com/docs/en/user-manual/UM11666.pdf#page=5). J10.1–4 go to JP2 pins 5, 4, 6, 3. J10.5–8 go to JP1 pins 2, 3, 4, 7. Fit all three JP3 links for 7-bit 0x28. Review JP4 pull-ups against the complete bus. Leave JP1.5 and JP1.6 off the cable.
 - The [HGLRC M100 PRO](https://www.hglrc.com/products/hglrc-m100-pro-gps) lists a 3.6–5.5 V input, UBX at 115200 baud, a QMC5883L and a six-pin SH1.0 cable. Verify the cable order and I²C voltage before connecting it. Host GNSS TX connects to module RX.
+- Boat J4.1 goes to **VIN** on the [Ardboard GY-91](https://www.ardboard.com/index.php?product_id=512&route=product/product). Its 3V3 pin is a regulator output. Check regulator headroom with the 3.3 V sensor supply. J5 targets an [INA231](https://www.ti.com/lit/ds/symlink/ina231.pdf#page=20) at 0x40 with A0/A1 low for voltage monitoring only. J6 targets the [Waveshare 15391](https://www.waveshare.com/mcp23017-io-expansion-board.htm) at 0x27. Adapt the four carrier wires by label to the six-pin PH2.0 lead, leaving INTA and INTB unused.
+- The [Adafruit MCP23017 #5346](https://learn.adafruit.com/adafruit-mcp23017-i2c-gpio-expander/pinouts) candidates on Remote J6/J7 require 0x20 and 0x21 respectively. Close only D0 on the second board. Use VIN on both. The [Adafruit ADS1115 #1085](https://learn.adafruit.com/adafruit-4-channel-adc-breakouts/pinouts) defaults to 0x48, which conflicts with J11. Verify that the exact ADC revision exposes ADDR and configure 0x4A before sharing the bus. Keep the ADC A+ output clear of VIN. Check the combined pull-ups before populating R7/R8.
 - The [TI ADS1115 data sheet](https://www.ti.com/lit/ds/symlink/ads1115.pdf) identifies ADDR=SDA as 0x4A. Check the breakout strap and keep analog inputs within the supply limits. The selected ±4.096 V gain does not permit inputs above VDD.
 - The [Waveshare standard-board schematic](https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4.3/ESP32-S3-Touch-LCD-4.3-Sch.pdf) and [FAQ](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3/FAQ) describe H7/H8. Keep J1.1 disconnected until H8 selection, 3.3 V capacity and sequencing are verified.
+
+### Remote J11 clock and address
+
+The [NXP SC16IS750](https://www.nxp.com/docs/en/data-sheet/SC16IS740_750_760.pdf#page=18) uses the oscillator divided by 16, the prescaler and the UART divisor. Startup verifies the divide-by-one setting, divisor bank, latch values and return to 8N1 before enabling the FIFO. Register readback cannot identify the oscillator.
+
+| Oscillator | Divisor at 9600 baud | Build selection |
+| --- | ---: | --- |
+| 1.8432 MHz | 12 | Existing default |
+| 14.7456 MHz | 96 | Add `-DFLYTEC_SC16IS750_XTAL_HZ=14745600UL` to the Remote build flags only for a matching board |
+
+The [SparkFun BOB-09981 v1.3 design](https://github.com/sparkfun/SC16IS750_Breakout/tree/v_1.3/Hardware) is a 14.7456 MHz reference. Divisor 12 on that board gives 76,800 baud. The older 12.288 MHz version is outside the two supported clock profiles. No breakout has been confirmed for assembly.
+
+Verify 3.3 V supply and logic, I²C/SPI high and both address straps high for 7-bit 0x48 ([NXP address table](https://www.nxp.com/docs/en/user-manual/UM11988.pdf#page=8), write byte 0x90). Check the IC's IRQ pull-up to 3.3 V (1 kΩ per [NXP table 2](https://www.nxp.com/docs/en/data-sheet/SC16IS740_750_760.pdf#page=9)) even though J11 polls the bridge. Confirm exposed GPIO0–3 and reset defaults. UART TX goes to E22 RXD and UART RX receives E22 TXD. Confirm the actual header order before crimping the far end. The clock setting leaves the RF activation gates unchanged.
 
 ## Review and release gates
 

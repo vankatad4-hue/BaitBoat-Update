@@ -301,6 +301,9 @@ jobs:
           g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -IRemote/source \
             Remote/tests/sc16is750_fifo_budget_r30h_test.cpp -o /tmp/remote_r30h_sc16
           /tmp/remote_r30h_sc16
+          g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -DFLYTEC_SC16IS750_XTAL_HZ=14745600UL \
+            Remote/tests/sc16is750_fifo_budget_r30h_test.cpp -o /tmp/remote_sc16_fast_clock
+          /tmp/remote_sc16_fast_clock
           python3 Boat/tools/verify_r30h_radio_preflight.py
           python3 -m unittest Boat/tests/test_r30h_radio_preflight.py -v
       - name: R62 backup radio pacing and invalid-link fail closed

@@ -1,11 +1,14 @@
 """Regression tests for the independent carrier review rules."""
+from collections import Counter
+import csv
 from dataclasses import replace
+import io
 import unittest
 
 from carrier_model import boat, remote
-from engineering_audit import adapter_target, audit_connections, distance_to_box, overlaps
+from engineering_audit import adapter_target, audit_connections, contact_for, distance_to_box, housing, overlaps, shared_housings
 from remote_stack_audit import study
-from engineering_audit import housing, shared_housings
+from review import tables
 
 
 def change(parts, ref, **changes):
@@ -42,6 +45,40 @@ class CarrierAuditTests(unittest.TestCase):
         changed = change(self.r, "J2", footprint=fp)
         self.assertTrue(any("Cross-board" in e for e in audit_connections(self.b, changed)))
 
+    def test_wire_limits(self):
+        """Reject thin conductors and insulation outside the crimp barrel range."""
+        self.assertFalse(contact_for("VHR-8N").accepts(26, 1.75, 1.85))
+        self.assertFalse(contact_for("XHP-4").accepts(26, 0.85, 1.05))
+        self.assertFalse(contact_for("PHR-4").accepts(26, 1.05, 0.95))
+        self.assertFalse(contact_for("ZHR-4").accepts(26, 0.95, 1.15))
+        self.assertTrue(contact_for("ZHR-4").accepts(26, 0.8, 1.1))
+
+    def test_contact_totals(self):
+        """Count each carrier terminal once and keep the unverified feed empty."""
+        data = tables()
+        harness = list(csv.DictReader(io.StringIO(data["HARNESS.csv"])))
+        bom = list(csv.DictReader(io.StringIO(data["BOM.csv"])))
+        actual = Counter(r["Candidate contact"] for r in harness if r["Candidate contact"])
+        self.assertEqual(actual, {"SVH-21T-P1.1": 44, "SXH-001T-P0.6": 70,
+                                 "SPH-002T-P0.5S": 14, "SZH-002T-P0.5": 4})
+        held = [r for r in harness if r["Carrier end"].startswith("HOLD")]
+        self.assertEqual([(r["Label both ends"], r["Pin"], r["Candidate contact"]) for r in held],
+                         [("REMOTE-J1", "1", "")])
+        for r in bom:
+            if r["Candidate cable housing"]:
+                pins = [p for p in harness if (p["Board"], p["Reference"]) == (r["Board"], r["Reference"])]
+                self.assertEqual(sum(p["Candidate contact"] == r["Candidate contact"] for p in pins),
+                                 int(r["Planned contacts"]))
+                self.assertEqual(len(pins), int(r["Planned contacts"]) + int(r["Held cavities"]))
+
+    def test_sensor_and_radio_adapters(self):
+        """Protect the GY-91 regulator input and distinguish seller pin references."""
+        self.assertEqual(adapter_target("boat", "J4", 1, "3V3_SENSOR")[0], "GY-91 VIN")
+        for board, ref in (("boat", "J7"), ("remote", "J9")):
+            self.assertEqual(adapter_target(board, ref, 1, "3V3_RF"), ("Sirius i5344 pin 2 VCC", "Seller drawing"))
+        changed = change(self.b, "J3", nets=("5V_MAIN", "GND", "GNSS_RX", "GNSS_TX", "I2C_SCL", "I2C_SDA"))
+        self.assertTrue(any("J3 harness" in e for e in audit_connections(changed, self.r)))
+
     def test_reserved_gpio(self):
         """A reserved DevKit pin cannot silently acquire a connection."""
         p = next(p for p in self.b if p.ref == "J2")
@@ -69,7 +106,7 @@ class CarrierAuditTests(unittest.TestCase):
         self.assertEqual(adapter_target("boat", "J8", 3, "E22_TX"), ("E22 RXD pad 22", "Vendor pad"))
         self.assertEqual(adapter_target("remote", "J12", 4, "E22_RX"), ("E22 TXD pad 23", "Vendor pad"))
         self.assertEqual(adapter_target("remote", "J11", 5, "E22_RX"), ("SC16IS750 RX input", "Signal label"))
-        self.assertEqual(adapter_target("remote", "J10", 8, "NRF_CSN"), ("SC18IS606-EVB JP1 SS0", "Vendor label"))
+        self.assertEqual(adapter_target("remote", "J10", 8, "NRF_CSN"), ("SC18IS606-EVB JP1.7 (-CS0)", "Vendor header"))
         self.assertEqual(adapter_target("remote", "J10", 3, "I2C_SDA")[0], "SC18IS606-EVB JP2.6 (SDA)")
 
     def test_e22_pin_order(self):

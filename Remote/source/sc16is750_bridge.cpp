@@ -3,10 +3,8 @@
 #include "sc16is750_fifo_budget.h"
 
 static constexpr uint8_t REG_RHR_THR_DLL=0x00;
-static constexpr uint8_t REG_IER_DLH=0x01;
 static constexpr uint8_t REG_IIR_FCR=0x02;
 static constexpr uint8_t REG_LCR=0x03;
-static constexpr uint8_t REG_MCR=0x04;
 static constexpr uint8_t REG_LSR=0x05;
 static constexpr uint8_t REG_TXLVL=0x08;
 static constexpr uint8_t REG_RXLVL=0x09;
@@ -46,15 +44,10 @@ bool SC16IS750Bridge::ping() {
 bool SC16IS750Bridge::begin(uint32_t baud) {
     if(commissioningLocked_)return false;
     applicationBeginAttempted_=true;ready_=false;
-    if(baud!=9600) return false; // initial design crystal/divisor validated for 9600
-    // Crystal is 1.8432MHz: divisor = 1.8432MHz/(16*9600)=12.
-    if(!writeReg(REG_IER_DLH,0x00)) return false;
-    if(!writeReg(REG_LCR,0x80)) return false; // DLAB
-    if(!writeReg(REG_RHR_THR_DLL,12)) return false;
-    if(!writeReg(REG_IER_DLH,0)) return false;
-    if(!writeReg(REG_LCR,0x03)) return false; // 8N1
+    if(!r30h_sc16::setupStartupBaud(baud,
+          [this](uint8_t reg,uint8_t& value){return readReg(reg,value);},
+          [this](uint8_t reg,uint8_t value){return writeReg(reg,value);})) return false;
     if(!writeReg(REG_IIR_FCR,0x07)) return false; // enable/reset FIFOs
-    if(!writeReg(REG_MCR,0x00)) return false;
     // GPIO0=M0, GPIO1=M1, GPIO3=/RESET are outputs; GPIO2=AUX input.
     if(!setGpioDirection(r30h_sc16::E22_GPIO_OUTPUT_MASK)) return false;
     uint8_t direction=0,state=0;
@@ -99,7 +92,8 @@ bool SC16IS750Bridge::attachOfflineRecovery(const flytec_rtos::E22CommissioningP
 }
 // Change E22 baud only through the permit-gated helper and verify within the supplied time bound.
 bool SC16IS750Bridge::commissioningBaudVerified(uint32_t crystalHz,uint32_t baud,uint32_t limitMs) {
-    if(!commissioningAllowed()||!limitMs||limitMs>500U||!flytec_rtos::sc16CommissioningDivisor(crystalHz,baud))return false;
+    if(!commissioningAllowed()||crystalHz!=r30h_sc16::XTAL_HZ||!limitMs||limitMs>500U||
+       !flytec_rtos::sc16CommissioningDivisor(crystalHz,baud))return false;
     const uint32_t started=millis();
     auto read=[&](uint8_t r,uint8_t& v){return commissioningAllowed()&&uint32_t(millis()-started)<limitMs&&readReg(r,v);};
     auto write=[&](uint8_t r,uint8_t v){return commissioningAllowed()&&uint32_t(millis()-started)<limitMs&&writeReg(r,v);};

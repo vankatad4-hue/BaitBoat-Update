@@ -12,7 +12,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 from carrier_model import boat, remote
-from engineering_audit import adapter_target, audit_connections, housing
+from engineering_audit import adapter_target, audit_connections, contact_for, housing
 
 HERE = Path(__file__).resolve().parent
 BOARDS = (("boat", boat), ("remote", remote))
@@ -27,20 +27,32 @@ def csv_text(rows):
 
 def tables():
     """Build the BOM and connector schedule from the same model as the CAD."""
-    bom = [["Board", "Reference", "Value", "Footprint", "Population", "Candidate cable housing"]]
+    bom = [["Board", "Reference", "Value", "Footprint", "Population", "Candidate cable housing",
+            "Candidate contact", "Planned contacts", "Held cavities"]]
     harness = [["Board", "Reference", "Interface", "Pin", "Net", "Endpoint target", "Evidence",
-                "Candidate cable housing", "Label both ends"]]
+                "Candidate cable housing", "Label both ends", "Candidate contact",
+                "Candidate AWG", "Nominal insulation OD mm", "Carrier end"]]
     for key, factory in BOARDS:
         _, _, parts, _ = factory()
         for part in sorted(parts, key=lambda a: a.ref):
             population = "DNP" if part.dnp else "PCB pad" if part.ref.startswith("TP") else "Fit candidate"
             mate = housing(part)
-            bom.append([key, part.ref, part.value, part.footprint, population, mate])
+            crimp = contact_for(mate) if mate else None
+            # Leave the H8-dependent supply cavity empty. The other conductors
+            # are a planning count only, not permission to power the bus.
+            held = {1} if (key, part.ref) == ("remote", "J1") else set()
+            counts = [crimp.terminal, len(part.nets) - len(held), len(held)] if crimp else [""] * 3
+            bom.append([key, part.ref, part.value, part.footprint, population, mate, *counts])
             if part.ref.startswith("J"):
                 for pin, net in enumerate(part.nets, 1):
                     target, evidence = adapter_target(key, part.ref, pin, net)
                     label = f"{key.upper()}-{part.ref}" if mate else ""
-                    harness.append([key, part.ref, part.value, pin, net or "NC", target, evidence, mate, label])
+                    wire = [""] * 4
+                    if pin in held:
+                        wire[-1] = "HOLD - leave empty pending H8 and supply verification"
+                    elif crimp:
+                        wire = [crimp.terminal, crimp.awg, f"{crimp.od_mm:.2f}", "Candidate"]
+                    harness.append([key, part.ref, part.value, pin, net or "NC", target, evidence, mate, label, *wire])
     return {"BOM.csv": csv_text(bom), "HARNESS.csv": csv_text(harness)}
 
 
