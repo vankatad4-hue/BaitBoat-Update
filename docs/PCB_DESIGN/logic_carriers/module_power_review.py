@@ -1,4 +1,4 @@
-"""Screen carrier contact currents and nominal Remote power-zone clearances.
+"""Screen carrier currents, shared I2C pull-ups and Remote power-zone clearances.
 
 All currents and envelopes are planning assumptions. This is not a connector,
 thermal, regulator or assembly qualification.
@@ -20,6 +20,36 @@ from shared_path_review import BOAT_PATHS, REMOTE_PATHS
 RATINGS = {"VH": (10.0, "AWG 16"), "XH": (3.0, "AWG 22"),
            "PH": (2.0, "AWG 24"), "ZH": (1.0, "AWG 26")}
 RETURN_INPUT = {"J9.1": "J9.2", "J10.1": "J10.2", "J11.1": "J11.2"}
+# One line on the H7 side of M1. Assume H8=3V3, two #5346 expanders,
+# one #1085 ADC, JP4 links removed, no J11 pulls and R7/R8 unpopulated.
+H7_PULLS = (4700, 10000, 10000, 10000)
+HOST_PULLS = (4700,)  # Other side of M1, LOW load only in the H7 calculation.
+
+
+def i2c_line_budget(local_ohms, far_ohms=(), down_ohms=()):
+    """Estimate one line's pull-up, LOW load, HIGH voltage and RC ceilings.
+
+    TI SLVA689A, equations 1 and 5. Treat M1 as conducting at LOW, but
+    do not collapse the two segments into one RC for the rising edge.
+    This is a nominal sensitivity study, not a bus acceptance test.
+    """
+    local, far, down = map(tuple, (local_ohms, far_ohms, down_ohms))
+    if not local or any(r is None or not math.isfinite(r) or r <= 0 for r in local + far + down):
+        raise ValueError("Provide known positive resistances and at least one local pull-up")
+    conductance = sum(1 / r for r in local)
+    # Conservatively ignore the local pull-down's assistance at VOL=0.4 V.
+    sink_ma = 1000 * (3.3 - 0.4) * (conductance + sum(1 / r for r in far))
+    # The #1085 ADDR-to-SDA strap puts a 10k path to ground on SDA.
+    # Use the divider's final voltage and Thevenin resistance for the
+    # 30%-70% rise. With no pull-down the logarithm reduces to 0.8473.
+    total = conductance + sum(1 / r for r in down)
+    high = conductance / total
+    if high <= 0.7:
+        raise ValueError("Line cannot reach 70 percent of the supply")
+    factor = math.log((high - 0.3) / (high - 0.7))
+    standard_pf, fast_pf = (min(400, ns * 1000 * total / factor)
+                            for ns in (1000, 300))
+    return 1 / conductance, sink_ma, 3.3 * high, standard_pf, fast_pf
 
 
 def pin_net(parts, pin):
@@ -116,7 +146,7 @@ def logic_source_blockers(h8, spare_amps=None, sequencing_verified=False):
                    for _, i in loads) * HEADROOM
     issues = []
     if h8 != "3V3":
-        issues.append("H8 must be verified at 3V3 before connecting J1.1")
+        issues.append("Verify H8 at 3V3 before mating J1, including SDA and SCL")
     if spare_amps is None or not math.isfinite(spare_amps) or spare_amps < required:
         issues.append(f"Verify at least {required:.4f} A spare capacity after onboard loads")
     if not sequencing_verified:
@@ -198,6 +228,15 @@ def report():
                 reference += f" reference, proposed {wire}"
             print(f"  {pin:8} {amps:.4f} A -> {amps*HEADROOM:.4f} A  "
                   f"{reference}, {screen_contact(amps, amps_rating)}")
+    print("\nI2C per line at 3.3 V, nominal only. Actual loads and capacitance unknown.")
+    print("  Boat: OPEN, inventory J3-J6 and DevKit pulls before choosing R3/R4")
+    for label, extra in (("H7 reference subset", ()), ("plus 4k7", (4700,)),
+                         ("plus hypothetical 2k2", (2200,))):
+        for line, down in (("SCL", ()), ("SDA", (10000,))):
+            ohms, ma, high, std, fast = i2c_line_budget(H7_PULLS + extra, HOST_PULLS, down)
+            print(f"  {label} {line}: {ohms:.0f} ohm, {ma:.3f} mA at LOW, "
+                  f"{high:.3f} V HIGH, local 100/400 kHz ceilings {std:.1f}/{fast:.1f} pF"
+                  + (" (exceeds 3 mA reference)" if ma > 3 else ""))
     print("\nRemote carrier planar gaps to SCAD placeholders")
     for name, gap in clearance_rows():
         print(f"  {name:14} {gap:.1f} mm" + (" (plan overlap or contact)" if gap == 0 else ""))
@@ -216,6 +255,35 @@ def report():
 
 class ReviewTests(unittest.TestCase):
     """Check current conservation, screening and geometry failure cases."""
+
+    def test_i2c_segments(self):
+        """Opposite-side pull-ups add sink load without changing the local RC."""
+        local = i2c_line_budget(H7_PULLS)
+        full = i2c_line_budget(H7_PULLS, HOST_PULLS)
+        self.assertAlmostEqual(full[0], 470000 / 241)
+        self.assertAlmostEqual(full[1] - local[1], 2900 / 4700)
+        self.assertEqual(full[2:], local[2:])
+        self.assertEqual(full[3], 400)
+        self.assertAlmostEqual(full[4], 181.56, delta=0.1)
+        self.assertLess(full[1], 3)
+        self.assertGreater(i2c_line_budget(H7_PULLS + (2200,), HOST_PULLS)[1], 3)
+
+    def test_adc_address_loading(self):
+        """The ADDR strap reduces idle voltage and the 400 kHz load ceiling."""
+        _, _, high, _, fast = i2c_line_budget(H7_PULLS, HOST_PULLS, (10000,))
+        self.assertAlmostEqual(high, 3.3 * 241 / 288)
+        self.assertAlmostEqual(fast, 134.5, delta=0.1)
+        self.assertLess(fast, i2c_line_budget(H7_PULLS, HOST_PULLS)[4])
+        with self.assertRaises(ValueError):
+            i2c_line_budget((4700,), down_ohms=(10000,))
+
+    def test_i2c_unknowns(self):
+        """An unknown pull-up cannot silently become an open link."""
+        for invalid in ((), (None,), (0,), (-4700,), (math.nan,), (math.inf,)):
+            with self.assertRaises(ValueError):
+                i2c_line_budget(invalid)
+        with self.assertRaises(ValueError):
+            i2c_line_budget(H7_PULLS, (None,))
 
     def test_contacts(self):
         b = contact_currents(boat()[2], BOAT_PATHS)

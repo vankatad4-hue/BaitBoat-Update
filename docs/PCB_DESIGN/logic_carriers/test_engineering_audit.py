@@ -45,6 +45,18 @@ class CarrierAuditTests(unittest.TestCase):
         changed = change(self.r, "J2", footprint=fp)
         self.assertTrue(any("Cross-board" in e for e in audit_connections(self.b, changed)))
 
+    def test_optional_pullups(self):
+        """Catch fitted, mispowered or additional pull-ups on either line."""
+        for index, parts, refs in ((0, self.b, ("R3", "R4")), (1, self.r, ("R7", "R8"))):
+            for ref in refs:
+                part = next(p for p in parts if p.ref == ref)
+                for altered in (change(parts, ref, dnp=False),
+                                change(parts, ref, nets=(part.nets[0], "5V_MAIN")),
+                                [*parts, replace(part, ref="R99", dnp=False)]):
+                    boards = [self.b, self.r]
+                    boards[index] = altered
+                    self.assertTrue(any("I2C pull-ups" in e for e in audit_connections(*boards)))
+
     def test_wire_limits(self):
         """Reject thin conductors and insulation outside the crimp barrel range."""
         self.assertFalse(contact_for("VHR-8N").accepts(26, 1.75, 1.85))
@@ -64,12 +76,27 @@ class CarrierAuditTests(unittest.TestCase):
         held = [r for r in harness if r["Carrier end"].startswith("HOLD")]
         self.assertEqual([(r["Label both ends"], r["Pin"], r["Candidate contact"]) for r in held],
                          [("REMOTE-J1", "1", "")])
+        self.assertEqual([r["Pin"] for r in harness if r["Label both ends"] == "REMOTE-J1"
+                          and "keep J1 unplugged" in r["Carrier end"]], ["2", "3", "4"])
         for r in bom:
             if r["Candidate cable housing"]:
                 pins = [p for p in harness if (p["Board"], p["Reference"]) == (r["Board"], r["Reference"])]
                 self.assertEqual(sum(p["Candidate contact"] == r["Candidate contact"] for p in pins),
                                  int(r["Planned contacts"]))
                 self.assertEqual(len(pins), int(r["Planned contacts"]) + int(r["Held cavities"]))
+
+    def test_adafruit_headers(self):
+        """Check all header positions, including reversed axes and SDA/SCL."""
+        expected = {
+            "J6": "JP5.1 JP5.2 JP5.4 JP5.3 JP2.1 JP2.2 JP2.3 JP2.4 "
+                  "JP6.1 JP6.2 JP6.3 JP6.4 JP6.5 JP6.6 JP6.7",
+            "J7": "JP5.1 JP5.2 JP5.4 JP5.3 JP2.1 JP2.5",
+            "J8": "JP2.1 JP2.2 JP2.4 JP2.3 JP1.5 JP1.4 JP1.3 JP1.2",
+        }
+        for ref, positions in expected.items():
+            nets = next(p.nets for p in self.r if p.ref == ref)
+            targets = [adapter_target("remote", ref, i, net)[0] for i, net in enumerate(nets, 1)]
+            self.assertEqual([t.split()[-2] for t in targets], positions.split())
 
     def test_sensor_and_radio_adapters(self):
         """Protect the GY-91 regulator input and distinguish seller pin references."""

@@ -4,6 +4,8 @@ This file is the project revision log and preserves the milestone history former
 
 ## Current project revision
 
+- **2026-12-17** Mapped J6–J8 to the Adafruit PCB header references and added a [shared I²C review](docs/PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md#shared-i2c-lines). Keep Remote J1 unplugged until H8, supply and signal-line checks pass. Both carriers retain unpopulated optional pull-ups.
+
 - **2026-12-17** Updated the [carrier harness and crimp plan](docs/PCB_DESIGN/logic_carriers/README.md#candidate-crimp-contacts) and added SC16IS750 startup readback for two oscillator profiles. The 1.8432 MHz default, 9600 baud startup and production activation gates are unchanged. Boat VER014 and Remote VER028 remain the release markers.
 
 - **2026-12-17** Added candidate mating housings and cable labels for all 23 carrier JST headers. [Cross-board checks](docs/PCB_DESIGN/logic_carriers/README.md#cable-labels-and-mating-housings) cover six plug pairs, including the E22 and I²C wiring differences. All 29 portable tests passed locally.

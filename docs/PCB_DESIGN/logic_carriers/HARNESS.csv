@@ -85,9 +85,9 @@ boat,J9,5V input,2,GND,Check selected harness or module,Unmapped,VHR-2N,BOAT-J9,
 boat,JP1,5V USB isolation link,1,5V_MAIN,Removable 5V isolation link,Carrier link,,,,,,
 boat,JP1,5V USB isolation link,2,DEVKIT_5V,Removable 5V isolation link,Carrier link,,,,,,
 remote,J1,Waveshare I2C adapter,1,3V3_LOGIC,Waveshare H7 VCC only after H8 verification,Signal label,XHP-4,REMOTE-J1,,,,HOLD - leave empty pending H8 and supply verification
-remote,J1,Waveshare I2C adapter,2,GND,Waveshare H7 GND,Signal label,XHP-4,REMOTE-J1,SXH-001T-P0.6,26,1.00,Candidate
-remote,J1,Waveshare I2C adapter,3,I2C_SDA,Waveshare H7 SDA,Signal label,XHP-4,REMOTE-J1,SXH-001T-P0.6,26,1.00,Candidate
-remote,J1,Waveshare I2C adapter,4,I2C_SCL,Waveshare H7 SCL,Signal label,XHP-4,REMOTE-J1,SXH-001T-P0.6,26,1.00,Candidate
+remote,J1,Waveshare I2C adapter,2,GND,Waveshare H7 GND,Signal label,XHP-4,REMOTE-J1,SXH-001T-P0.6,26,1.00,Candidate - keep J1 unplugged pending H8 3V3 and backfeed checks
+remote,J1,Waveshare I2C adapter,3,I2C_SDA,Waveshare H7 SDA,Signal label,XHP-4,REMOTE-J1,SXH-001T-P0.6,26,1.00,Candidate - keep J1 unplugged pending H8 3V3 and backfeed checks
+remote,J1,Waveshare I2C adapter,4,I2C_SCL,Waveshare H7 SCL,Signal label,XHP-4,REMOTE-J1,SXH-001T-P0.6,26,1.00,Candidate - keep J1 unplugged pending H8 3V3 and backfeed checks
 remote,J10,SC18IS606 adapter,1,3V3_LOGIC,SC18IS606-EVB JP2.5 (3V3),Vendor header,PHR-8,REMOTE-J10,SPH-002T-P0.5S,26,1.00,Candidate
 remote,J10,SC18IS606 adapter,2,GND,SC18IS606-EVB JP2.4 (GND),Vendor header,PHR-8,REMOTE-J10,SPH-002T-P0.5S,26,1.00,Candidate
 remote,J10,SC18IS606 adapter,3,I2C_SDA,SC18IS606-EVB JP2.6 (SDA),Vendor header,PHR-8,REMOTE-J10,SPH-002T-P0.5S,26,1.00,Candidate
@@ -96,7 +96,7 @@ remote,J10,SC18IS606 adapter,5,NRF_SCK,SC18IS606-EVB JP1.2 (SPICLK),Vendor heade
 remote,J10,SC18IS606 adapter,6,NRF_MOSI,SC18IS606-EVB JP1.3 (MOSI),Vendor header,PHR-8,REMOTE-J10,SPH-002T-P0.5S,26,1.00,Candidate
 remote,J10,SC18IS606 adapter,7,NRF_MISO,SC18IS606-EVB JP1.4 (MISO),Vendor header,PHR-8,REMOTE-J10,SPH-002T-P0.5S,26,1.00,Candidate
 remote,J10,SC18IS606 adapter,8,NRF_CSN,SC18IS606-EVB JP1.7 (-CS0),Vendor header,PHR-8,REMOTE-J10,SPH-002T-P0.5S,26,1.00,Candidate
-remote,J11,SC16IS750 adapter,1,3V3_LOGIC,SC16IS750 VCC,Signal label,XHP-10,REMOTE-J11,SXH-001T-P0.6,26,1.00,Candidate
+remote,J11,SC16IS750 adapter,1,3V3_LOGIC,SC16IS750 verified 3V3 input only (confirm regulator path),Signal label,XHP-10,REMOTE-J11,SXH-001T-P0.6,26,1.00,Candidate
 remote,J11,SC16IS750 adapter,2,GND,SC16IS750 GND,Signal label,XHP-10,REMOTE-J11,SXH-001T-P0.6,26,1.00,Candidate
 remote,J11,SC16IS750 adapter,3,I2C_SDA,SC16IS750 SDA,Signal label,XHP-10,REMOTE-J11,SXH-001T-P0.6,26,1.00,Candidate
 remote,J11,SC16IS750 adapter,4,I2C_SCL,SC16IS750 SCL,Signal label,XHP-10,REMOTE-J11,SXH-001T-P0.6,26,1.00,Candidate
@@ -142,35 +142,35 @@ remote,J5,Right keys,6,KEY_LIGHT,Check selected harness or module,Unmapped,XHP-9
 remote,J5,Right keys,7,KEY_SPEED,Check selected harness or module,Unmapped,XHP-9,REMOTE-J5,SXH-001T-P0.6,26,1.00,Candidate
 remote,J5,Right keys,8,KEY_BACK,Check selected harness or module,Unmapped,XHP-9,REMOTE-J5,SXH-001T-P0.6,26,1.00,Candidate
 remote,J5,Right keys,9,KEY_OK,Check selected harness or module,Unmapped,XHP-9,REMOTE-J5,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,1,3V3_LOGIC,MCP23017 0x20 VIN,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,2,GND,MCP23017 0x20 GND,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,3,I2C_SDA,MCP23017 0x20 SDA,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,4,I2C_SCL,MCP23017 0x20 SCL,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,5,KEY_MENU,MCP23017 0x20 GPA0,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,6,KEY_CAL,MCP23017 0x20 GPA1,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,7,KEY_HOME,MCP23017 0x20 GPA2,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,8,KEY_STOP,MCP23017 0x20 GPA3,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,9,KEY_HL,MCP23017 0x20 GPB0,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,10,KEY_HR,MCP23017 0x20 GPB1,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,11,KEY_KL,MCP23017 0x20 GPB2,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,12,KEY_KR,MCP23017 0x20 GPB3,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,13,KEY_LIGHT,MCP23017 0x20 GPB4,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,14,KEY_SPEED,MCP23017 0x20 GPB5,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J6,MCP 0x20 adapter,15,KEY_BACK,MCP23017 0x20 GPB6,Signal label,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
-remote,J7,MCP 0x21 adapter,1,3V3_LOGIC,MCP23017 0x21 VIN,Signal label,XHP-6,REMOTE-J7,SXH-001T-P0.6,26,1.00,Candidate
-remote,J7,MCP 0x21 adapter,2,GND,MCP23017 0x21 GND,Signal label,XHP-6,REMOTE-J7,SXH-001T-P0.6,26,1.00,Candidate
-remote,J7,MCP 0x21 adapter,3,I2C_SDA,MCP23017 0x21 SDA,Signal label,XHP-6,REMOTE-J7,SXH-001T-P0.6,26,1.00,Candidate
-remote,J7,MCP 0x21 adapter,4,I2C_SCL,MCP23017 0x21 SCL,Signal label,XHP-6,REMOTE-J7,SXH-001T-P0.6,26,1.00,Candidate
-remote,J7,MCP 0x21 adapter,5,NRF_CE,MCP23017 0x21 GPA0,Signal label,XHP-6,REMOTE-J7,SXH-001T-P0.6,26,1.00,Candidate
-remote,J7,MCP 0x21 adapter,6,KEY_OK,MCP23017 0x21 GPA4,Signal label,XHP-6,REMOTE-J7,SXH-001T-P0.6,26,1.00,Candidate
-remote,J8,ADS1115 adapter,1,3V3_LOGIC,ADS1115 VIN,Signal label,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
-remote,J8,ADS1115 adapter,2,GND,ADS1115 GND,Signal label,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
-remote,J8,ADS1115 adapter,3,I2C_SDA,ADS1115 SDA,Signal label,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
-remote,J8,ADS1115 adapter,4,I2C_SCL,ADS1115 SCL,Signal label,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
-remote,J8,ADS1115 adapter,5,ADC_LX,ADS1115 AIN0,Signal label,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
-remote,J8,ADS1115 adapter,6,ADC_LY,ADS1115 AIN1,Signal label,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
-remote,J8,ADS1115 adapter,7,ADC_RX,ADS1115 AIN2,Signal label,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
-remote,J8,ADS1115 adapter,8,ADC_RY,ADS1115 AIN3,Signal label,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,1,3V3_LOGIC,Adafruit #5346 MCP23017 0x20 JP5.1 (VIN),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,2,GND,Adafruit #5346 MCP23017 0x20 JP5.2 (GND),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,3,I2C_SDA,Adafruit #5346 MCP23017 0x20 JP5.4 (SDA),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,4,I2C_SCL,Adafruit #5346 MCP23017 0x20 JP5.3 (SCL),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,5,KEY_MENU,Adafruit #5346 MCP23017 0x20 JP2.1 (GPA0),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,6,KEY_CAL,Adafruit #5346 MCP23017 0x20 JP2.2 (GPA1),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,7,KEY_HOME,Adafruit #5346 MCP23017 0x20 JP2.3 (GPA2),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,8,KEY_STOP,Adafruit #5346 MCP23017 0x20 JP2.4 (GPA3),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,9,KEY_HL,Adafruit #5346 MCP23017 0x20 JP6.1 (GPB0),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,10,KEY_HR,Adafruit #5346 MCP23017 0x20 JP6.2 (GPB1),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,11,KEY_KL,Adafruit #5346 MCP23017 0x20 JP6.3 (GPB2),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,12,KEY_KR,Adafruit #5346 MCP23017 0x20 JP6.4 (GPB3),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,13,KEY_LIGHT,Adafruit #5346 MCP23017 0x20 JP6.5 (GPB4),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,14,KEY_SPEED,Adafruit #5346 MCP23017 0x20 JP6.6 (GPB5),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J6,MCP 0x20 adapter,15,KEY_BACK,Adafruit #5346 MCP23017 0x20 JP6.7 (GPB6),Vendor PCB reference,XHP-15,REMOTE-J6,SXH-001T-P0.6,26,1.00,Candidate
+remote,J7,MCP 0x21 adapter,1,3V3_LOGIC,Adafruit #5346 MCP23017 0x21 JP5.1 (VIN),Vendor PCB reference,XHP-6,REMOTE-J7,SXH-001T-P0.6,26,1.00,Candidate
+remote,J7,MCP 0x21 adapter,2,GND,Adafruit #5346 MCP23017 0x21 JP5.2 (GND),Vendor PCB reference,XHP-6,REMOTE-J7,SXH-001T-P0.6,26,1.00,Candidate
+remote,J7,MCP 0x21 adapter,3,I2C_SDA,Adafruit #5346 MCP23017 0x21 JP5.4 (SDA),Vendor PCB reference,XHP-6,REMOTE-J7,SXH-001T-P0.6,26,1.00,Candidate
+remote,J7,MCP 0x21 adapter,4,I2C_SCL,Adafruit #5346 MCP23017 0x21 JP5.3 (SCL),Vendor PCB reference,XHP-6,REMOTE-J7,SXH-001T-P0.6,26,1.00,Candidate
+remote,J7,MCP 0x21 adapter,5,NRF_CE,Adafruit #5346 MCP23017 0x21 JP2.1 (GPA0),Vendor PCB reference,XHP-6,REMOTE-J7,SXH-001T-P0.6,26,1.00,Candidate
+remote,J7,MCP 0x21 adapter,6,KEY_OK,Adafruit #5346 MCP23017 0x21 JP2.5 (GPA4),Vendor PCB reference,XHP-6,REMOTE-J7,SXH-001T-P0.6,26,1.00,Candidate
+remote,J8,ADS1115 adapter,1,3V3_LOGIC,Adafruit #1085 ADS1115 0x4A JP2.1 (VIN),Vendor PCB reference,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
+remote,J8,ADS1115 adapter,2,GND,Adafruit #1085 ADS1115 0x4A JP2.2 (GND),Vendor PCB reference,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
+remote,J8,ADS1115 adapter,3,I2C_SDA,Adafruit #1085 ADS1115 0x4A JP2.4 (SDA),Vendor PCB reference,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
+remote,J8,ADS1115 adapter,4,I2C_SCL,Adafruit #1085 ADS1115 0x4A JP2.3 (SCL),Vendor PCB reference,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
+remote,J8,ADS1115 adapter,5,ADC_LX,Adafruit #1085 ADS1115 0x4A JP1.5 (AIN0),Vendor PCB reference,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
+remote,J8,ADS1115 adapter,6,ADC_LY,Adafruit #1085 ADS1115 0x4A JP1.4 (AIN1),Vendor PCB reference,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
+remote,J8,ADS1115 adapter,7,ADC_RX,Adafruit #1085 ADS1115 0x4A JP1.3 (AIN2),Vendor PCB reference,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
+remote,J8,ADS1115 adapter,8,ADC_RY,Adafruit #1085 ADS1115 0x4A JP1.2 (AIN3),Vendor PCB reference,XHP-8,REMOTE-J8,SXH-001T-P0.6,26,1.00,Candidate
 remote,J9,nRF adapter,1,3V3_RF,Sirius i5344 pin 2 VCC,Seller drawing,VHR-7N,REMOTE-J9,SVH-21T-P1.1,22,1.80,Candidate
 remote,J9,nRF adapter,2,GND,Sirius i5344 pin 1 GND,Seller drawing,VHR-7N,REMOTE-J9,SVH-21T-P1.1,22,1.80,Candidate
 remote,J9,nRF adapter,3,NRF_SCK,Sirius i5344 pin 5 SCK,Seller drawing,VHR-7N,REMOTE-J9,SVH-21T-P1.1,22,1.80,Candidate

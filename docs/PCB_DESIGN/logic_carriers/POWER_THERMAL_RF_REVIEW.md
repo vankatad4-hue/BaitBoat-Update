@@ -93,11 +93,29 @@ The [proposed wire sizes](README.md#candidate-crimp-contacts) differ from these 
 
 ### Remote logic supply hold
 
-H7 VCC depends on the H8 selection in the reference schematic. Confirm the exact board revision and select and verify 3V3 before connecting H7 VCC to carrier J1.1. A 5 V selection could apply 5 V to the carrier's 3V3_LOGIC rail. Leave J1.1 disconnected until the selection, polarity, and spare capacity are established.
+**Keep the entire Remote J1 plug disconnected.** H8 sets H7 VCC and the external SDA/SCL pull-up voltage in the [standard Waveshare schematic, sheet 1](https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4.3/ESP32-S3-Touch-LCD-4.3-Sch.pdf#page=1). Even with J1.1 empty, a 5 V selection could raise the data and clock lines above the intended 3.3 V domain. Verify the exact board, H8 at 3.3 V, polarity and startup/shutdown behavior before connection.
 
 The reference board lists an 800 mA regulator. Its total rating does not establish available external current. The planning gate requires at least 125 mA of verified spare 3.3 V capacity after onboard loads, plus verified sequencing and backfeed behavior. Check the I²C voltage domains and pull-ups as well. If capacity is insufficient, review a separate regulated supply and an isolated J1.1 connection. Never join regulator outputs.
 
 J14 must feed a verified 5 V input on the Waveshare board through an appropriate adapter. Do not connect 5 V to the single-cell battery connector. The 1S4P pack, charger and converters remain external and unselected. Confirm input protection, charging behavior and low-battery operation against the actual parts.
+
+### Shared I2C lines
+
+The [calculation](module_power_review.py) models the two Remote lines separately at nominal 3.3 V. These scenarios guide component selection. They do not establish the actual bus speed or capacitance.
+
+- On the Waveshare reference, M1 separates the host and H7 segments. R99–R102 give one 4.7 kΩ pull-up per line per side. The estimate counts both sides when driven LOW and models only the external segment during rise.
+- The [candidate Adafruit layouts](README.md#adapter-endpoint-evidence) add one 10 kΩ pull-up per line on each of J6, J7 and J8. The ADC's JP2.5 to JP2.4 strap also connects a 10 kΩ branch of R1 from SDA to ground. That reduces SDA's final HIGH voltage and slows its rise through the logic thresholds.
+- The model assumes both [SC18IS606-EVB JP4 links](https://www.nxp.com/docs/en/user-manual/UM11666.pdf#page=5) removed, no J11 bus pull-ups and carrier R7/R8 empty. The fitted EVB jumper state and bridge revisions remain unknown. The two extra loads below are sensitivity examples, not JP4 values.
+
+| External pull-ups per line | Parallel pull-up | LOW load at 0.4 V | SDA HIGH | SCL / SDA maximum local pF at 400 kHz |
+| --- | ---: | ---: | ---: | ---: |
+| H7 and J6–J8 only | 1950 Ω | 2.104 mA | 2.761 V | 181.6 / 134.5 |
+| Add one 4.7 kΩ per line | 1378 Ω | 2.721 mA | 2.900 V | 256.9 / 210.9 |
+| Add one 2.2 kΩ per line instead | 1034 Ω | **3.422 mA** | 2.991 V | 342.5 / 297.0 |
+
+Using [TI SLVA689A, section 2](https://www.ti.com/lit/an/slva689/slva689.pdf#page=3), the screening limits are 3 mA at 0.4 V and 1000/300 ns rise for Standard/Fast mode, capped at 400 pF. The LOW estimate conservatively ignores the pull-down's assistance. The local rise uses the divider's Thévenin resistance and the time from 30% to 70% of supply. All three 100 kHz estimates reach the 400 pF cap. The 2.2 kΩ scenario exceeds the current reference at either rate.
+
+Verify the weakest device's actual thresholds and sink limit, component tolerances, shifter behavior, other populated loads, wiring capacitance and the ADC hold time. Check both sides of M1 under load. Keep R7/R8 empty. On Boat, inventory the DevKit, J3 compass, J4 GY-91, J5 INA231 and J6 MCP pull-ups and their rails before choosing R3/R4. Leave those positions empty too. Do not infer compass logic voltage from J3's 5 V supply.
 
 ### Boat supply and USB
 

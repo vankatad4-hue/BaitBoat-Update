@@ -43,7 +43,7 @@ SC18_TARGETS = {
     "NRF_CSN": ("SC18IS606-EVB JP1.7 (-CS0)", "Vendor header"),
 }
 SC16_TARGETS = {
-    "3V3_LOGIC": "SC16IS750 VCC", "GND": "SC16IS750 GND",
+    "3V3_LOGIC": "SC16IS750 verified 3V3 input only (confirm regulator path)", "GND": "SC16IS750 GND",
     "I2C_SDA": "SC16IS750 SDA", "I2C_SCL": "SC16IS750 SCL",
     "E22_TX": "SC16IS750 TX output", "E22_RX": "SC16IS750 RX input",
     "E22_M0": "SC16IS750 GPIO0", "E22_M1": "SC16IS750 GPIO1",
@@ -60,6 +60,11 @@ BUTTON_PINS = {
     "KEY_HL": "GPB0", "KEY_HR": "GPB1", "KEY_KL": "GPB2", "KEY_KR": "GPB3",
     "KEY_LIGHT": "GPB4", "KEY_SPEED": "GPB5", "KEY_BACK": "GPB6",
 }
+# Adafruit Eagle header identifiers, not IC pad numbers or JST positions.
+ADAFRUIT_BUS = {"3V3_LOGIC": (1, "VIN"), "GND": (2, "GND"),
+                "I2C_SDA": (4, "SDA"), "I2C_SCL": (3, "SCL")}
+ADC_HEADERS = {"ADC_LX": (5, "AIN0"), "ADC_LY": (4, "AIN1"),
+               "ADC_RX": (3, "AIN2"), "ADC_RY": (2, "AIN3")}
 
 
 @dataclass(frozen=True)
@@ -148,11 +153,21 @@ def adapter_target(board, ref, pin, net):
         supply = "VIN" if ref == "J4" else "VCC"
         label = supply if net == "3V3_SENSOR" else I2C_TARGETS[net]
         return f"{module} {label}", "Signal label"
-    if (board, ref) in (("remote", "J6"), ("remote", "J7")):
-        module = "MCP23017 0x20" if ref == "J6" else "MCP23017 0x21"
-        common = {"3V3_LOGIC": "VIN", **I2C_TARGETS}
-        pins = BUTTON_PINS if ref == "J6" else {"NRF_CE": "GPA0", "KEY_OK": "GPA4"}
-        return f"{module} {({**common, **pins})[net]}", "Signal label"
+    if board == "remote" and ref in ("J6", "J7", "J8"):
+        module = {"J6": "#5346 MCP23017 0x20", "J7": "#5346 MCP23017 0x21",
+                  "J8": "#1085 ADS1115 0x4A"}[ref]
+        if net in ADAFRUIT_BUS:
+            header = "JP2" if ref == "J8" else "JP5"
+            position, name = ADAFRUIT_BUS[net]
+        elif ref == "J8":
+            header = "JP1"
+            position, name = ADC_HEADERS[net]
+        else:
+            pins = BUTTON_PINS if ref == "J6" else {"NRF_CE": "GPA0", "KEY_OK": "GPA4"}
+            name = pins[net]
+            header = {"GPA": "JP2", "GPB": "JP6"}[name[:3]]
+            position = int(name[3:]) + 1
+        return f"Adafruit {module} {header}.{position} ({name})", "Vendor PCB reference"
     if (board, ref) == ("boat", "J3"):
         labels = {"5V_MAIN": "M100 PRO VCC", "GND": "M100 PRO GND",
                   "GNSS_TX": "M100 PRO RX", "GNSS_RX": "M100 PRO TX",
@@ -162,12 +177,6 @@ def adapter_target(board, ref, pin, net):
         labels = {"3V3_LOGIC": "Waveshare H7 VCC only after H8 verification",
                   "GND": "Waveshare H7 GND", "I2C_SDA": "Waveshare H7 SDA",
                   "I2C_SCL": "Waveshare H7 SCL"}
-        return labels[net], "Signal label"
-    if (board, ref) == ("remote", "J8"):
-        labels = {"3V3_LOGIC": "ADS1115 VIN", "GND": "ADS1115 GND",
-                  "I2C_SDA": "ADS1115 SDA", "I2C_SCL": "ADS1115 SCL",
-                  "ADC_LX": "ADS1115 AIN0", "ADC_LY": "ADS1115 AIN1",
-                  "ADC_RX": "ADS1115 AIN2", "ADC_RY": "ADS1115 AIN3"}
         return labels[net], "Signal label"
     return "Check selected harness or module", "Unmapped"
 
@@ -251,6 +260,15 @@ def audit_connections(boat_parts, remote_parts):
             expected.discard("5V_E22" if label == "Boat" else "5V_MAIN")
         require(ref in parts and set(parts[ref].nets) == expected,
                 f"{label} {ref} adapter endpoint coverage changed")
+    # Modules may already supply parallel pull-ups. Recheck the whole bus
+    # before fitting either optional part or adding any other line resistor.
+    for label, parts, rail, scl, sda in (("Boat", b, "3V3_SENSOR", "R3", "R4"),
+                                        ("Remote", r, "3V3_LOGIC", "R7", "R8")):
+        pulls = {p.ref: (p.nets, p.value, p.dnp) for p in parts.values()
+                 if p.kind == "R" and {"I2C_SCL", "I2C_SDA"}.intersection(p.nets)}
+        require(pulls == {scl: (("I2C_SCL", rail), "4k7 DNP", True),
+                          sda: (("I2C_SDA", rail), "4k7 DNP", True)},
+                f"{label} I2C pull-ups must stay unpopulated on the planned 3.3 V rail")
     for label, parts, ce, csn in (("Boat", b, "R1", "R2"), ("Remote", r, "R5", "R6")):
         require(parts[ce].nets == ("NRF_CE", "GND") and parts[ce].value == "47k" and not parts[ce].dnp,
                 f"{label} CE default must be fitted pull-down")

@@ -52,6 +52,9 @@ def tables():
                         wire[-1] = "HOLD - leave empty pending H8 and supply verification"
                     elif crimp:
                         wire = [crimp.terminal, crimp.awg, f"{crimp.od_mm:.2f}", "Candidate"]
+                        if (key, part.ref) == ("remote", "J1"):
+                            # H8 also powers the external SDA/SCL pull-ups via H7.
+                            wire[-1] = "Candidate - keep J1 unplugged pending H8 3V3 and backfeed checks"
                     harness.append([key, part.ref, part.value, pin, net or "NC", target, evidence, mate, label, *wire])
     return {"BOM.csv": csv_text(bom), "HARNESS.csv": csv_text(harness)}
 
