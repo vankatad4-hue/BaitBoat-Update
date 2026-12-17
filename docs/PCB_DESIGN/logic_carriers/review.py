@@ -12,7 +12,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 from carrier_model import boat, remote
-from engineering_audit import adapter_target, audit_connections
+from engineering_audit import adapter_target, audit_connections, housing
 
 HERE = Path(__file__).resolve().parent
 BOARDS = (("boat", boat), ("remote", remote))
@@ -27,17 +27,20 @@ def csv_text(rows):
 
 def tables():
     """Build the BOM and connector schedule from the same model as the CAD."""
-    bom = [["Board", "Reference", "Value", "Footprint", "Population"]]
-    harness = [["Board", "Reference", "Interface", "Pin", "Net", "Endpoint target", "Evidence"]]
+    bom = [["Board", "Reference", "Value", "Footprint", "Population", "Candidate cable housing"]]
+    harness = [["Board", "Reference", "Interface", "Pin", "Net", "Endpoint target", "Evidence",
+                "Candidate cable housing", "Label both ends"]]
     for key, factory in BOARDS:
         _, _, parts, _ = factory()
         for part in sorted(parts, key=lambda a: a.ref):
             population = "DNP" if part.dnp else "PCB pad" if part.ref.startswith("TP") else "Fit candidate"
-            bom.append([key, part.ref, part.value, part.footprint, population])
+            mate = housing(part)
+            bom.append([key, part.ref, part.value, part.footprint, population, mate])
             if part.ref.startswith("J"):
                 for pin, net in enumerate(part.nets, 1):
                     target, evidence = adapter_target(key, part.ref, pin, net)
-                    harness.append([key, part.ref, part.value, pin, net or "NC", target, evidence])
+                    label = f"{key.upper()}-{part.ref}" if mate else ""
+                    harness.append([key, part.ref, part.value, pin, net or "NC", target, evidence, mate, label])
     return {"BOM.csv": csv_text(bom), "HARNESS.csv": csv_text(harness)}
 
 

@@ -5,6 +5,7 @@ import unittest
 from carrier_model import boat, remote
 from engineering_audit import adapter_target, audit_connections, distance_to_box, overlaps
 from remote_stack_audit import study
+from engineering_audit import housing, shared_housings
 
 
 def change(parts, ref, **changes):
@@ -23,6 +24,23 @@ class CarrierAuditTests(unittest.TestCase):
     def test_baseline(self):
         """The checked-in harness satisfies the independent contracts."""
         self.assertEqual(audit_connections(self.b, self.r), [])
+
+    def test_mating_parts(self):
+        """Reject a footprint with a pitch inconsistent with the series drawing."""
+        parts = [p for p in self.b + self.r if housing(p)]
+        self.assertEqual(len(parts), 23)
+        for p in parts:
+            with self.assertRaises(ValueError):
+                housing(replace(p, footprint=p.footprint.replace("mm_", "0mm_")))
+
+    def test_cross_board_swaps(self):
+        """Identical plugs can swap control pins or reverse the I2C bus."""
+        pairs = shared_housings(self.b, self.r)
+        self.assertEqual(pairs["J8", "J12"], ("VHR-8N", (1, 5, 6, 7, 8)))
+        self.assertEqual(pairs["J4", "J1"], ("XHP-4", (1, 3, 4)))
+        fp = next(p.footprint for p in self.b if p.ref == "J4")
+        changed = change(self.r, "J2", footprint=fp)
+        self.assertTrue(any("Cross-board" in e for e in audit_connections(self.b, changed)))
 
     def test_reserved_gpio(self):
         """A reserved DevKit pin cannot silently acquire a connection."""

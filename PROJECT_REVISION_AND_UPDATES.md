@@ -4,6 +4,8 @@ This file is the project revision log and preserves the milestone history former
 
 ## Current project revision
 
+- **2026-12-17** Added candidate mating housings and cable labels for all 23 carrier JST headers. [Cross-board checks](docs/PCB_DESIGN/logic_carriers/README.md#cable-labels-and-mating-housings) cover six plug pairs, including the E22 and I²C wiring differences. All 29 portable tests passed locally.
+
 - **Session handoff, 2026-12-15:** Saved the active branch checkpoint and next connector-review tasks in the [continuation checkpoint](docs/CONTINUATION_CHECKPOINT_VER001.md). The last engineering commit passed carrier review and packaging. Physical acceptance remains open.
 
 - **Module adapter review, 2026-12-15:** The [harness schedule](docs/PCB_DESIGN/logic_carriers/HARNESS.csv) now separates manufacturer pin references from candidate signal labels. Added UART direction and adapter-order checks. Physical connector verification remains open.

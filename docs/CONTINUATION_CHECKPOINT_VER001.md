@@ -2130,3 +2130,8 @@ The Boat is **build-verified but hardware-incomplete**. Current branch: `platfor
 - The [harness schedule](PCB_DESIGN/logic_carriers/HARNESS.csv) records endpoint targets and evidence levels. Manufacturer pad/header references are limited to the documented E22-900T22S and SC18IS606-EVB positions. Other module labels and the DevKit crosswalk still need physical confirmation.
 - Start with exact breakout revisions and mating connector drawings for the SC16IS750, nRF, sensors and power modules. Check pin 1, signal direction, voltage domains, address straps, oscillator and cable routing against the schedule. Keep Waveshare J1.1 disconnected until H8 selection, spare 3.3 V capacity and sequencing are verified.
 - The carrier PCB checks, nominal placement and RF corridor studies are documented in the [carrier README](PCB_DESIGN/logic_carriers/README.md) and [power review](PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md). Fabrication, physical fit and electrical acceptance remain open. Sonar is frozen. Boat VER014 and Remote VER028 remain unchanged.
+
+### Carrier mating housings — 2026-12-17
+
+- Generated candidate housings and cable labels for 23 JST headers. The [swap review](PCB_DESIGN/logic_carriers/README.md#cable-labels-and-mating-housings) records the six matching Boat/Remote plug pairs. Label both ends, especially E22, I²C and 5 V. Local contracts, placement and 29 tests passed.
+- Next, check module-side connectors and SC16IS750 breakout clock and straps. Choose crimp contacts against wire gauge and insulation. Keep Remote J1.1 disconnected pending supply checks. No PCB or firmware changes. Sonar remains frozen.

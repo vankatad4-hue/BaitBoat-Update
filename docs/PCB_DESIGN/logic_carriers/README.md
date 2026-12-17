@@ -35,6 +35,19 @@ The schematics describe carrier interconnections. Module internals, power conver
 - J11 adapts SC16IS750 at 0x48 to the E22. GPIO0/1/2/3 are M0/M1/AUX/NRST respectively. J12 is the E22 harness. TX names mean host transmit and connect to the E22 receive input. Verify the bridge clock, address straps, logic levels and reset defaults.
 - J13 accepts regulated SYS_5V, 3V3_RF and 5V_E22 with common ground. J14 supplies only the verified Waveshare power input. The one-piece 1S4P pack, charger, protection and regulators remain external. R7/R8 are optional I²C pull-ups.
 
+## Cable labels and mating housings
+
+The [BOM](BOM.csv) lists one candidate cable housing for each of the 23 JST headers. The [harness schedule](HARNESS.csv) repeats the housing and label for each circuit. Mark both ends before routing. Use the PCB pin 1 marker and verify continuity to the intended endpoint with power disconnected. Mating-face and wire-entry views are mirrored.
+
+| Housing | Boat | Remote | Why each cable needs a label |
+| --- | --- | --- | --- |
+| VHR-8N | J8 | J12 | Pins 5–8 are NRST, AUX, M0, M1 on Boat and M0, M1, AUX, NRST on Remote. Keep these E22 harnesses separate. |
+| XHP-4 | J4, J5, J6 | J1 | Boat pins 3–4 are SCL, SDA. Remote uses SDA, SCL. Pin 1 connects different 3.3 V domains. Keep Remote J1.1 disconnected pending H8 and supply verification. |
+| VHR-2N | J9 | J14 | Boat receives 5 V here. Remote feeds the display here. Verify the source and load before connection. |
+| VHR-7N | J7 | J9 | The nRF carrier pin order matches. Verify the module ends separately. |
+
+These are carrier-side candidates from the JST [VH](https://www.jst.com/wp-content/uploads/2021/08/eVH-new.pdf), [XH](https://www.jst.com/wp-content/uploads/2025/06/eXH.pdf), [PH](https://www.jst.com/wp-content/uploads/2021/08/ePH-new.pdf) and [ZH](https://www.jst.com/wp-content/uploads/2021/01/eZH-new.pdf) drawings. Select contacts after confirming wire gauge, insulation diameter and tooling. Blank housing fields cover other parts, including the DevKit sockets and isolation link. Labels cannot physically prevent a swap.
+
 ## Adapter endpoint evidence
 
 The schedule uses carrier-side pin numbers. **Vendor pad** and **Vendor header** identify a location in the linked manufacturer documentation. **Signal label** identifies a functional endpoint whose physical connector position remains unverified. **Unmapped** requires a selected module or harness drawing. The project DevKit crosswalk remains a candidate pending board inspection.

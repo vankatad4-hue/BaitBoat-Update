@@ -62,6 +62,37 @@ BUTTON_PINS = {
 }
 
 
+def housing(part):
+    """Match only the reviewed vertical headers and populated circuit counts."""
+    if not part.footprint.startswith("Connector_JST:"):
+        return ""
+    n = len(part.nets)
+    options = (
+        ("VH", (2, 4, 6, 7, 8), f"B{n}P-VH", "3.96", f"VHR-{n}N"),
+        ("XH", (2, 4, 5, 6, 8, 9, 10, 15), f"B{n}B-XH-A", "2.50", f"XHP-{n}"),
+        ("PH", (2, 4, 8), f"B{n}B-PH-K", "2.00", f"PHR-{n}"),
+        ("ZH", (4,), f"B{n}B-ZR", "1.50", f"ZHR-{n}"),
+    )
+    for series, sizes, header, pitch, mate in options:
+        expected = f"Connector_JST:JST_{series}_{header}_1x{n:02d}_P{pitch}mm_Vertical"
+        if n in sizes and part.footprint == expected:
+            return mate
+    raise ValueError(f"{part.ref} needs a renewed mating connector review")
+
+
+def shared_housings(boat_parts, remote_parts):
+    """List physically matching plugs across boards even when pin roles differ."""
+    result = {}
+    for b in boat_parts:
+        mate = housing(b)
+        if mate:
+            for r in remote_parts:
+                if housing(r) == mate:
+                    result[b.ref, r.ref] = (mate, tuple(
+                        i for i, (x, y) in enumerate(zip(b.nets, r.nets), 1) if x != y))
+    return result
+
+
 def adapter_target(board, ref, pin, net):
     """Return a documented endpoint and its evidence level for one carrier pin."""
     if net is None:
@@ -124,6 +155,14 @@ def audit_connections(boat_parts, remote_parts):
 
     b = {p.ref: p for p in boat_parts}
     r = {p.ref: p for p in remote_parts}
+    shared = shared_housings(boat_parts, remote_parts)
+    expected_shared = {
+        **{(ref, "J1"): ("XHP-4", (1, 3, 4)) for ref in ("J4", "J5", "J6")},
+        ("J7", "J9"): ("VHR-7N", ()),
+        ("J8", "J12"): ("VHR-8N", (1, 5, 6, 7, 8)),
+        ("J9", "J14"): ("VHR-2N", (1,)),
+    }
+    require(shared == expected_shared, "Cross-board plug compatibility changed, review cable labels")
     fw = constants(ROOT / "Boat/source/boat_pin_assignments.h")
     gpio = {fw[n]: n for n in BOAT_GPIO if n in fw}
     require(len(gpio) == len(BOAT_GPIO), "Boat firmware GPIO constants missing or duplicated")

@@ -1,65 +1,65 @@
-Board,Reference,Value,Footprint,Population
-boat,C1,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate
-boat,C2,10u 10V,Capacitor_THT:CP_Radial_D5.0mm_P2.00mm,Fit candidate
-boat,J1,S3 DevKit J1,Connector_PinSocket_2.54mm:PinSocket_1x22_P2.54mm_Vertical,Fit candidate
-boat,J10,RF input,Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,Fit candidate
-boat,J11,Sensor input,Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,Fit candidate
-boat,J2,S3 DevKit J3,Connector_PinSocket_2.54mm:PinSocket_1x22_P2.54mm_Vertical,Fit candidate
-boat,J3,M100 PRO adapter,Connector_JST:JST_VH_B6P-VH_1x06_P3.96mm_Vertical,Fit candidate
-boat,J4,GY-91 adapter,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,Fit candidate
-boat,J5,INA231 adapter,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,Fit candidate
-boat,J6,MCP23017 adapter,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,Fit candidate
-boat,J7,nRF adapter,Connector_JST:JST_VH_B7P-VH_1x07_P3.96mm_Vertical,Fit candidate
-boat,J8,E22 adapter,Connector_JST:JST_VH_B8P-VH_1x08_P3.96mm_Vertical,Fit candidate
-boat,J9,5V input,Connector_JST:JST_VH_B2P-VH_1x02_P3.96mm_Vertical,Fit candidate
-boat,JP1,5V USB isolation link,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,Fit candidate
-boat,R1,47k,Resistor_SMD:R_0805_2012Metric,Fit candidate
-boat,R2,10k,Resistor_SMD:R_0805_2012Metric,Fit candidate
-boat,R3,4k7 DNP,Resistor_SMD:R_0805_2012Metric,DNP
-boat,R4,4k7 DNP,Resistor_SMD:R_0805_2012Metric,DNP
-boat,TP1,GND,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-boat,TP2,5V_MAIN,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-boat,TP3,3V3_RF,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-boat,TP4,3V3_SENSOR,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-boat,TP5,I2C_SDA,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-boat,TP6,I2C_SCL,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-boat,TP7,E22_TX,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-boat,TP8,E22_RX,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-boat,TP9,DEVKIT_EN,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-remote,C1,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate
-remote,C2,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate
-remote,C3,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate
-remote,C4,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate
-remote,C5,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate
-remote,C6,10u 10V,Capacitor_THT:CP_Radial_D5.0mm_P2.00mm,Fit candidate
-remote,J1,Waveshare I2C adapter,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,Fit candidate
-remote,J10,SC18IS606 adapter,Connector_JST:JST_PH_B8B-PH-K_1x08_P2.00mm_Vertical,Fit candidate
-remote,J11,SC16IS750 adapter,Connector_JST:JST_XH_B10B-XH-A_1x10_P2.50mm_Vertical,Fit candidate
-remote,J12,E22 adapter,Connector_JST:JST_VH_B8P-VH_1x08_P3.96mm_Vertical,Fit candidate
-remote,J13,Power module input,Connector_JST:JST_VH_B4P-VH_1x04_P3.96mm_Vertical,Fit candidate
-remote,J14,Waveshare power adapter,Connector_JST:JST_VH_B2P-VH_1x02_P3.96mm_Vertical,Fit candidate
-remote,J2,Left joystick,Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical,Fit candidate
-remote,J3,Right joystick,Connector_JST:JST_ZH_B4B-ZR_1x04_P1.50mm_Vertical,Fit candidate
-remote,J4,Left keys,Connector_JST:JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical,Fit candidate
-remote,J5,Right keys,Connector_JST:JST_XH_B9B-XH-A_1x09_P2.50mm_Vertical,Fit candidate
-remote,J6,MCP 0x20 adapter,Connector_JST:JST_XH_B15B-XH-A_1x15_P2.50mm_Vertical,Fit candidate
-remote,J7,MCP 0x21 adapter,Connector_JST:JST_XH_B6B-XH-A_1x06_P2.50mm_Vertical,Fit candidate
-remote,J8,ADS1115 adapter,Connector_JST:JST_XH_B8B-XH-A_1x08_P2.50mm_Vertical,Fit candidate
-remote,J9,nRF adapter,Connector_JST:JST_VH_B7P-VH_1x07_P3.96mm_Vertical,Fit candidate
-remote,R1,1k,Resistor_SMD:R_0805_2012Metric,Fit candidate
-remote,R2,1k,Resistor_SMD:R_0805_2012Metric,Fit candidate
-remote,R3,1k,Resistor_SMD:R_0805_2012Metric,Fit candidate
-remote,R4,1k,Resistor_SMD:R_0805_2012Metric,Fit candidate
-remote,R5,47k,Resistor_SMD:R_0805_2012Metric,Fit candidate
-remote,R6,10k,Resistor_SMD:R_0805_2012Metric,Fit candidate
-remote,R7,4k7 DNP,Resistor_SMD:R_0805_2012Metric,DNP
-remote,R8,4k7 DNP,Resistor_SMD:R_0805_2012Metric,DNP
-remote,TP1,GND,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-remote,TP2,SYS_5V,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-remote,TP3,3V3_LOGIC,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-remote,TP4,3V3_RF,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-remote,TP5,5V_E22,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-remote,TP6,I2C_SDA,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-remote,TP7,I2C_SCL,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-remote,TP8,E22_TX,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
-remote,TP9,E22_RX,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad
+Board,Reference,Value,Footprint,Population,Candidate cable housing
+boat,C1,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate,
+boat,C2,10u 10V,Capacitor_THT:CP_Radial_D5.0mm_P2.00mm,Fit candidate,
+boat,J1,S3 DevKit J1,Connector_PinSocket_2.54mm:PinSocket_1x22_P2.54mm_Vertical,Fit candidate,
+boat,J10,RF input,Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,Fit candidate,XHP-2
+boat,J11,Sensor input,Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,Fit candidate,PHR-2
+boat,J2,S3 DevKit J3,Connector_PinSocket_2.54mm:PinSocket_1x22_P2.54mm_Vertical,Fit candidate,
+boat,J3,M100 PRO adapter,Connector_JST:JST_VH_B6P-VH_1x06_P3.96mm_Vertical,Fit candidate,VHR-6N
+boat,J4,GY-91 adapter,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,Fit candidate,XHP-4
+boat,J5,INA231 adapter,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,Fit candidate,XHP-4
+boat,J6,MCP23017 adapter,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,Fit candidate,XHP-4
+boat,J7,nRF adapter,Connector_JST:JST_VH_B7P-VH_1x07_P3.96mm_Vertical,Fit candidate,VHR-7N
+boat,J8,E22 adapter,Connector_JST:JST_VH_B8P-VH_1x08_P3.96mm_Vertical,Fit candidate,VHR-8N
+boat,J9,5V input,Connector_JST:JST_VH_B2P-VH_1x02_P3.96mm_Vertical,Fit candidate,VHR-2N
+boat,JP1,5V USB isolation link,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,Fit candidate,
+boat,R1,47k,Resistor_SMD:R_0805_2012Metric,Fit candidate,
+boat,R2,10k,Resistor_SMD:R_0805_2012Metric,Fit candidate,
+boat,R3,4k7 DNP,Resistor_SMD:R_0805_2012Metric,DNP,
+boat,R4,4k7 DNP,Resistor_SMD:R_0805_2012Metric,DNP,
+boat,TP1,GND,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+boat,TP2,5V_MAIN,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+boat,TP3,3V3_RF,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+boat,TP4,3V3_SENSOR,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+boat,TP5,I2C_SDA,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+boat,TP6,I2C_SCL,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+boat,TP7,E22_TX,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+boat,TP8,E22_RX,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+boat,TP9,DEVKIT_EN,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+remote,C1,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate,
+remote,C2,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate,
+remote,C3,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate,
+remote,C4,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate,
+remote,C5,100n 16V,Capacitor_SMD:C_0805_2012Metric,Fit candidate,
+remote,C6,10u 10V,Capacitor_THT:CP_Radial_D5.0mm_P2.00mm,Fit candidate,
+remote,J1,Waveshare I2C adapter,Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,Fit candidate,XHP-4
+remote,J10,SC18IS606 adapter,Connector_JST:JST_PH_B8B-PH-K_1x08_P2.00mm_Vertical,Fit candidate,PHR-8
+remote,J11,SC16IS750 adapter,Connector_JST:JST_XH_B10B-XH-A_1x10_P2.50mm_Vertical,Fit candidate,XHP-10
+remote,J12,E22 adapter,Connector_JST:JST_VH_B8P-VH_1x08_P3.96mm_Vertical,Fit candidate,VHR-8N
+remote,J13,Power module input,Connector_JST:JST_VH_B4P-VH_1x04_P3.96mm_Vertical,Fit candidate,VHR-4N
+remote,J14,Waveshare power adapter,Connector_JST:JST_VH_B2P-VH_1x02_P3.96mm_Vertical,Fit candidate,VHR-2N
+remote,J2,Left joystick,Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical,Fit candidate,PHR-4
+remote,J3,Right joystick,Connector_JST:JST_ZH_B4B-ZR_1x04_P1.50mm_Vertical,Fit candidate,ZHR-4
+remote,J4,Left keys,Connector_JST:JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical,Fit candidate,XHP-5
+remote,J5,Right keys,Connector_JST:JST_XH_B9B-XH-A_1x09_P2.50mm_Vertical,Fit candidate,XHP-9
+remote,J6,MCP 0x20 adapter,Connector_JST:JST_XH_B15B-XH-A_1x15_P2.50mm_Vertical,Fit candidate,XHP-15
+remote,J7,MCP 0x21 adapter,Connector_JST:JST_XH_B6B-XH-A_1x06_P2.50mm_Vertical,Fit candidate,XHP-6
+remote,J8,ADS1115 adapter,Connector_JST:JST_XH_B8B-XH-A_1x08_P2.50mm_Vertical,Fit candidate,XHP-8
+remote,J9,nRF adapter,Connector_JST:JST_VH_B7P-VH_1x07_P3.96mm_Vertical,Fit candidate,VHR-7N
+remote,R1,1k,Resistor_SMD:R_0805_2012Metric,Fit candidate,
+remote,R2,1k,Resistor_SMD:R_0805_2012Metric,Fit candidate,
+remote,R3,1k,Resistor_SMD:R_0805_2012Metric,Fit candidate,
+remote,R4,1k,Resistor_SMD:R_0805_2012Metric,Fit candidate,
+remote,R5,47k,Resistor_SMD:R_0805_2012Metric,Fit candidate,
+remote,R6,10k,Resistor_SMD:R_0805_2012Metric,Fit candidate,
+remote,R7,4k7 DNP,Resistor_SMD:R_0805_2012Metric,DNP,
+remote,R8,4k7 DNP,Resistor_SMD:R_0805_2012Metric,DNP,
+remote,TP1,GND,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+remote,TP2,SYS_5V,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+remote,TP3,3V3_LOGIC,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+remote,TP4,3V3_RF,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+remote,TP5,5V_E22,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+remote,TP6,I2C_SDA,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+remote,TP7,I2C_SCL,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+remote,TP8,E22_TX,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
+remote,TP9,E22_RX,TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm,PCB pad,
