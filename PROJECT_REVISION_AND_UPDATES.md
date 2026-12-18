@@ -4,6 +4,8 @@ This file is the project revision log and preserves the milestone history former
 
 ## Current project revision
 
+- **2026-12-18** Reviewed [Boat sensor supplies and bus loading](docs/PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md#boat-sensor-feeds-and-i2c), documented module transitions for all [23 harnesses](docs/PCB_DESIGN/logic_carriers/HARNESS.csv) and checked 237 board pins. Corrected the [Remote enclosure](Remote/New_Handheld_Remote/MECHANICAL/REMOTE_CONCEPT_AND_FIT_REVIEW_R6_4.md) and verified the exported shell and fit coupons at [44df51dd](https://github.com/vankatad4-hue/BaitBoat-Update/commit/44df51dd1d6d03d6d0f29b350e5e805b8071d698). The [dashboard](docs/PROJECT_DASHBOARD.html) distinguishes firmware evidence from the PCB and enclosure review. All hardware remains uncommissioned.
+
 - **2026-12-17** Mapped J6–J8 to the Adafruit PCB header references and added a [shared I²C review](docs/PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md#shared-i2c-lines). Keep Remote J1 unplugged until H8, supply and signal-line checks pass. Both carriers retain unpopulated optional pull-ups.
 
 - **2026-12-17** Updated the [carrier harness and crimp plan](docs/PCB_DESIGN/logic_carriers/README.md#candidate-crimp-contacts) and added SC16IS750 startup readback for two oscillator profiles. The 1.8432 MHz default, 9600 baud startup and production activation gates are unchanged. Boat VER014 and Remote VER028 remain the release markers.
