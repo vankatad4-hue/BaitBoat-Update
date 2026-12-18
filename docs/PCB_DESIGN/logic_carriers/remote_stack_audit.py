@@ -271,28 +271,42 @@ def verify_meshes(folder, p):
     """Probe actual exported apertures and adjacent material, including the USB side wall."""
     front = closed_mesh(folder / "Front_Panel_R6_4.stl", 16)
     rear = closed_mesh(folder / "Rear_Shell_R6_4.stl", 3)
-    coupon = closed_mesh(folder / "Fit_Coupon_Joystick_R6_1.stl", 4)
+    sticks = closed_mesh(folder / "Fit_Coupon_Joystick_R6_1.stl", 4)
+    buttons = closed_mesh(folder / "Fit_Coupon_Buttons_R6_1.stl", 4)
+    release = closed_mesh(folder / "Fit_Coupon_Release_Guard_R6_1.stl", 2)
+    usb = closed_mesh(folder / "Fit_Coupon_USB_Screws_R6_1.stl", 13)
 
-    def aperture(mesh, name, x, y, w, h, side=False):
-        """Check the center and both sides of each nominal rim with 0.4 mm tolerance."""
+    def aperture(mesh, name, x, y, w, h, side=False, margin=.1):
+        """Check the center and sample both sides of each nominal rim."""
         if blocked(mesh, x, y, side):
             raise ValueError(f"{name}: blocked center")
         for dx, dy, radius in ((1, 0, w/2), (-1, 0, w/2), (0, 1, h/2), (0, -1, h/2)):
-            for offset, solid in ((-.4, False), (.4, True)):
+            for offset, solid in ((-margin, False), (margin, True)):
                 if blocked(mesh, x+dx*(radius+offset), y+dy*(radius+offset), side) != solid:
                     raise ValueError(f"{name}: unexpected edge at direction {dx}, {dy}")
 
     aperture(front, "Display", 0, p["screen_y"], p["screen_w"], p["screen_h"])
     aperture(front, "Power", 0, p["power_y"], p["power_d"], p["power_d"])
     for key, x, y, d in controls(p):
-        aperture(front, key, x, y, d, d)
+        # The 17.6 mm collar is the limiting bore above each 18 mm cutout.
+        bore = 17.6 if key in ("HL", "HR", "KL", "KR") else d
+        aperture(front, key, x, y, bore, bore)
     for side in (-1, 1):
         aperture(front, "Stick", side*p["stick_x"], p["stick_y"], p["stick_hole"], p["stick_hole"])
         aperture(rear, "Antenna", side*p["antenna_x"], p["antenna_y"], p["antenna_d"], p["antenna_d"])
     aperture(rear, "USB", 0, p["usb_z"], p["usb_w"], p["usb_h"], True)
     for i, d in enumerate((24.5, 25, 25.5, 26)):
-        aperture(coupon, "Stick coupon", (i-1.5)*32, 0, d, d)
-    print("PASS: centers and rim samples for 16 face, 3 rear and 4 coupon openings")
+        aperture(sticks, "Stick coupon", (i-1.5)*32, 0, d, d)
+    for i, d in enumerate((13.8, 14.2, 14.6, 15)):
+        aperture(buttons, "Button coupon", (i-1.5)*18, 0, d, d)
+    for i, d in enumerate((17.6, 18)):
+        aperture(release, "Release guard", (i-.5)*28, 0, d, d)
+    for i, d in enumerate((2.8, 3, 3.2, 3.4)):
+        aperture(usb, "Screw coupon", -35+i*23, -26, d, d, margin=.05)
+    for i, w in enumerate((15, 15.5, 16)):
+        for j, h in enumerate((8, 8.5, 9)):
+            aperture(usb, "USB coupon", (i-1)*27, (j-1)*17, w, h)
+    print("PASS: centers and rim samples for 16 face, 3 rear and 23 coupon openings")
 
 
 def main():

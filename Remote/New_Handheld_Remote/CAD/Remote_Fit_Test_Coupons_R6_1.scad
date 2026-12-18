@@ -15,7 +15,8 @@ module joystick_coupon(){
 }
 module usb_screw_coupon(){
  difference(){cube([92,62,plate_t],center=true);for(i=[0:2],j=[0:2])translate([(i-1)*27,(j-1)*17,0])cube([[15.0,15.5,16.0][i],[8.0,8.5,9.0][j],plate_t+1],center=true);for(i=[0:3])translate([-35+i*23,-26,0])cylinder(d=[2.8,3.0,3.2,3.4][i],h=plate_t+1,center=true);}
- for(i=[0:2])label(str([15.0,15.5,16.0][i]),(i-1)*27,26);for(j=[0:2])label(str([8.0,8.5,9.0][j]),-42,(j-1)*17);label("USB / M3",20,-26);
+ // Center a short label between the last two screw holes, clear of both rims.
+ for(i=[0:2])label(str([15.0,15.5,16.0][i]),(i-1)*27,26);for(j=[0:2])label(str([8.0,8.5,9.0][j]),-42,(j-1)*17);label("M3",22.5,-26);
 }
 module release_coupon(){
  difference(){cube([62,45,plate_t],center=true);translate([-14,0,0])cylinder(d=17.6,h=plate_t+1,center=true);translate([14,0,0])cylinder(d=18.0,h=plate_t+1,center=true);}

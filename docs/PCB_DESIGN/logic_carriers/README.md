@@ -11,7 +11,7 @@ Sonar development is frozen. The previous [combined Boat/Sonar concept](../FLYTE
 - [Remote placement study](remote/placement_study.svg) and [stack audit](remote_stack_audit.py) compare the carrier with the R6.4 face concept. The study assumes a stacked display and carrier.
 - The [power, thermal and RF review](POWER_THERMAL_RF_REVIEW.md) records provisional budgets, copper observations and open release gates. [Power calculations](power_budget.py) and the [RF layout audit](rf_layout_audit.py) reproduce the findings.
 - The [shared-path review](shared_path_review.py) estimates trace-only drops and enclosure heat sensitivity. [Power routing](power_routing.py) widens clear supply and return tracks during generation.
-- The [module power review](module_power_review.py) screens contact currents, [I²C line loading](POWER_THERMAL_RF_REVIEW.md#shared-i2c-lines) and nominal power-zone clearances from the Remote SCAD.
+- The [module power review](module_power_review.py) screens contact currents, [Boat sensor supplies and pull-ups](POWER_THERMAL_RF_REVIEW.md#boat-sensor-feeds-and-i2c), [Remote I²C line loading](POWER_THERMAL_RF_REVIEW.md#shared-i2c-lines) and nominal power-zone clearances from the Remote SCAD.
 - The [Remote RF plan](rf_layout_audit.py) checks provisional coax corridors against the enclosure envelopes. The [placement preview](remote/placement_study.svg) shows the proposed routes.
 
 The schematics describe carrier interconnections. Module internals, power conversion, protection and charging are external. Header pin numbers are **carrier-side assignments**. Make and verify adapter harnesses against the purchased modules before connection. They do not assert that a module has the same pin order.
@@ -59,9 +59,23 @@ The carrier ends have 133 cavities. The schedule allocates 132 contacts, leaving
 
 These two stranded-wire sizes are planning choices. Confirm conductor area, insulation tolerance, cable length, voltage drop and [tooling for the exact terminal packaging](https://www.jst.com/wp-content/uploads/2025/12/eCRIMPING_MACHINES_AND_TOOLS.pdf). Check crimp height, retention and continuity on samples. Do not crimp a thin factory pigtail into a VH terminal outside its range. Plan a separate transition where the module cable needs finer wire. Labels cannot physically prevent a swap.
 
+### Module cable transitions
+
+The [schedule](HARNESS.csv) gives a transition, a mating status and a check for each of the 133 positions on the 23 cables. **All plugs remain on hold.** The contact counts apply only to the carrier ends. Keep the 3.3 V cavity empty on Remote J1 and the whole plug disconnected, including its data lines.
+
+| Cable | Proposed module end | Check before mating |
+| --- | --- | --- |
+| Boat J3 | Preserve the [M100 PRO six-pin SH1.0 cable](https://www.hglrc.com/products/hglrc-m100-pro-gps) and use a separate transition to VH | Identify the actual terminals and cable order. The [JST SH example](https://www.jst.com/wp-content/uploads/2025/06/eSH.pdf#page=2) accepts AWG 32–28 and 0.4–0.8 mm insulation, outside the selected VH range. Verify both sides of any transition. |
+| Boat J4 and J5 | Separate XH leads to the GY-91 and INA231 | Match actual headers, supply input and bus levels. Keep the battery sense lead separate. |
+| Boat J6 | Retain the six-wire PH2.0 lead for [Waveshare H3 or H4](https://files.waveshare.com/upload/5/54/MCP23017-IO-Expansion-Board-Schematic.pdf#page=1) | Map J6 pins 1, 2, 3, 4 to module pins **1, 2, 4, 3**. Pin 3 on J6 carries SCL. Insulate unused INTA and INTB individually. |
+| Remote J6–J8 and J10 | Split each harness across the named headers | Check orientation on each branch and continuity through the STOP input and both ADC axes per stick. |
+| Boat J9–J11, Remote J2–J5 and J13–J14 | Nine cables still have project roles only | Select the actual module connectors and switches before choosing terminal pins. Display J5 is for a cell. Never use it as the J14 5 V feed. |
+
+Use the per-pin schedule for radio adapters. Check pin orientation, module revision, wire size, polarity and continuity with all sources disconnected. The cable label cannot prevent a physically compatible swap.
+
 ## Adapter endpoint evidence
 
-The schedule uses carrier-side pin numbers. **Vendor pad** and **Vendor header** identify a location in the linked manufacturer documentation. **Vendor PCB reference** gives the header and pad from the specific board layout linked below. **Seller drawing** applies only to the named listing. **Signal label** identifies a functional endpoint whose physical connector position remains unverified. **Unmapped** requires a selected module or harness drawing. The project DevKit crosswalk remains a candidate pending board inspection.
+The schedule uses carrier-side pin numbers. **Vendor pad**, **Vendor header** and **Vendor schematic** identify locations in the linked manufacturer documents. **Vendor PCB reference** gives the header and pad from the specific board layout linked below. **Seller drawing** applies only to the named listing. **Signal label** identifies a functional endpoint whose connector position remains unverified. **Project role only** describes the function while the mating part and pin remain open. The project DevKit crosswalk remains a candidate pending board inspection.
 
 - The [Ebyte E22-900T22S drawing](https://www.ebyte.com/product/1587.html) identifies RXD 22, TXD 23, AUX 24, VCC 25, M0 20, M1 21 and NRST 1. Host TX connects to RXD. Use the vendor land pattern and connect all required ground pads on a reviewed breakout. These pad numbers do not describe an arbitrary cable or other E22 variant.
 - Boat J7 and Remote J9 use the [Sirius i5344 / 11020025 seller drawing](https://www.sirius-pcb.com/download/YTozOntzOjY6Im9iamVjdCI7czo4OiJwcm9kdWN0cyI7czo5OiJmaWxlX3R5cGUiO3M6OToiZG9jdW1lbnRzIjtzOjc6ImZpbGVfaWQiO3M6NToiMjIxNjYiO30%3D#page=2). In the drawing's top view, carrier positions 1–7 go to 2, 1, 5, 6, 7, 4, 3 respectively. Leave IRQ 8 unused. Verify pin 1 and the antenna connector on each module.
@@ -119,4 +133,4 @@ $bin = "$env:LOCALAPPDATA\Programs\KiCad\10.0\bin"
 
 The check uses temporary reports and leaves the designs unchanged. Add `--write-previews` to the KiCad review command to refresh the assembly SVGs after a successful check. Use `review.py --contracts-only` for the portable table and firmware checks without KiCad. To regenerate after editing the model, run `generate.py` with KiCad’s `python.exe`, then `review.py --write-tables`, then repeat the check. The generator replaces the generated CAD and project files, so retain any manual changes separately. Set `FLYTEC_KICAD_FOOTPRINTS` if the standard library is in a nonstandard location.
 
-The 2026-12-15 KiCad 10.0.8 review checks 106 Boat and 131 Remote schematic/model pins. The engineering audit also checks the actual board courtyards and nominal screw clearance. These checks establish CAD consistency only. They do not validate the modules, physical fit, current capacity or electrical operation.
+The KiCad 10.0.8 review checks 106 Boat and 131 Remote schematic/model pins. The engineering audit independently inspects board pad nets, values, library footprint IDs, population flags, BOM exclusions, copper layer count, board thickness, courtyards and nominal screw clearance. The portable tests change each pin and each population flag individually to verify detection. The [enclosure workflow](../../../.github/workflows/build-remote-cad-r6_4.yml) also runs `remote_stack_audit.py --mesh-dir <export directory>` on the exported ASCII STL files. These checks establish CAD consistency. Module fit, current capacity and electrical operation still need physical verification.

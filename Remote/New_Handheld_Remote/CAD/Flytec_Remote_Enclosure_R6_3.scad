@@ -57,9 +57,10 @@ module rear(){
 module cap(rel=false){cylinder(d=rel?13.8:13.3,h=2.4);translate([0,0,2.4]) cylinder(d=rel?10.8:10.6,h=4.5);}
 module screen_mock(){
  translate([0,screen_y,70.3]) color("#101c2a") linear_extrude(1.5) offset(r=3) square([screen_w-2,screen_h-2],center=true);
- translate([-26,screen_y,71.85]) color("#1977a8") cube([52,screen_h-8,0.5],center=true);
- translate([27,screen_y,71.85]) color("#092d50") cube([52,screen_h-8,0.5],center=true);
- translate([0,screen_y-29,71.9]) color("#f2f5f7") cube([screen_w-10,10,0.4],center=true);
+ // Separate the two preview panes from the status strip to avoid shared faces.
+ translate([-26,screen_y+6,71.85]) color("#1977a8") cube([51,screen_h-20,0.5],center=true);
+ translate([26,screen_y+6,71.85]) color("#092d50") cube([51,screen_h-20,0.5],center=true);
+ translate([0,screen_y-26,71.85]) color("#286073") cube([103,10,0.5],center=true);
 }
 module joystick(){cylinder(d=31,h=2.4);translate([0,0,2.4]) sphere(d=19);translate([0,0,8]) cylinder(d=10,h=11);translate([0,0,18]) sphere(d=19);}
 

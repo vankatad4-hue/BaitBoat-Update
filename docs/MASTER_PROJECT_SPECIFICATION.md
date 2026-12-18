@@ -1,6 +1,7 @@
 # FLYTEC V080 — MASTER_PROJECT_SPECIFICATION
 
-**Revision:** 1.4 — 2026-12-04 (disarmed lights command and status contract; physical acceptance pending)  
+**Revision:** 1.5 — 2026-12-18 (active carrier scope reconciled with sonar freeze, physical acceptance pending)
+
 **Owner-approved purpose:** permanent definition of what we are building.  
 **Repository:** https://github.com/vankatad4-hue/BaitBoat-Update  
 **Development branch:** `platformio-unified-r30h20`  
@@ -30,13 +31,13 @@ Manual differential-thrust control; TANK and STEERING modes; GPS-guided autonomo
 
 ## 4. System architecture
 
-Three processors, two logical radio endpoints:
+The active hardware design has two radio endpoints. The third processor is reserved for a future upgrade.
 
 - **Boat:** ESP32-S3-DevKitC-1-N32R16V; sensors, navigation, propulsion, releases, battery, safety state and communications.
 - **Remote:** Waveshare ESP32-S3-Touch-LCD-4.3 Standard, SKU 25948, 800×480; LVGL, joystick/buttons, maps, waypoint/mission management and telemetry.
 - **Sonar:** owner-confirmed 4 MB classic ESP32 DevKit with 38 header pins (19 per row); use the linked Espressif ESP32-DevKitC V4 dimensions as the current mechanical reference. The owner's exact 32E/32UE antenna variant and genuine-vs-clone status remain unverified. Dedicated ultrasonic front end and processing. Bidirectional project UART to Boat. Boat forwards sonar data over the primary radio to Remote; no separate sonar radio.
 
-Physical PCB topology is separable from processor roles. Latest proposal combines Boat and Sonar controllers and custom TUSS4470 front end on one carrier; Remote retains its own carrier. Separate carrier designs are historical alternatives. See section 21.
+The [active Boat and Remote logic carriers](PCB_DESIGN/logic_carriers/README.md) exclude sonar. Retain the combined Boat/Sonar concept for future review. See section 21.
 
 ## 5. Boat hardware and power
 
@@ -150,6 +151,8 @@ Boat-centered/boat-up map, optional pan/zoom/recenter, Home, up to 16 named wayp
 
 ## 15. Sonar hardware
 
+**Deferred.** The following hardware and software requirements are retained for the future upgrade. No sonar parts or wiring belong on the active carriers.
+
 Latest candidate is integrated custom TUSS4470 front end with dedicated classic ESP32 on the combined Boat/Sonar carrier; use TI reference circuitry. Separate Open Echo Shield 002 is superseded, retained only for reference/provenance; do not procure it for current design. Lucky D+T wired 718LIC candidate, nominal 200 kHz / 45°, water temperature capability; target 0.5–10 m. Exact probe/monitor, transmit requirements, pulse/ringing, receive levels, angle, shallow-water capability and temperature interface must be verified. Do not claim genuine CHIRP without hardware and measurements; this is a nominal single-frequency candidate. Include transmit drive, AFE/receive conditioning, protected ADC, transducer interface, temperature provision, default-off supply control, UART and sleep/wake. High-energy transmit circuitry must not feed ESP32 directly.
 
 ## 16. Sonar pin baseline (all unsigned)
@@ -188,7 +191,9 @@ Owner wants Lucky D+T water temperature as a digital thermometer value in the ex
 
 ## 21. PCB and electrical requirements
 
-Latest proposal: one combined Boat/Sonar low-voltage carrier holding both DevKit modules and custom TUSS4470 AFE; separate Remote low-voltage carrier. Earlier three-board topology is historical. Preserve external MDD20A and EKM014 actuator power stages; no motor/solenoid current routed through carrier. See [combined shield R1](PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md) and [carrier requirements](BOAT_REMOTE_MODULE_CARRIER_PCB_REQUIREMENTS_R1.md). Trial 77×79 mm outline is not a measured hard limit; old 14/30 mm height notes conflict. Owner allows modular space use; measure exact hull/cover and parts. The Sonar socket is 38 pins (19 per row) and the trial uses published Espressif outline references for both controllers. The exact purchased board revisions, Sonar 32E/32UE antenna variant, USB housings and RF keepouts remain unverified, so no production footprint is approved.
+Use the [Boat and Remote logic-carrier drafts](PCB_DESIGN/logic_carriers/README.md), their [wiring schedule](PCB_DESIGN/logic_carriers/HARNESS.csv) and [power review](PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md). The Boat outline is provisionally 77 × 79 mm. The Remote carrier is 100 × 75 mm behind the display. Verify hull and lid clearance, purchased module revisions, connector orientations, power paths and RF clearances before approving footprints. Both MDD20A and EKM014 power stages remain external. Keep motor and solenoid current off the carriers.
+
+The [combined shield R1](PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md) and [original carrier requirements](BOAT_REMOTE_MODULE_CARRIER_PCB_REQUIREMENTS_R1.md) remain available for the deferred 38-pin sonar upgrade. Resolve conflicting 14 mm and 30 mm height notes before revisiting that layout.
 
 Provide unique keyed connectors, pin-1/mating views, signal directions and voltage domains, regulated power, fusing/decoupling/grounding, RF/analogue separation, safe default states, debug/test points, mounting and thermal analysis, BOM, schematic/CAD, PCB files, ERC/DRC, assembly and 3D clearance. The nominal fit trial and simulation are not electrical or mechanical acceptance. No fabrication/energizing until signoff.
 

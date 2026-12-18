@@ -2,7 +2,7 @@
 
 **Status:** architecture requirements only. This is not a schematic, released PCB, fabrication package, or authorization to energize actuators. The Boat motor bridge and all solenoid/release driver hardware are explicitly outside both carrier boards.
 
-**Current design draft:** use the [combined Boat + Sonar carrier concept](PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md), its [two-controller fit trial](PCB_DESIGN/combined_fit_trial/README.md), and the [KiCad geometry preview](PCB_DESIGN/combined_fit_trial/flytec_combined_fit_trial.svg), plus the separate Remote carrier plans linked below. The older three-board preview is historical and does not represent the current board count. The current artifacts remain schematic-stage concepts, not fabrication designs.
+**Deferred combined design.** Use the [current Boat and Remote logic carriers](PCB_DESIGN/logic_carriers/README.md) while sonar development is frozen. The requirements below preserve the [combined Boat + Sonar concept](PCB_DESIGN/FLYTEC_BOAT_SONAR_COMBINED_SHIELD_R1.md), its [two-controller fit trial](PCB_DESIGN/combined_fit_trial/README.md) and [KiCad geometry preview](PCB_DESIGN/combined_fit_trial/flytec_combined_fit_trial.svg) for a future upgrade.
 
 ## Scope and separation
 

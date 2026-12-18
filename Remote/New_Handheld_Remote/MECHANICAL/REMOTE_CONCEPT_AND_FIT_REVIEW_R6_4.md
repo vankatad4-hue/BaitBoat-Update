@@ -33,7 +33,7 @@ The selected R6.4 concept keeps the 4.3-inch landscape screen, two joysticks, ce
 
 ## Export checks
 
-The [CAD workflow](../../../.github/workflows/build-remote-cad-r6_4.yml) renders the triggering revision. It checks the front, rear and joystick coupon STL triangles for connected surfaces, paired edges and through-opening counts. Center and rim probes sample all 16 face openings, both rear antenna bores, the bottom USB slot and four joystick coupon openings. The joystick coupon uses a 32 mm pitch so the trials stay separate. These checks cover geometry only. Screen support, flex space, service access and actual component clearances remain open.
+The [CAD workflow](../../../.github/workflows/build-remote-cad-r6_4.yml) renders the triggering revision. It checks the front, rear and all four fit coupons for connected surfaces, paired triangle edges and through-opening counts. Center and rim probes sample 16 face openings, both rear antenna bores, the bottom USB slot and 23 coupon openings. The joystick coupon uses a 32 mm pitch so the trials stay separate. The face has a 17.6 mm clear bore through each 18 mm release cutout due to the raised collar. These checks cover geometry only. Screen support, flex space, service access and actual component clearances remain open.
 
 ## Antenna and radio placement
 
