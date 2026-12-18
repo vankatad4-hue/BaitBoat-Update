@@ -11,7 +11,7 @@ import unittest
 
 from carrier_model import boat, remote
 from engineering_audit import contact_for, housing
-from power_budget import HEADROOM
+from power_budget import BOAT, HEADROOM
 from remote_stack_audit import BOARD_CENTER, SCAD, Zone, inside, separation, study
 from shared_path_review import BOAT_PATHS, REMOTE_PATHS
 
@@ -24,6 +24,12 @@ RETURN_INPUT = {"J9.1": "J9.2", "J10.1": "J10.2", "J11.1": "J11.2"}
 # one #1085 ADC, JP4 links removed, no J11 pulls and R7/R8 unpopulated.
 H7_PULLS = (4700, 10000, 10000, 10000)
 HOST_PULLS = (4700,)  # Other side of M1, LOW load only in the H7 calculation.
+
+# Nominal module feeds and planning pins. 5V_MAIN reaches the DevKit through
+# JP1. Neither a 5 V board feed nor a 3.3 V VIN proves the I2C pull-up rail.
+BOAT_BUS_FEEDS = {"J1.21": "DEVKIT_5V", "J3.1": "5V_MAIN",
+                  "J4.1": "3V3_SENSOR", "J5.1": "3V3_SENSOR", "J6.1": "3V3_SENSOR"}
+BOAT_BUS_PORTS = {pin.split(".")[0] for pin in BOAT_BUS_FEEDS}
 
 
 def i2c_line_budget(local_ohms, far_ohms=(), down_ohms=()):
@@ -62,6 +68,65 @@ def pin_net(parts, pin):
     if net is None:
         raise ValueError(f"Unconnected pin {pin}")
     return net
+
+
+def boat_bus_power(parts, currents):
+    """Reconcile the shared bus connectors, feed pins and sensor load allowance."""
+    for line in ("I2C_SCL", "I2C_SDA"):
+        if {p.ref for p in parts if p.ref.startswith("J") and line in p.nets} != BOAT_BUS_PORTS:
+            raise ValueError(f"Update Boat {line} pull-up inventory for changed connectors")
+    rails = {rail.name: rail for rail in BOAT}
+    rows = []
+    for pin, net in BOAT_BUS_FEEDS.items():
+        if pin_net(parts, pin) != net:
+            raise ValueError(f"Check Boat {pin} supply against {net}")
+        source = "5V_MAIN" if net == "DEVKIT_5V" else net
+        rows.append((pin, rails[source].volts, currents[pin]))
+    sensor_amps = sum(amps for pin, _, amps in rows if BOAT_BUS_FEEDS[pin] == "3V3_SENSOR")
+    if not math.isclose(sensor_amps, rails["3V3_SENSOR"].amps):
+        raise ValueError("J4-J6 allowances disagree with the Boat sensor budget")
+    return rows
+
+
+def boat_line_budget(pulls):
+    """Screen SDA or SCL separately, with optional carrier R3/R4 left empty.
+
+    Map every connector to (pull-up supply in volts, equivalent ohms) or
+    () for deliberately absent pulls. Unknowns cannot count as open circuits.
+    A translator or another voltage domain requires a separate model.
+    """
+    if set(pulls) != BOAT_BUS_PORTS:
+        raise ValueError("Incomplete or unexpected Boat pull-up inventory")
+    resistors = []
+    for ref, pull in pulls.items():
+        if pull == ():
+            continue
+        if (not isinstance(pull, tuple) or len(pull) != 2 or pull[0] != 3.3
+                or type(pull[1]) not in (int, float)):
+            raise ValueError(f"{ref} needs a known direct 3.3 V pull-up or separate review")
+        resistors.append(pull[1])
+    return i2c_line_budget(resistors)
+
+
+def boat_bus_report():
+    """Compare the published J6 subset with hypothetical unverified load cases."""
+    parts = boat()[2]
+    currents = contact_currents(parts, BOAT_PATHS)
+    print("  Boat: OPEN, verify actual pulls, LOW levels, capacitance and power sequencing")
+    for pin, volts, amps in boat_bus_power(parts, currents):
+        print(f"    {pin} {volts:g} V supply, {amps*1000:g} mA allowance, "
+              f"{amps*1000*HEADROOM:g} mA with reserve")
+    # J6 has a 10k pull-up per line on the Waveshare schematic. The other
+    # connectors contribute no pull-ups in the first illustrative case.
+    subset = {"J1": (), "J3": (), "J4": (), "J5": (), "J6": (3.3, 10000)}
+    for label, extra in (("J6 reference only", {}),
+                         ("J6 plus hypothetical 4k7 each on J4/J5", {"J4": 4700, "J5": 4700}),
+                         ("J6 plus hypothetical 2k2 each on J3-J5", {"J3": 2200, "J4": 2200, "J5": 2200})):
+        pulls = {**subset, **{ref: (3.3, r) for ref, r in extra.items()}}
+        ohms, ma, _, std, fast = boat_line_budget(pulls)
+        print(f"    {label}: {ohms:.0f} ohm, {ma:.3f} mA at LOW, "
+              f"100/400 kHz ceilings {std:.1f}/{fast:.1f} pF"
+              + (" (exceeds 3 mA reference)" if ma > 3 else ""))
 
 
 def contact_currents(parts, paths, remote_board=False):
@@ -229,7 +294,7 @@ def report():
             print(f"  {pin:8} {amps:.4f} A -> {amps*HEADROOM:.4f} A  "
                   f"{reference}, {screen_contact(amps, amps_rating)}")
     print("\nI2C per line at 3.3 V, nominal only. Actual loads and capacitance unknown.")
-    print("  Boat: OPEN, inventory J3-J6 and DevKit pulls before choosing R3/R4")
+    boat_bus_report()
     for label, extra in (("H7 reference subset", ()), ("plus 4k7", (4700,)),
                          ("plus hypothetical 2k2", (2200,))):
         for line, down in (("SCL", ()), ("SDA", (10000,))):
@@ -255,6 +320,40 @@ def report():
 
 class ReviewTests(unittest.TestCase):
     """Check current conservation, screening and geometry failure cases."""
+
+    def test_boat_bus_power(self):
+        """Check feed domains and require the J4-J6 sum to match the rail budget."""
+        parts = boat()[2]
+        currents = contact_currents(parts, BOAT_PATHS)
+        self.assertEqual(boat_bus_power(parts, currents),
+                         [("J1.21", 5, .750), ("J3.1", 5, .100), ("J4.1", 3.3, .060),
+                          ("J5.1", 3.3, .020), ("J6.1", 3.3, .020)])
+        with self.assertRaisesRegex(ValueError, "sensor budget"):
+            boat_bus_power(parts, {**currents, "J4.1": .080})
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            boat_bus_power([p for p in parts if p.ref != "J3"], currents)
+
+    def test_boat_pullup_cases(self):
+        """Only documented or explicitly hypothetical 3.3 V loads enter the model."""
+        pulls = {"J1": (), "J3": (), "J4": (), "J5": (), "J6": (3.3, 10000)}
+        ohms, ma, _, std, fast = boat_line_budget(pulls)
+        self.assertEqual(ohms, 10000)
+        self.assertAlmostEqual(ma, .290)
+        self.assertAlmostEqual(std, 118.0, delta=.1)
+        self.assertAlmostEqual(fast, 35.4, delta=.1)
+        pulls.update(dict.fromkeys(("J3", "J4", "J5"), (3.3, 2200)))
+        self.assertGreater(boat_line_budget(pulls)[1], 3)
+
+    def test_boat_unknown_pulls(self):
+        """Block unknowns, 5 V pulls and a line left entirely floating."""
+        empty = dict.fromkeys(("J1", "J3", "J4", "J5", "J6"), ())
+        for invalid in (None, (5, 4700), (3.3, None), (3.3, 0), (3.3, math.nan), (3.3, "unknown")):
+            with self.assertRaises(ValueError):
+                boat_line_budget({**empty, "J3": invalid, "J6": (3.3, 10000)})
+        with self.assertRaises(ValueError):
+            boat_line_budget(empty)
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            boat_line_budget({"J6": (3.3, 10000)})
 
     def test_i2c_segments(self):
         """Opposite-side pull-ups add sink load without changing the local RC."""
@@ -312,9 +411,9 @@ class ReviewTests(unittest.TestCase):
 
     def test_envelopes(self):
         gaps = dict(clearance_rows())
-        self.assertAlmostEqual(gaps["battery"], 8.5)
+        self.assertAlmostEqual(gaps["battery"], 5.5)
         self.assertAlmostEqual(gaps["distribution"], 9.5)
-        self.assertAlmostEqual(dict(power_zone_gaps())["converter"], 10)
+        self.assertAlmostEqual(dict(power_zone_gaps())["converter"], 8)
         self.assertEqual(placement_issues(), [])
         old = power_envelopes(SCAD.read_text(encoding="utf-8-sig"))
         old["distribution"] = Zone("distribution", 0, -35, 30, 12)

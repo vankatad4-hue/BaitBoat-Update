@@ -1,6 +1,6 @@
 # Remote R6.3 — Preliminary Internal Component Placement Plan
 
-**Status:** Layout planning only. Electronics have not been purchased and dimensions are not yet verified.
+**Historical R6.3 coordinates.** Use the [current placement drawing](../../../docs/PCB_DESIGN/logic_carriers/remote/placement_study.svg) and [R6.4 fit review](REMOTE_CONCEPT_AND_FIT_REVIEW_R6_4.md) for updated dimensions. The current SCAD measures Z from the outer rear surface. Verify the actual components before assembly.
 
 ## Layout diagram and CAD view
 - [R6.3 internal layout SVG](../CONCEPT/RENDER_R6_3/Remote_Internal_Layout_R6_3.svg)

@@ -1,6 +1,6 @@
 # Logic-carrier power, thermal and RF review
 
-Review date 2026-12-15. These are planning calculations for the Boat and Remote logic carriers. Sonar remains frozen. Motor and solenoid loads, EKM014 logic, charging, and other off-carrier branches are excluded. The totals cannot size the full Boat battery or establish runtime.
+Review date 2026-12-18. These are planning calculations for the Boat and Remote logic carriers. Sonar remains frozen. Motor and solenoid loads, EKM014 logic, charging, and other off-carrier branches are excluded. The totals cannot size the full Boat battery or establish runtime.
 
 ## Power assumptions
 
@@ -66,7 +66,7 @@ The Boat PCB has a nominal antenna rule area at x=59.5–70.0 mm and y=7.6–26.
 
 Remote radio modules and the Waveshare board are connected by harnesses. Their antenna locations and keepouts are outside the carrier's geometry. The carrier has no designed RF feedline. Verify the exact module antenna connectors, coax bend and strain relief, separation from batteries and switching converters, and the final ground return arrangement. Check Wi-Fi and nRF coexistence at 2.4 GHz and test both radio links in the assembled enclosure. Verify regional radio settings and antenna gain before transmitting. RF performance remains unmeasured.
 
-The [Remote placement preview](remote/placement_study.svg) shows candidate coax corridors as cyan dashed lines. Direct center-to-exit lines cross the joystick envelopes, so the proposed routes pass along their inner sides. The nRF and E22 routes are 84.1 mm and 87.6 mm in plan from module centers to antenna openings. The audit checks a 2 mm padding on each side against the nominal obstacles and shell. These lengths are not cable order lengths. Actual connector locations, depth, bend radius, antenna spacing, coax loss and strain relief remain unverified. Run `python -B rf_layout_audit.py --remote-plan` to repeat the check.
+The [Remote placement preview](remote/placement_study.svg) shows candidate coax corridors as cyan dashed lines. Direct center-to-exit lines cross the joystick envelopes, so the proposed routes pass along their inner sides. With waypoints at (−72, 26) and (72, 26), the nRF and E22 paths span 99.9 mm and 106.3 mm in plan from module centers to antenna openings. The audit checks 2 mm padding against the nominal obstacles and shell. Do not order cable to these lengths. Actual connector locations, depth, bend radius, antenna spacing, coax loss and strain relief remain unverified. Run `python -B rf_layout_audit.py --remote-plan` to repeat the check.
 
 ## Verification
 
@@ -121,20 +121,44 @@ Verify the weakest device's actual thresholds and sink limit, component toleranc
 
 J9, J10 and J11 use separate regulated inputs. JP1 carries the DevKit's assumed 0.750 A load. Open JP1 before connecting USB to the DevKit and verify the full power sequence against the [Espressif guide](https://docs.espressif.com/projects/esp-idf/en/v4.4.7/esp32s3/hw-reference/esp32s3/user-guide-devkitc-1.html). JP1 only opens the 5 V link. Radio, GNSS and I/O paths can still backfeed. Check those paths before powering either source. Confirm the exact socket and jumper ratings and converter protection.
 
+### Boat sensor feeds and I2C
+
+The [Boat sensor port](../../../Boat/source/tracker_sensor_port.cpp) requests 100 kHz after its pin gate. The [carrier model](carrier_model.py) connects SCL to J1.7 (GPIO7) and SDA to J1.12 (GPIO8). The four adapters share both lines, with no isolation on the carrier. The table uses 7-bit addresses. The load allowances come from [the path model](shared_path_review.py) and include no measured current data.
+
+| Feed | Supply | Assumed mA / with reserve | Address and checks before connection |
+| --- | --- | ---: | --- |
+| J1.21 DevKit | 5V_MAIN via JP1 | 750 / 937.5 | Controller. Confirm the [exact socket revision](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide_v1.1.html), pull-up settings and powered-off pin behavior. J1.1 and J1.2 stay unconnected. |
+| J3.1 M100 PRO | 5V_MAIN | 100 / 125 | [HGLRC](https://www.hglrc.com/products/hglrc-m100-pro-gps) lists 3.6–5.5 V input and a [QMC5883L](https://www.qstcorp.com/upload/pdf/202512/13-52-04%20QMC5883L%20Datasheet%20Rev.%20B.pdf) at default 0x0D. Verify the compass variant, UART levels and I²C pulls before attaching any signal to the DevKit. |
+| J4.1 GY-91 | 3V3_SENSOR to VIN | 60 / 75 | [Ardboard](https://www.ardboard.com/index.php?product_id=512&route=product/product) lists 3–5 V input and 3V3 as an output. Verify regulator dropout and logic levels. [MPU-9250](https://invensense.tdk.com/wp-content/uploads/2015/02/PS-MPU-9250A-01-v1.1.pdf) targets 0x68 with AD0 low. The sensor port accesses the AK8963 at 0x0C after bypass and probes the [BMP280](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp280-ds001.pdf#page=28) at 0x76 then 0x77. |
+| J5.1 Ardboard 1491 | 3V3_SENSOR | 20 / 25 | [INA231](https://www.ti.com/lit/ds/symlink/ina231.pdf#page=20) supports 2.7–5.5 V VS. A1 and A0 low select 0x40. Confirm module straps and pulls. J5 carries logic only. Leave the separate [BUS sense lead](../../../Boat/docs/BOAT_R27_INA231_SELECTED_VOLTAGE_ONLY.md) disconnected and keep traction current off the shunt. |
+| J6.1 Waveshare 15391 | 3V3_SENSOR | 20 / 25 | [MCP23017](https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/MCP23017-Data-Sheet-DS20001952.pdf) uses 0x27 with A2–A0 high. On the [published board schematic](https://www.waveshare.com/w/upload/5/54/MCP23017-IO-Expansion-Board-Schematic.pdf), R5–R7 pull them high with JP1–JP3 open. Verify the actual jumpers and leave interrupts unused. |
+
+The J4–J6 allowances total 100 mA, or 125 mA with reserve. J3 draws from the separate 5 V budget. The [Waveshare listing](https://www.waveshare.com/mcp23017-io-expansion-board.htm) mentions a voltage translator, but the schematic shows a direct bus and a 10 kΩ pull-up to VCC on each line (module R3/R4). Treat the board as direct 3.3 V until its revision is known. Keep **carrier R3/R4 empty**.
+
+Run `python -B module_power_review.py` to reproduce these nominal cases at 3.3 V. Each case assumes the same pull-ups on both lines, with zero contribution from unlisted boards. That simplification applies only to the examples. The [calculation](module_power_review.py) requires a separate complete inventory per line for an actual design review.
+
+| Per-line scenario | Parallel resistance | Load at 0.4 V | 100 / 400 kHz RC ceiling |
+| --- | ---: | ---: | ---: |
+| Only the J6 schematic pull-up | 10,000 Ω | 0.290 mA | 118.0 / 35.4 pF |
+| J6 plus hypothetical 4.7 kΩ each on J4 and J5 | 1,903 Ω | 1.524 mA | 400.0 / 186.1 pF |
+| J6 plus hypothetical 2.2 kΩ each on J3–J5 | 683 Ω | **4.245 mA** | 400.0 / 400.0 pF |
+
+The [TI rise-time calculation](https://www.ti.com/lit/an/slva689/slva689.pdf#page=3) caps both columns at 400 pF. The strongest case exceeds the 3 mA reference even at 100 kHz. The [INA231 input LOW limit](https://www.ti.com/lit/ds/symlink/ina231.pdf#page=5) is 0.4 V. The [MCP23017 SDA output specifications](https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/MCP23017-Data-Sheet-DS20001952.pdf#page=4) do not guarantee that level at 3.3 V for the assembled load. Check each driver against all receivers, including ground offsets. Verify actual resistor values, voltages, line capacitance, rise times and backfeed with either rail off. No pull-up selection or hardware acceptance follows from the scenarios.
+
 ### Nominal Remote heat clearances
 
 The tagged SCAD blocks are visual placeholders. The calculations use their front-view rectangles and the candidate 100 × 75 mm carrier at (0, +3) mm. They give minimum planar distances only.
 
 | Pair | Nominal planar gap |
 | --- | ---: |
-| Carrier to battery | 8.5 mm |
+| Carrier to battery | 5.5 mm |
 | Carrier to charge/protection block | 29.5 mm |
-| Carrier to converter block | 24.6 mm |
+| Carrier to converter block | 8.5 mm |
 | Carrier to distribution block | 9.5 mm |
 | Battery to charge/protection block | 8 mm |
-| Battery to converter block | 10 mm |
+| Battery to converter block | 8 mm |
 | Battery to distribution block | 8 mm |
 
-Moved the distribution placeholder from (0, −35) to (−65, −50) mm to clear the carrier in plan. The placement check also screens the power blocks against the nominal shell and neighboring envelopes. Check the actual distribution board depth, wiring route and strain relief, especially where wiring crosses the battery zone. The SCAD blocks do not establish component heights, thermal contact, airflow, insulation or temperature limits. Verify the actual converter hot spots, battery separation, display flex and antenna clearances in the assembled enclosure. No physical thermal clearance or temperature has been validated.
+The rotated 24 × 38 mm converter at (62, −62) clears the lower keys in plan. The distribution block stays at (−65, −50). The assumed one-piece battery occupies 84 × 42 × 42 mm at Z = 5–47 mm. The bottom USB opening starts at Z = 49.75 mm, giving 2.75 mm of nominal vertical separation above the pack. Check plug overhang, cable bends, protection board, restraint, wiring and actual part heights. These envelope checks cannot establish airflow, insulation, hot spots or cell temperature.
 
 Run `python -B module_power_review.py` for the screening report and `python -B module_power_review.py --test` for the portable tests. The default logic-source state remains unknown.

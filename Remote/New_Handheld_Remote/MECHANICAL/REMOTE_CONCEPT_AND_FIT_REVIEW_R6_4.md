@@ -1,6 +1,6 @@
 # Remote Concept and Fit Review R6.4
 
-**Status:** design review; no print release. Corrected CAD workflow run [47876426336](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47876426336) passed on commit `49681f64`, generating front/rear meshes, four fit coupons and four previews. Visual review of the front render confirms the display opening is now cut through the full 3.5 mm panel. OpenSCAD is not installed locally. This confirms OpenSCAD export and the corrected aperture geometry only; component fit, mesh-to-hardware fit and print readiness remain unverified.
+**Design review only.** Use the [current SCAD](../CAD/Flytec_Remote_Enclosure_R6_3.scad) and [placement study](../../../docs/PCB_DESIGN/logic_carriers/remote/placement_study.svg) for dimensions. The older [display-aperture run](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47876426336) predates the rear and control corrections. CAD checks do not approve a full enclosure print.
 
 ## Concept comparison
 
@@ -23,11 +23,17 @@ The selected R6.4 concept keeps the 4.3-inch landscape screen, two joysticks, ce
 | Outer face | W=310, H=209 mm | Too wide for a common 220 mm bed as one part; printer/build plate is not yet known. |
 | Display opening | 108×72 mm centered at Y=+7 mm | The controller PCB envelope is 106.1×67.8 mm. The cutout is larger than the board outline, leaving no board-retaining lip in the current layout. Verify the real active glass/window, bezel and connector/flex clearance; add a separate bezel or rear support ledge. |
 | Power aperture | Ø18 mm at (0,+55) | With the screen opening top at Y=+43 and the power radius 9 mm, the nearest edge gap is only about 3 mm. Increase the bridge or shift the power key after checking the actual switch body and finger clearance. |
-| Joystick placeholder | 40×40 mm centered at X=±108,Y=+66; front aperture Ø25 | Keep the 40 mm provisional body and add actual shaft travel, mounting screws, connector and cable-bend envelopes before finalizing. |
-| Rear antenna exits | R6.3 source had Ø8.6 mm at X=±112,Y=+82; R6.4 candidate is X=±70,Y=+78 | The R6.3 holes were inside 40×40 mm joystick envelopes (X=±88..128,Y=46..86). The candidate shoulder exits clear the joystick block by about 13.7 mm from the nearest hole edge. This resolves the direct envelope collision, but the RF modules and coax routes still need re-placement and board Wi-Fi antenna keep-out review. |
+| Joystick placeholder | 40×40×24 mm at X=±97, Y=+53 with Ø25 openings | The former centers at ±108, +66 put the outer body corners beyond the shell. Verify shaft travel, mounting screws, connector clearance and thumb reach. |
+| Rear antenna exits | Ø8.6 mm at X=±70, Y=+78 | Both openings now cut through the 3 mm rear floor. The nearest joystick corner is about 4.3 mm beyond the aperture edge. Check the full washer, nut, connector and tool envelopes. |
+| USB service slot | 15.5×8.5 mm at X=0, Z=54 | One lower sidewall opening replaces the front cutout and the cutter inside the hollow rear. Allow for the plug body, cable strain relief and the one-piece pack. |
+| Lower action keys | Ø16 OK and Ø14.2 Back | The earlier geometry repeated OK and omitted Back. The two openings are independent. Power and other moving caps appear only in the assembly visualization. |
 | Release collars | R6.4 candidate OD=20 mm; pitch=22.5×22.5 mm | Adjacent decorative/guard rings have about 2.5 mm nominal spacing in the right 2×2 cluster. Switch-body dimensions and fingertip clearance still need measurement. |
 | Body depth | Rear 66.5 mm + front 3.5 mm | Placeholder only. Battery, switches, SD/display connectors, board headers, joystick travel, USB-C plug, antenna bulkheads and screw heads need full-height envelopes. |
-| Battery | One-piece 1S4P assembly in one lower/central bay | The 84×36 mm CAD block is only a placeholder. Measure the actual protected pack, connector exit and restraint/BMS before sizing the bay; never split this pack between grips. |
+| Battery | One-piece 1S4P placeholder, 84×42×42 mm | This assumes a compact pack. Confirm the protected pack dimensions, insulation, connector exit and restraint before sizing the bay. |
+
+## Export checks
+
+The [CAD workflow](../../../.github/workflows/build-remote-cad-r6_4.yml) renders the triggering revision. It checks the front, rear and joystick coupon STL triangles for connected surfaces, paired edges and through-opening counts. Center and rim probes sample all 16 face openings, both rear antenna bores, the bottom USB slot and four joystick coupon openings. The joystick coupon uses a 32 mm pitch so the trials stay separate. These checks cover geometry only. Screen support, flex space, service access and actual component clearances remain open.
 
 ## Antenna and radio placement
 

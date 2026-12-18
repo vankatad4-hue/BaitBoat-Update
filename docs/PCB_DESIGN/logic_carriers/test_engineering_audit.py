@@ -4,11 +4,12 @@ import csv
 from dataclasses import replace
 import io
 import unittest
+from unittest.mock import patch
 
 from carrier_model import boat, remote
 from engineering_audit import adapter_target, audit_connections, contact_for, distance_to_box, housing, overlaps, shared_housings
-from remote_stack_audit import study
-from review import tables
+from remote_stack_audit import SCAD, Zone, assembly_issues, blocked, controls, study
+from review import CABLES, tables
 
 
 def change(parts, ref, **changes):
@@ -85,6 +86,52 @@ class CarrierAuditTests(unittest.TestCase):
                                  int(r["Planned contacts"]))
                 self.assertEqual(len(pins), int(r["Planned contacts"]) + int(r["Held cavities"]))
 
+    def test_cable_plan_coverage(self):
+        """Every JST pin has a transition and hold, including the empty cavity."""
+        rows = list(csv.DictReader(io.StringIO(tables()["HARNESS.csv"])))
+        cables = [r for r in rows if r["Candidate cable housing"]]
+        self.assertEqual(len(cables), 133)
+        self.assertEqual(len({r["Label both ends"] for r in cables}), 23)
+        for r in cables:
+            self.assertTrue(r["Module transition"] and r["Check before mating"])
+            self.assertTrue(r["Mating status"].startswith("HOLD"))
+            self.assertNotIn(r["Evidence"], ("", "Unmapped", "NC"))
+        self.assertTrue(all(not r["Module transition"] for r in rows if not r["Candidate cable housing"]))
+        roles = {r["Label both ends"] for r in cables if r["Evidence"] == "Project role only"}
+        self.assertEqual(roles, {"BOAT-J9", "BOAT-J10", "BOAT-J11", "REMOTE-J13", "REMOTE-J14",
+                                 "REMOTE-J2", "REMOTE-J3", "REMOTE-J4", "REMOTE-J5"})
+
+    def test_cable_plan_drift(self):
+        """A missing plan, changed carrier key or orphaned plan must block export."""
+        with patch.dict(CABLES):
+            del CABLES["BOAT-J3"]
+            with self.assertRaisesRegex(ValueError, "BOAT-J3"):
+                tables()
+        with patch.dict(CABLES, {"REMOTE-J3": CABLES["REMOTE-J2"]}):
+            with self.assertRaisesRegex(ValueError, "REMOTE-J3"):
+                tables()
+        with patch.dict(CABLES, {"BOAT-J99": CABLES["BOAT-J3"]}):
+            with self.assertRaisesRegex(ValueError, "BOAT-J99"):
+                tables()
+
+    def test_factory_lead_transitions(self):
+        """Check the two six-wire leads and H7 against their distinct endpoints."""
+        rows = list(csv.DictReader(io.StringIO(tables()["HARNESS.csv"])))
+        gps = [r for r in rows if r["Label both ends"] == "BOAT-J3"]
+        self.assertTrue(all("SH1.0" in r["Module transition"] for r in gps))
+        self.assertEqual([r["Endpoint target"] for r in gps][2:4], ["M100 PRO RX", "M100 PRO TX"])
+        expander = [r for r in rows if r["Label both ends"] == "BOAT-J6"]
+        self.assertEqual([r["Endpoint target"] for r in expander],
+                         [f"Waveshare 15391 H3/H4 pin {p} (MCP23017 {signal})"
+                          for p, signal in [(1, "VCC"), (2, "GND"), (4, "SCL"), (3, "SDA")]])
+        self.assertTrue(all("INTA (5)" in r["Check before mating"] and
+                            "INTB (6)" in r["Check before mating"] for r in expander))
+        lcd = [r for r in rows if r["Label both ends"] == "REMOTE-J1"]
+        self.assertEqual([r["Endpoint target"] for r in lcd],
+                         [f"Waveshare H7 pin {p} ({signal})" for p, signal in
+                          enumerate(["I2C_VCC isolated", "GND", "D_SDA", "D_SCL"], 1)])
+        self.assertTrue(all(r["Mating status"] == "HOLD - unplugged" for r in lcd))
+
     def test_adafruit_headers(self):
         """Check all header positions, including reversed axes and SDA/SCL."""
         expected = {
@@ -160,6 +207,44 @@ class CarrierAuditTests(unittest.TestCase):
         """The compact placement clears planning zones and rejects the old outline."""
         self.assertEqual(study(100, 75)[0], [])
         self.assertTrue(study(105, 92)[0])
+
+    def test_all_pin_and_population_changes(self):
+        """A single incorrectly assigned pin or reversed fit decision must fail."""
+        for i, parts in enumerate((self.b, self.r)):
+            for part in parts:
+                boards = [self.b, self.r]
+                with self.subTest(board=i, ref=part.ref, field="DNP"):
+                    boards[i] = change(parts, part.ref, dnp=not part.dnp)
+                    self.assertTrue(audit_connections(*boards))
+                for index, net in enumerate(part.nets):
+                    with self.subTest(board=i, ref=part.ref, pin=index+1):
+                        nets = list(part.nets)
+                        nets[index] = "GND" if net != "GND" else "3V3_RF"
+                        boards[i] = change(parts, part.ref, nets=tuple(nets))
+                        self.assertTrue(audit_connections(*boards))
+
+    def test_remote_key_and_service_clearances(self):
+        """Reproduce the previous converter overlap and an obstructed USB plug."""
+        _, _, _, _, _, polygon, p = study(100, 75)
+        source = SCAD.read_text(encoding="utf-8-sig")
+        previous = Zone("converter", 71, -71, 38, 24)
+        self.assertIn("OK approaches converter", assembly_issues(p, polygon, [previous], source))
+        low_usb = {**p, "usb_z": 33}
+        self.assertTrue(any("USB" in e for e in assembly_issues(low_usb, polygon, [], source)))
+        old_stick = Zone("stick", 108, 66, 40, 40)
+        self.assertTrue(any("outline" in e for e in assembly_issues(p, polygon, [old_stick], source)))
+        keys = {key: (x, y) for key, x, y, _ in controls(p)}
+        self.assertEqual(len(set(keys.values())), 12)
+        self.assertLess(keys["OK"][0], keys["Back"][0])
+
+    def test_mesh_probes(self):
+        """Exercise face and lower-wall probes without requiring a local renderer."""
+        face = [((0, 0, 0), (0, 2, 0), (2, 0, 0))]
+        wall = [((0, -93, 0), (2, -93, 0), (0, -93, 2))]
+        self.assertTrue(blocked(face, .5, .5))
+        self.assertFalse(blocked(face, 1.5, 1.5))
+        self.assertTrue(blocked(wall, .5, .5, True))
+        self.assertFalse(blocked(wall, .5, .5))
 
 
 if __name__ == "__main__":

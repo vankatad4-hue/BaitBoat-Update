@@ -10,7 +10,6 @@ from dataclasses import dataclass
 import heapq
 import math
 from pathlib import Path
-import re
 import unittest
 
 from power_budget import BOAT, REMOTE, EFFICIENCY, trace_resistance
@@ -73,15 +72,10 @@ def shell_resistance(area_m2, fraction, inner_h, outer_h, wall_m=.00325, conduct
 
 def remote_box_area():
     """Read the nominal SCAD envelope and approximate it as a rectangular box."""
-    from remote_stack_audit import SCAD, scad_parameters
+    from remote_stack_audit import scad_parameters
     params, _ = scad_parameters()
-    source = SCAD.read_text(encoding="utf-8-sig")
-    front = re.search(r"\bfront_th\s*=\s*(\d+(?:\.\d+)?)\s*;", source)
-    rear = re.search(r"module\s+rear\(\)\s*\{.*?shell\((\d+(?:\.\d+)?)\)", source, re.S)
-    if not front or not rear:
-        raise ValueError("Cannot read Remote enclosure depth from SCAD")
     w, h = params["W"]/1000, params["H"]/1000
-    d = (float(front.group(1)) + float(rear.group(1)))/1000
+    d = (params["front_th"] + params["rear_h"])/1000
     return 2*(w*h + w*d + h*d)
 
 

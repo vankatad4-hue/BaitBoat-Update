@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from typing import NamedTuple
 import xml.etree.ElementTree as ET
 
 from carrier_model import boat, remote
@@ -16,6 +17,95 @@ from engineering_audit import adapter_target, audit_connections, contact_for, ho
 
 HERE = Path(__file__).resolve().parent
 BOARDS = (("boat", boat), ("remote", remote))
+
+
+class CablePlan(NamedTuple):
+    """Tie an adapter proposal to its reviewed carrier housing and mating hold."""
+    housing: str
+    transition: str
+    check: str
+
+
+# The AWG and OD columns apply only at the carrier. Keep factory leads intact
+# and select the transition hardware for BOTH wire sizes after inspection.
+# The carrier README links the manufacturer drawings behind these proposals.
+NRF = CablePlan("VHR-7N", "VH to radio header adapter",
+                "Check pin 1, 3V3_RF and CE default low. Leave IRQ unused.")
+E22 = CablePlan("VHR-8N", "VH to E22 breakout, no direct pad wiring",
+                "Confirm ground pads, logic levels and board-specific pins 5-8.")
+KEYS = CablePlan("XHP-9", "Switch bank with shared return",
+                 "Check individual closures to GND and isolate unused terminals.")
+CABLES = {
+    "BOAT-J3": CablePlan("VHR-6N", "Retain SH1.0 six-wire lead via separate VH transition",
+                         "Check both wire sizes, pin order, UART levels and compass pull-ups."),
+    "BOAT-J4": CablePlan("XHP-4", "XH to GY-91 header by label",
+                         "Check 3.3 V headroom at VIN. Leave the 3V3 output isolated."),
+    "BOAT-J5": CablePlan("XHP-4", "XH to INA231 logic header by label",
+                         "Verify VCC, address 0x40 and separate voltage sense wiring."),
+    "BOAT-J6": CablePlan("XHP-4", "Retain PH2.0 six-wire lead via four-wire XH adapter",
+                         "Verify SCL/SDA reversal. Insulate INTA (5) and INTB (6) separately."),
+    "BOAT-J7": NRF,
+    "BOAT-J8": E22,
+    "BOAT-J9": CablePlan("VHR-2N", "Regulated 5V_MAIN feed",
+                         "Check polarity and protection. Open JP1 before USB."),
+    "BOAT-J10": CablePlan("XHP-2", "Regulated 3V3_RF feed",
+                          "Check polarity, protection and radio peak load."),
+    "BOAT-J11": CablePlan("PHR-2", "Regulated 3V3_SENSOR feed",
+                          "Check polarity and backfeed with the DevKit unpowered."),
+    "REMOTE-J1": CablePlan("XHP-4", "Waveshare H7 to XH with cavity 1 empty",
+                           "Keep J1 unplugged. Verify H8 at 3.3 V, capacity and signal backfeed."),
+    "REMOTE-J2": CablePlan("PHR-4", "Left joystick to PH",
+                           "Check 3.3 V compatibility, axis range and polarity. Exclude switch."),
+    "REMOTE-J3": CablePlan("ZHR-4", "Right joystick to ZH",
+                           "Check 3.3 V compatibility, axis range and polarity. Exclude switch."),
+    "REMOTE-J4": KEYS._replace(housing="XHP-5"),
+    "REMOTE-J5": KEYS,
+    "REMOTE-J6": CablePlan("XHP-15", "XH split to JP5, JP2 and JP6",
+                           "Verify 0x20, pin 1 on each branch and STOP continuity."),
+    "REMOTE-J7": CablePlan("XHP-6", "XH split to JP5 and JP2",
+                          "Verify 0x21, CE output and separate OK input."),
+    "REMOTE-J8": CablePlan("XHP-8", "XH split to JP2 and JP1",
+                          "Verify 0x4A via ADDR to SDA locally, SJ1 open and A+ isolated."),
+    "REMOTE-J9": NRF,
+    "REMOTE-J10": CablePlan("PHR-8", "PH split to JP2 and JP1",
+                            "Verify 0x28 and JP4 pull-ups. Exclude JP1.5 and JP1.6."),
+    "REMOTE-J11": CablePlan("XHP-10", "XH to selected bridge by label",
+                            "Check 3.3 V input path, 0x48, crystal and GPIO0-3 access."),
+    "REMOTE-J12": E22,
+    "REMOTE-J13": CablePlan("VHR-4N", "Separate regulated feeds with common return",
+                            "Check rail separation, polarity and combined return current."),
+    "REMOTE-J14": CablePlan("VHR-2N", "VH to verified Waveshare 5 V input only",
+                            "Exclude Waveshare battery J5. Verify USB isolation and polarity."),
+}
+
+
+def cable_endpoint(label, net, target, evidence):
+    """Resolve reference pins or project roles without guessing unselected parts."""
+    # The Waveshare drawings number the interface connectors. Verify the
+    # actual orientation at both ends of a factory lead before mating it.
+    if label == "BOAT-J6":
+        pin = {"3V3_SENSOR": 1, "GND": 2, "I2C_SDA": 3, "I2C_SCL": 4}[net]
+        return f"Waveshare 15391 H3/H4 pin {pin} ({target})", "Vendor schematic"
+    if label == "REMOTE-J1":
+        pin, signal = {"3V3_LOGIC": (1, "I2C_VCC isolated"), "GND": (2, "GND"),
+                       "I2C_SDA": (3, "D_SDA"), "I2C_SCL": (4, "D_SCL")}[net]
+        return f"Waveshare H7 pin {pin} ({signal})", "Vendor schematic"
+    if evidence != "Unmapped":
+        return target, evidence
+    # These are functions only. Exact module pins and mating parts are open.
+    if label in ("BOAT-J9", "BOAT-J10", "BOAT-J11", "REMOTE-J13"):
+        role = "Regulator return" if net == "GND" else f"Regulator output {net}"
+    elif label == "REMOTE-J14":
+        role = "Display return" if net == "GND" else "Display 5 V input"
+    elif label in ("REMOTE-J2", "REMOTE-J3"):
+        role = {"3V3_LOGIC": "Joystick supply", "GND": "Joystick return"}.get(net)
+        if not role:
+            role = f"{net} potentiometer wiper"
+    elif label in ("REMOTE-J4", "REMOTE-J5"):
+        role = "Common switch return" if net == "GND" else f"{net} switch to GND"
+    else:
+        raise ValueError(f"{label} missing module endpoint for {net}")
+    return role, "Project role only"
 
 
 def csv_text(rows):
@@ -31,13 +121,21 @@ def tables():
             "Candidate contact", "Planned contacts", "Held cavities"]]
     harness = [["Board", "Reference", "Interface", "Pin", "Net", "Endpoint target", "Evidence",
                 "Candidate cable housing", "Label both ends", "Candidate contact",
-                "Candidate AWG", "Nominal insulation OD mm", "Carrier end"]]
+                "Candidate AWG", "Nominal insulation OD mm", "Carrier end",
+                "Module transition", "Mating status", "Check before mating"]]
+    planned = set()
     for key, factory in BOARDS:
         _, _, parts, _ = factory()
         for part in sorted(parts, key=lambda a: a.ref):
             population = "DNP" if part.dnp else "PCB pad" if part.ref.startswith("TP") else "Fit candidate"
             mate = housing(part)
             crimp = contact_for(mate) if mate else None
+            label = f"{key.upper()}-{part.ref}" if mate else ""
+            plan = CABLES.get(label)
+            if mate:
+                if not plan or plan.housing != mate or label in planned:
+                    raise ValueError(f"{label} needs a new module transition review for {mate}")
+                planned.add(label)
             # Leave the H8-dependent supply cavity empty. The other conductors
             # are a planning count only, not permission to power the bus.
             held = {1} if (key, part.ref) == ("remote", "J1") else set()
@@ -46,8 +144,12 @@ def tables():
             if part.ref.startswith("J"):
                 for pin, net in enumerate(part.nets, 1):
                     target, evidence = adapter_target(key, part.ref, pin, net)
-                    label = f"{key.upper()}-{part.ref}" if mate else ""
                     wire = [""] * 4
+                    module = [""] * 3
+                    if plan:
+                        target, evidence = cable_endpoint(label, net, target, evidence)
+                        status = "HOLD - unplugged" if label == "REMOTE-J1" else "HOLD - unverified"
+                        module = [plan.transition, status, plan.check]
                     if pin in held:
                         wire[-1] = "HOLD - leave empty pending H8 and supply verification"
                     elif crimp:
@@ -55,7 +157,10 @@ def tables():
                         if (key, part.ref) == ("remote", "J1"):
                             # H8 also powers the external SDA/SCL pull-ups via H7.
                             wire[-1] = "Candidate - keep J1 unplugged pending H8 3V3 and backfeed checks"
-                    harness.append([key, part.ref, part.value, pin, net or "NC", target, evidence, mate, label, *wire])
+                    harness.append([key, part.ref, part.value, pin, net or "NC", target, evidence, mate, label,
+                                    *wire, *module])
+    if planned != CABLES.keys():
+        raise ValueError(f"Missing carrier plugs for {sorted(CABLES.keys() - planned)}")
     return {"BOM.csv": csv_text(bom), "HARNESS.csv": csv_text(harness)}
 
 

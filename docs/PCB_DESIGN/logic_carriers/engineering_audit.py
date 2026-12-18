@@ -181,11 +181,29 @@ def adapter_target(board, ref, pin, net):
     return "Check selected harness or module", "Unmapped"
 
 
+def firmware_text(path):
+    """Keep commented-out assignments from satisfying a wiring check."""
+    return re.sub(r"//[^\n]*|/\*.*?\*/", "", path.read_text(encoding="utf-8-sig"), flags=re.S)
+
+
 def constants(path):
-    """Read integer firmware constants used by the independent checks."""
+    """Read only complete literal assignments, never the prefix of an expression."""
     return {k: int(v, 0) for k, v in re.findall(
-        r"\b([A-Z][A-Z0-9_]*)\s*=\s*(-?0x[0-9a-fA-F]+|-?\d+)\b",
-        path.read_text(encoding="utf-8-sig"))}
+        r"\b([A-Z][A-Z0-9_]*)\s*=\s*(-?0x[0-9a-fA-F]+|-?\d+)[uUlL]*\s*[,;]",
+        firmware_text(path))}
+
+
+def joystick_defaults_match():
+    """Check both aggregate field order and the ADC channels used by the no-argument call."""
+    source = firmware_text(ROOT / "Remote/source/joystick_adc.h")
+    config = re.search(r"struct\s+JoystickAdcConfig\s*\{([^}]*)\}", source)
+    if not config:
+        return False
+    fields = [field.split() for field in config[1].split(";") if field.strip()]
+    expected = ["address", "channelLeftX", "channelLeftY", "channelRightX", "channelRightY"]
+    default = re.search(r"\bjoystickAdc_begin\s*\([^)]*=\s*\{([^}]*)\}\s*\)", source)
+    return (fields == [["uint8_t", name] for name in expected] and default is not None and
+            re.sub(r"\s+", "", default[1]) == "remote_pins::ADS1115_AXES,0,1,2,3")
 
 
 def audit_connections(boat_parts, remote_parts):
@@ -198,6 +216,20 @@ def audit_connections(boat_parts, remote_parts):
 
     b = {p.ref: p for p in boat_parts}
     r = {p.ref: p for p in remote_parts}
+    # An added branch on an otherwise correct net can defeat a default state
+    # or join rails. Review the inventory before accepting any new component.
+    for label, parts, index, counts in (
+            ("Boat", boat_parts, b, {"J": 11, "JP": 1, "R": 4, "C": 2, "TP": 9}),
+            ("Remote", remote_parts, r, {"J": 14, "R": 8, "C": 6, "TP": 9})):
+        expected = {f"{kind}{n}" for kind, count in counts.items() for n in range(1, count+1)}
+        require(len(parts) == len(index), f"{label} duplicate component reference")
+        require(set(index) == expected, f"{label} component inventory changed: {sorted(index.keys() ^ expected)}")
+        if not expected.issubset(index):
+            return errors  # The remaining checks require all named parts.
+        for ref, part in index.items():
+            kind = ref[0] if ref.startswith(("R", "C")) else "connector"
+            require(part.kind == kind, f"{label} {ref} component type changed")
+            require(not part.dnp or kind == "R", f"{label} {ref} unexpectedly unpopulated")
     shared = shared_housings(boat_parts, remote_parts)
     expected_shared = {
         **{(ref, "J1"): ("XHP-4", (1, 3, 4)) for ref in ("J4", "J5", "J6")},
@@ -207,15 +239,16 @@ def audit_connections(boat_parts, remote_parts):
     }
     require(shared == expected_shared, "Cross-board plug compatibility changed, review cable labels")
     fw = constants(ROOT / "Boat/source/boat_pin_assignments.h")
-    require(fw.get("MCP_ADDR") == 0x27 and fw.get("INA231_ADDR") == 0x40,
-            "Boat J5/J6 I2C address changed, review module straps")
+    for key, value in {"QMC5883L_ADDR": 0x0D, "MPU9250_ADDR": 0x68, "BMP280_ADDR": 0x76,
+                       "INA231_ADDR": 0x40, "MCP_ADDR": 0x27, "NRF_IRQ": -1, "GNSS_PPS": -1}.items():
+        require(fw.get(key) == value, f"Boat firmware {key} changed, review adapter wiring")
     gpio = {fw[n]: n for n in BOAT_GPIO if n in fw}
     require(len(gpio) == len(BOAT_GPIO), "Boat firmware GPIO constants missing or duplicated")
     crosswalk = ROOT / "Boat/docs/BOAT_R20_GPIO_RESOURCE_CROSSWALK.csv"
     with crosswalk.open(encoding="utf-8-sig", newline="") as stream:
         rows = list(csv.DictReader(stream))
     require(len(rows) == 44, "Boat crosswalk must contain 44 header positions")
-    seen = set()
+    seen, assigned = set(), []
     for row in rows:
         header, pin, signal = row["Header"], int(row["Pin"]), row["Signal"]
         seen.add((header, pin))
@@ -226,27 +259,59 @@ def audit_connections(boat_parts, remote_parts):
         if signal.startswith("GPIO"):
             expected = gpio.get(int(signal[4:]))
         ref = "J1" if header == "J1" else "J2"
-        require(b[ref].nets[pin-1] == expected, f"Boat {ref}.{pin} differs from {header} {signal}")
+        require(len(b[ref].nets) == 22 and b[ref].nets[pin-1] == expected,
+                f"Boat {ref}.{pin} differs from {header} {signal}")
+        if signal.startswith("GPIO") and expected is not None:
+            assigned.append(expected)
+            require(row["Voltage_Domain"] == "3V3" and row["Constraint"] == "GENERAL" and
+                    row["Proposed_Logical_Function"].startswith(expected + "_"),
+                    f"Boat {ref}.{pin} voltage, reservation or function differs for {expected}")
     require(len(seen) == 44, "Duplicate or missing Boat crosswalk positions")
+    require(sorted(assigned) == sorted(BOAT_GPIO), "Missing or duplicated Boat GPIO role on DevKit headers")
     remote_fw = constants(ROOT / "Remote/source/remote_pin_assignments.h")
     for key, value in {"I2C_SDA": 8, "I2C_SCL": 9, "BUTTONS_MCP": 0x20, "RADIO_IO_MCP": 0x21,
                        "ADS1115_AXES": 0x4A, "SC18IS606_NRF": 0x28, "SC16IS750_E22": 0x48,
                        "NRF_CE_GPA": 0, "OK_GPA": 4, "E22_M0_GPIO": 0, "E22_M1_GPIO": 1,
-                       "E22_AUX_GPIO": 2, "E22_NRST_GPIO": 3}.items():
+                       "E22_AUX_GPIO": 2, "E22_NRST_GPIO": 3,
+                       "NRF_DIRECT_CE": -1, "NRF_DIRECT_CSN": -1, "NRF_DIRECT_IRQ": -1,
+                       "BUTTON_BANK_COUNT": 15, "PHYSICAL_BUTTON_COUNT": 12,
+                       "BUTTON_MENU_ID": 0, "BUTTON_STOP_ID": 3}.items():
         require(remote_fw.get(key) == value, f"Remote firmware {key} changed; review harness")
+    require(joystick_defaults_match(), "Remote joystick ADC default channel order changed")
+    for channel, axis in enumerate(("LX", "LY", "RX", "RY")):
+        require(ADC_HEADERS.get(f"ADC_{axis}") == (5-channel, f"AIN{channel}"),
+                f"Remote J8 {axis} adapter channel changed")
+    for net in ("E22_M0", "E22_M1", "E22_AUX", "E22_NRST"):
+        pin = remote_fw.get(net + "_GPIO")
+        require(SC16_TARGETS.get(net) == f"SC16IS750 GPIO{pin}",
+                f"Remote J11 {net} bridge pin differs from firmware")
+    # Only the first 11 switches use the button MCP. OK shares the second
+    # expander with nRF CE and must never be treated as another GPB input.
+    left = ("KEY_MENU", "KEY_CAL", "KEY_HOME", "KEY_STOP")
+    right = ("KEY_HL", "KEY_HR", "KEY_KL", "KEY_KR", "KEY_LIGHT", "KEY_SPEED", "KEY_BACK")
+    expected_keys = {key: f"GP{port}{i}" for port, bank in (("A", left), ("B", right))
+                     for i, key in enumerate(bank)}
+    require(BUTTON_PINS == expected_keys, "Remote button expander mapping changed")
+    bus = ("3V3_LOGIC", "GND", "I2C_SDA", "I2C_SCL")
     # These are carrier-side pin orders. A change requires a deliberate harness review.
     contracts = ((b, "J3", ("5V_MAIN", "GND", "GNSS_TX", "GNSS_RX", "I2C_SCL", "I2C_SDA")),
                  *((b, ref, ("3V3_SENSOR", "GND", "I2C_SCL", "I2C_SDA")) for ref in ("J4", "J5", "J6")),
-                 (r, "J1", ("3V3_LOGIC", "GND", "I2C_SDA", "I2C_SCL")),
+                 (r, "J1", bus),
+                 (r, "J2", ("3V3_LOGIC", "GND", "JOY_LX", "JOY_LY")),
+                 (r, "J3", ("3V3_LOGIC", "GND", "JOY_RX", "JOY_RY")),
+                 (r, "J4", ("GND", *left)), (r, "J5", ("GND", *right, "KEY_OK")),
+                 (r, "J6", (*bus, *left, *right)), (r, "J7", (*bus, "NRF_CE", "KEY_OK")),
+                 (r, "J8", (*bus, "ADC_LX", "ADC_LY", "ADC_RX", "ADC_RY")),
                  (b, "J9", ("5V_MAIN", "GND")), (b, "J10", ("3V3_RF", "GND")),
                  (b, "J11", ("3V3_SENSOR", "GND")), (b, "JP1", ("5V_MAIN", "DEVKIT_5V")),
                  (b, "J7", ("3V3_RF", "GND", "NRF_SCK", "NRF_MOSI", "NRF_MISO", "NRF_CSN", "NRF_CE")),
                  (r, "J9", ("3V3_RF", "GND", "NRF_SCK", "NRF_MOSI", "NRF_MISO", "NRF_CSN", "NRF_CE")),
                  (r, "J13", ("GND", "SYS_5V", "3V3_RF", "5V_E22")), (r, "J14", ("SYS_5V", "GND")),
-                 (r, "J10", ("3V3_LOGIC", "GND", "I2C_SDA", "I2C_SCL", "NRF_SCK", "NRF_MOSI", "NRF_MISO", "NRF_CSN")),
-                 (r, "J11", ("3V3_LOGIC", "GND", "I2C_SDA", "I2C_SCL", "E22_RX", "E22_TX", "E22_M0", "E22_M1", "E22_AUX", "E22_NRST")))
+                 (r, "J10", (*bus, "NRF_SCK", "NRF_MOSI", "NRF_MISO", "NRF_CSN")),
+                 (r, "J11", (*bus, "E22_RX", "E22_TX", "E22_M0", "E22_M1", "E22_AUX", "E22_NRST")))
     for parts, ref, nets in contracts:
-        require(parts.get(ref) is not None and parts[ref].nets == nets, f"{ref} harness contract changed")
+        label = "Boat" if parts is b else "Remote"
+        require(parts[ref].nets == nets, f"{label} {ref} harness contract changed")
     e22_nets = ("GND", "E22_TX", "E22_RX", "E22_NRST", "E22_AUX", "E22_M0", "E22_M1")
     require(b["J8"].nets == ("5V_MAIN", *e22_nets), "Boat E22 adapter order changed")
     require(r["J12"].nets == ("5V_E22", "GND", "E22_TX", "E22_RX", "E22_M0", "E22_M1", "E22_AUX", "E22_NRST"),
@@ -282,10 +347,24 @@ def audit_connections(boat_parts, remote_parts):
                         f"{label} {a.ref}/{other.ref} interchangeable with different pinouts")
         require(not any(n and n.startswith(("SONAR", "MOTOR", "MDD", "SOLENOID"))
                         for p in parts.values() for n in p.nets), f"{label} contains excluded outputs")
+    for label, parts, bypass, bulk, probes in (
+            ("Boat", b, "C1", "C2", ("GND", "5V_MAIN", "3V3_RF", "3V3_SENSOR", "I2C_SDA",
+                                     "I2C_SCL", "E22_TX", "E22_RX", "DEVKIT_EN")),
+            ("Remote", r, "C5", "C6", ("GND", "SYS_5V", "3V3_LOGIC", "3V3_RF", "5V_E22",
+                                       "I2C_SDA", "I2C_SCL", "E22_TX", "E22_RX"))):
+        # Pin 1 of the polarized radial capacitor must remain on the RF supply.
+        for ref, value in ((bypass, "100n 16V"), (bulk, "10u 10V")):
+            require(parts[ref].nets == ("3V3_RF", "GND") and parts[ref].value == value,
+                    f"{label} {ref} RF decoupling value, rail or polarity changed")
+        for i, net in enumerate(probes, 1):
+            probe = parts[f"TP{i}"]
+            require(probe.nets == (net,) and probe.value == net, f"{label} TP{i} must probe {net}")
     for i, axis in enumerate(("LX", "LY", "RX", "RY"), 1):
-        require(r[f"R{i}"].nets == (f"JOY_{axis}", f"ADC_{axis}") and r[f"R{i}"].value == "1k",
+        series, shunt = r[f"R{i}"], r[f"C{i}"]
+        require(series.nets == (f"JOY_{axis}", f"ADC_{axis}") and series.value == "1k" and not series.dnp,
                 f"Remote {axis} series filter changed")
-        require(r[f"C{i}"].nets == (f"ADC_{axis}", "GND"), f"Remote {axis} shunt filter changed")
+        require(shunt.nets == (f"ADC_{axis}", "GND") and shunt.value == "100n 16V",
+                f"Remote {axis} shunt filter changed")
     return errors
 
 
@@ -300,8 +379,39 @@ def overlaps(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
+def audit_pcb_parts(footprints, parts):
+    """Compare actual KiCad pad nets and population against the reviewed model.
+
+    Check the copper-side assignments independently of the schematic export.
+    Explicit no-connects have individual KiCad net names. Only the four
+    unconnected mounting holes are board-only items outside the model.
+    """
+    errors = []
+    holes = {"H1", "H2", "H3", "H4"}
+    expected = {p.ref for p in parts} | holes
+    if footprints.keys() != expected:
+        errors.append(f"PCB footprint inventory changed: {sorted(footprints.keys() ^ expected)}")
+    for ref in holes.intersection(footprints):
+        if any(pad.GetNetname() for pad in footprints[ref].Pads()):
+            errors.append(f"{ref} mounting hole carries a net")
+    for part in parts:
+        if part.ref not in footprints:
+            continue
+        fp = footprints[part.ref]
+        if fp.GetFPID().GetUniStringLibId() != part.footprint or fp.GetValue() != part.value:
+            errors.append(f"{part.ref} PCB footprint or value differs from model")
+        if fp.IsDNP() != part.dnp or fp.IsExcludedFromBOM() != part.ref.startswith("TP"):
+            errors.append(f"{part.ref} PCB population or BOM exclusion differs from model")
+        pads = sorted((pad.GetNumber(), pad.GetNetname()) for pad in fp.Pads())
+        nets = sorted((str(i), "/" + n if n else f"unconnected-({part.ref}-Pad{i})")
+                      for i, n in enumerate(part.nets, 1))
+        if pads != nets:
+            errors.append(f"{part.ref} PCB pad nets differ from model")
+    return errors
+
+
 def audit_geometry(path, size, is_boat):
-    """Inspect CAD courtyards, socket pitch and assumed screw-head clearance."""
+    """Inspect actual board population, stack, courtyards and mounting clearances."""
     import pcbnew as pcb
     board = pcb.LoadBoard(str(path))
     errors = []
@@ -309,7 +419,15 @@ def audit_geometry(path, size, is_boat):
     actual = tuple(pcb.ToMM(v) for v in (bounds.GetLeft(), bounds.GetTop(), bounds.GetRight(), bounds.GetBottom()))
     if any(abs(a-b) > 0.06 for a, b in zip(actual, (0, 0, *size))):
         errors.append(f"Unexpected outline bounds {actual}")
-    footprints = {f.GetReference(): f for f in board.GetFootprints()}
+    if board.GetCopperLayerCount() != 4 or abs(pcb.ToMM(board.GetDesignSettings().GetBoardThickness()) - 1.6) > 0.001:
+        errors.append("PCB differs from assumed 4-layer, 1.6 mm stack")
+    items = list(board.GetFootprints())
+    footprints = {f.GetReference(): f for f in items}
+    if len(footprints) != len(items):
+        errors.append("Duplicate PCB footprint reference")
+    errors += audit_pcb_parts(footprints, (boat if is_boat else remote)()[2])
+    if errors:
+        return [f"{path.name}: {error}" for error in errors]
     boxes = {}
     for ref, footprint in footprints.items():
         court = footprint.GetCourtyard(pcb.F_CrtYd)
@@ -354,7 +472,7 @@ def main():
     errors += audit_geometry(HERE / "remote" / f"{rname}.kicad_pcb", rsize, False)
     if errors:
         raise SystemExit("\n".join(errors))
-    print("PASS: firmware crosswalk, keyed harnesses, defaults and nominal CAD geometry")
+    print("PASS: firmware crosswalk, keyed harnesses, defaults, PCB population, pad nets and nominal geometry")
     print("LIMIT: assumes a 6 mm screw head and reference DevKit outline; physical fit remains open")
 
 

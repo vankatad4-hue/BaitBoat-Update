@@ -9,6 +9,7 @@ on:
       - 'Remote/New_Handheld_Remote/CAD/Remote_Fit_Test_Coupons_R6_1.scad'
       - 'Remote/New_Handheld_Remote/MECHANICAL/**'
       - 'Remote/New_Handheld_Remote/README.md'
+      - 'docs/PCB_DESIGN/logic_carriers/remote_stack_audit.py'
   workflow_dispatch:
 
 permissions:
@@ -24,8 +25,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
 
       - name: Install OpenSCAD renderer
         timeout-minutes: 12
@@ -49,6 +48,9 @@ jobs:
           openscad -o "$output_dir/Fit_Coupon_Joystick_R6_1.stl" -D 'part="joystick"' "$coupon_file"
           openscad -o "$output_dir/Fit_Coupon_USB_Screws_R6_1.stl" -D 'part="usb_screws"' "$coupon_file"
           openscad -o "$output_dir/Fit_Coupon_Release_Guard_R6_1.stl" -D 'part="release_guard"' "$coupon_file"
+
+          # Inspect the exported triangles on the triggering commit before publishing.
+          python3 -B docs/PCB_DESIGN/logic_carriers/remote_stack_audit.py --mesh-dir "$output_dir"
 
           xvfb-run -a openscad -o "$output_dir/Remote_Assembly_R6_4.png" --imgsize=1600,1000 --viewall --autocenter -D 'part="assembly"' "$source_file"
           xvfb-run -a openscad -o "$output_dir/Remote_Front_R6_4.png" --imgsize=1600,1000 --viewall --autocenter -D 'part="front"' "$source_file"

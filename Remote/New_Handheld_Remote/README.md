@@ -13,7 +13,8 @@ This folder contains the current Remote enclosure, control-layout, electrical an
 
 ## Current review and preview
 
-- [R6.4 front concept preview](CONCEPT/RENDER_R6_4/Remote_Front_Concept_R6_4.svg)
+- [Current placement and cable preview](../../docs/PCB_DESIGN/logic_carriers/remote/placement_study.svg)
+- [R6.4 front concept preview, before the joystick move](CONCEPT/RENDER_R6_4/Remote_Front_Concept_R6_4.svg)
 - [R6.4 isometric enclosure preview](CONCEPT/RENDER_R6_4/Remote_Isometric_Concept_R6_4.svg)
 - [R6.4 concept and fit review](MECHANICAL/REMOTE_CONCEPT_AND_FIT_REVIEW_R6_4.md)
 - [R6.4 physical button map](MECHANICAL/REMOTE_BUTTON_MAP_R6.md)
@@ -23,7 +24,7 @@ This folder contains the current Remote enclosure, control-layout, electrical an
 
 ## Current status
 
-The R6.4 SCAD source updates the button layout and proposes shoulder antenna exits that clear the joystick envelopes. The artifact-only [R6.4 CAD workflow](../../.github/workflows/build-remote-cad-r6_4.yml) passed at [run 47876426336](https://github.com/vankatad4-hue/BaitBoat-Update/actions/runs/47876426336), exporting front/rear meshes, fit coupons and four previews without committing generated files or changing Remote release versions. Visual review confirms the display opening is through-cut. Exact radio placement/coax routing, screen retention, battery restraint, switch/connector dimensions, printer-bed size, shell segmentation, fit and print release remain open. OpenSCAD is unavailable locally.
+The [R6.4 CAD workflow](../../.github/workflows/build-remote-cad-r6_4.yml) exports the front and rear meshes, fit coupons and four previews. It checks the cutouts in the exported geometry. The SCAD now has separate OK and Back openings, rear-facing antenna holes and a single USB slot in the lower wall. The [carrier review](../../docs/PCB_DESIGN/logic_carriers/README.md) covers the provisional power, radio and cable placement. Keep J1 unplugged. Exact component fit, connector access, screen retention, battery restraint, fastening, printer size and print release remain open.
 
 Lights and Slow/Fast are physical inputs only. They remain inactive until the Boat firmware has safe, acknowledged output interfaces. The custom Remote carrier must preserve Waveshare-owned display/touch/TF/USB resources and provide connectors for the button expanders, joystick ADC and radio bridges.
 
