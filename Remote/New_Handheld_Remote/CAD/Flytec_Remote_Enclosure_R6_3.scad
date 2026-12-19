@@ -181,15 +181,25 @@ module assembly(){
  ok_position() translate([0,0,70.35]) color("#c6cbd0") cap(false);
  translate([0,power_y,70.35]) color("#d34a48") cap(false);
 }
-// The split preview is exploded laterally. All print exports retain assembly XY.
+// Preview the exact checked shell exports when available. Resolve booleans
+// in the interactive fallback too, so clip planes cannot mask adjacent faces.
+mesh_dir="";
+module split_part(layer,side){
+ suffix=["left","centre","right"][side+1];
+ if(mesh_dir!="") import(str(mesh_dir,"/",layer,"_",suffix,".stl"),convexity=12);
+ else render(convexity=12) panel_piece(side) children();
+}
+// Only this exploded view separates the parts. Print exports retain assembly XY.
 module split_view(){
- for(s=[-1,0,1]) translate([s*25,0,0]){
-  color(s==0?"#445464":"#243545") panel_piece(s) rear();
-  translate([0,0,rear_h+48]) color(s==0?"#8096a8":"#526475") panel_piece(s) front();
+ face_z=rear_h+145;
+ for(s=[-1,0,1]) translate([s*48,0,0]){
+  color(s==0?"#445464":"#304557") split_part("rear",s) rear();
+  translate([0,0,face_z]) color(s==0?"#8096a8":"#526475") split_part("front",s) front();
  }
- color("#539bb2") translate([0,pack_y,12]) battery_tray();
- color("#e6a349") for(z=[floor_th+2,rear_h+40]) translate([0,0,z]) join_pattern() join_bar();
- translate([0,0,rear_h+48]) display_mount(front_th);
+ color("#439fb8") translate([0,pack_y,100]) battery_tray();
+ color("#e6a349") for(z=[42,face_z-35],s=[-1,1])
+  translate([s*(seam_x+24),bar_y,z]) join_bar();
+ translate([0,0,face_z]) display_mount(front_th);
 }
 if(part=="front") front();
 else if(part=="rear") rear();

@@ -63,7 +63,10 @@ jobs:
           xvfb-run -a openscad -o "$output_dir/Remote_Front_R6_4.png" --imgsize=1600,1000 --viewall --autocenter -D 'part="front"' "$source_file"
           xvfb-run -a openscad -o "$output_dir/Remote_Rear_R6_4.png" --imgsize=1600,1000 --viewall --autocenter -D 'part="rear"' "$source_file"
           xvfb-run -a openscad -o "$output_dir/Remote_Internal_R6_4.png" --imgsize=1600,1000 --viewall --autocenter -D 'part="internal"' "$source_file"
-          xvfb-run -a openscad -o "$output_dir/Remote_Split_R6_4.png" --imgsize=1600,1000 --viewall --autocenter -D 'part="split"' "$source_file"
+          # Render the six audited shell meshes directly to avoid preview clipping artifacts.
+          xvfb-run -a openscad -o "$output_dir/Remote_Split_R6_4.png" --imgsize=1600,1200 \
+            --projection=o --camera=0,0,105,58,0,345,962 -D 'part="split"' \
+            -D "mesh_dir=\"$output_dir\"" "$source_file"
 
       - name: Upload R6.4 CAD artifact
         uses: actions/upload-artifact@v4
