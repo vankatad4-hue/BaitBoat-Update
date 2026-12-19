@@ -53,12 +53,21 @@ def scad_parameters():
     points = re.search(r"outline_pts\s*=\s*(\[.*?\])\s*;", source)
     if not points:
         raise ValueError("Missing SCAD outline")
-    return ({k: number(k) for k in ("W", "H", "screen_y", "screen_w", "screen_h", "stick_x",
+    params = {k: number(k) for k in ("W", "H", "screen_y", "screen_w", "screen_h", "stick_x",
                                     "stick_y", "stick_hole", "power_y", "power_d", "bank_x", "bank_y",
                                     "pitch_x", "pitch_y", "antenna_x", "antenna_y", "antenna_d",
                                     "release_d", "collar_od", "ok_d", "button_d", "usb_w", "usb_h",
-                                    "usb_z", "floor_th", "rear_h", "front_th")},
-            ast.literal_eval(points.group(1)))
+                                    "usb_z", "floor_th", "rear_h", "front_th", "pack_w", "pack_h",
+                                    "pack_d", "pack_y", "tray_base", "tray_gap", "tray_wall", "tray_high",
+                                    "ear_x", "ear_y", "strap_x", "strap_slot", "seam_x", "step_x",
+                                    "seam_gap", "bar_y")}
+    params["lid_points"] = ast.literal_eval(re.search(r"lid_points\s*=\s*(\[.*?\])\s*;", source)[1])
+    return params, ast.literal_eval(points.group(1))
+
+
+def lid_positions(p):
+    """Mirror the three lid bosses from the printed shell's front-view coordinates."""
+    return [(s*x, y) for s in (-1, 1) for x, y in p["lid_points"]]
 
 
 def inside(point, polygon):
@@ -116,8 +125,45 @@ def assembly_issues(p, polygon, zones, source):
         x, y, w, h, z, depth = map(float, fields.split(","))
         if min(w, h, depth) <= 0 or z-depth/2 < p["floor_th"] or z+depth/2 > p["rear_h"]:
             issues.append(f"{key} intersects rear wall or front panel")
-        if key == "battery" and z+depth/2 + PLAN_MARGIN > p["usb_z"]-p["usb_h"]/2:
-            issues.append("USB opening approaches the pack in depth")
+        if key == "battery":
+            expected = (0, p["pack_y"], p["pack_w"], p["pack_h"], p["floor_th"]+p["tray_base"], p["pack_d"])
+            if (x, y, w, h, z-depth/2, depth) != expected:
+                issues.append("Pack and cradle no longer share a footprint and seating plane")
+            if z+depth/2 + PLAN_MARGIN > p["usb_z"]-p["usb_h"]/2:
+                issues.append("USB opening approaches the pack in depth")
+    if p["usb_z"]+p["usb_h"]/2 + PLAN_MARGIN > p["rear_h"]:
+        issues.append("USB opening approaches the front rim")
+    if len(set(lid_positions(p))) != 6:
+        issues.append("Expected six distinct lid posts")
+    for x, y in lid_positions(p):
+        for zone in zones:
+            if distance_to_box(x, y, zone.box()) <= 6.5:
+                issues.append(f"Lid post at {x},{y} clashes with {zone.name}")
+        for name, kx, ky, diameter in keys:
+            if math.hypot(kx-x, ky-y) < 5 + diameter/2 + PLAN_MARGIN:
+                issues.append(f"Lid post at {x},{y} approaches key {name}")
+    tray_w = p["pack_w"] + 2*(p["tray_gap"]+p["tray_wall"])
+    tray_h = p["pack_h"] + 2*(p["tray_gap"]+p["tray_wall"])
+    if p["strap_slot"] < 12.5 or p["strap_x"] + p["strap_slot"]/2 > p["pack_w"]/2:
+        issues.append("Battery strap slots do not accommodate the trial webbing")
+    if p["tray_base"] - 1.5 < 2 or p["tray_gap"] < .5 or p["tray_wall"] < 1.8:
+        issues.append("Cradle wall, pack allowance or strap channel is too small")
+    if p["pack_y"] + tray_h/2 > -37 or p["ear_x"] - tray_w/2 < 2.5:
+        issues.append("Cradle approaches support or mounting hardware")
+    for s in (-1, 1):
+        bar = Zone("join bar", s*p["seam_x"], p["bar_y"], 14, 52)
+        if p["seam_x"]-7 < 63 or p["step_x"] < 55 or not 0 < p["seam_gap"] < .6:
+            issues.append("Split geometry violates display or joint allowance")
+        for name, x, y, d in keys:
+            if distance_to_box(x, y, bar.box()) < max(d, p["collar_od"])/2 + 1:
+                issues.append(f"Join bar approaches {name}")
+        for zone in zones:
+            if overlaps(zone.box(), bar.box()):
+                issues.append(f"Join bar clashes with {zone.name}")
+            if zone.name != "1S4P pack":
+                for t in (-1, 1):
+                    if distance_to_box(s*p["ear_x"], p["pack_y"]+t*p["ear_y"], zone.box()) < 3.5 + PLAN_MARGIN:
+                        issues.append(f"Cradle ear approaches {zone.name}")
     return issues
 
 
@@ -176,7 +222,7 @@ def preview(result):
     def rect(zone, fill, stroke):
         """Draw one front-view planning envelope."""
         x, y = pt(zone.x-zone.w/2, zone.y+zone.h/2)
-        cx, cy = pt(zone.x, zone.y)
+        cx, cy = pt(zone.x, zone.y + {"Display": 12, "Carrier": -8}.get(zone.name, 0))
         opacity = ' fill-opacity="0.62"' if zone.name == "Carrier" else ""
         return (f'<rect x="{x:.2f}" y="{y:.2f}" width="{zone.w}" height="{zone.h}" rx="1" '
                 f'fill="{fill}"{opacity} stroke="{stroke}" stroke-width="0.7"/>'
@@ -191,6 +237,16 @@ def preview(result):
     for route in routes.values():
         line = " ".join(f"{pt(x,y)[0]:.2f},{pt(x,y)[1]:.2f}" for x, y in route)
         items.append(f'<polyline points="{line}" fill="none" stroke="#6de5ef" stroke-width="0.9" stroke-dasharray="2,1"/>')
+    for sign in (-1, 1):
+        coords = [(sign*x,y) for x,y in ((p["seam_x"], -86), (p["seam_x"], 50),
+                                          (p["step_x"], 60), (p["step_x"], 79))]
+        line = " ".join(f"{pt(x,y)[0]},{pt(x,y)[1]}" for x,y in coords)
+        items.append(f'<polyline points="{line}" fill="none" stroke="#ffba72" stroke-dasharray="2,1"/>')
+        x, y = pt(sign*p["seam_x"]-7, p["bar_y"]+26)
+        items.append(f'<rect x="{x}" y="{y}" width="14" height="52" stroke="#ffba72" fill="#694728"/>')
+    for x, y in lid_positions(p):
+        cx, cy = pt(x, y)
+        items.append(f'<circle cx="{cx}" cy="{cy}" r="5" stroke="#dbba93" fill="none"/>')
     items.append(rect(display, "#285681", "#77aee5"))
     items += [rect(zone, "#37495a" if "stick" in zone.name else "#654c30" if "pack" in zone.name else "#574470", "#9baabb") for zone in obstacles]
     power = power_envelopes(SCAD.read_text(encoding="utf-8-sig"))
@@ -200,7 +256,17 @@ def preview(result):
         fill = "#993c3a" if name == "STOP" else "#264563"
         items += [f'<circle cx="{cx}" cy="{cy}" r="{diameter/2}" fill="{fill}" stroke="#b1cce0" stroke-width=".6"/>',
                   f'<text class="zone" x="{cx}" y="{cy}" style="font-size:3px">{name}</text>']
+    tw = p["pack_w"] + 2*(p["tray_gap"]+p["tray_wall"])
+    th = p["pack_h"] + 2*(p["tray_gap"]+p["tray_wall"])
+    x, y = pt(-tw/2, p["pack_y"]+th/2)
+    items.append(f'<rect x="{x}" y="{y}" width="{tw}" height="{th}" stroke="#f6c88c" fill="none"/>')
     for side in (-1, 1):
+        sx, sy = pt(side*p["strap_x"]-6, p["pack_y"]+th/2)
+        items.append(f'<rect x="{sx}" y="{sy}" width="12" height="{th}" fill="#9bb5cc" opacity=".48"/>')
+        for hx, hy in [(58,-23), (58,34), (p["ear_x"],p["pack_y"]-p["ear_y"]),
+                       (p["ear_x"],p["pack_y"]+p["ear_y"])]:
+            cx, cy = pt(side*hx, hy)
+            items.append(f'<circle cx="{cx}" cy="{cy}" r="1.6" fill="#ffba72"/>')
         cx, cy = pt(side*p["antenna_x"], p["antenna_y"])
         items.append(f'<circle cx="{cx}" cy="{cy}" r="{p["antenna_d"]/2}" stroke="#6de5ef" fill="#101b26"/>')
     items.append(f'<rect x="{170-p["usb_w"]/2}" y="221" width="{p["usb_w"]}" height="2" fill="#6de5ef"/>')
@@ -211,7 +277,7 @@ def preview(result):
               '<text x="10" y="252" class="note">Blue display depth 0–10 mm assumed. Verify flex, mounts and connector access.</text>',
               f'<text x="10" y="259" class="note">Power aperture gap {gap:.1f} mm. Pack and radio blocks are provisional.</text>',
               '<text x="10" y="266" class="note">Cyan dashes show assumed coax corridors. Connector positions are unknown.</text>',
-              '<text x="10" y="273" class="note">Planning view only. Shell shown without SCAD outer offset.</text>', '</svg>']
+              '<text x="10" y="273" class="note">Amber dashes mark the split option. Circles show lid posts. Outer offset omitted.</text>', '</svg>']
     return "\n".join(items) + "\n"
 
 
@@ -267,10 +333,25 @@ def blocked(triangles, x, y, lower_wall=False):
     return False
 
 
+def check_bed(mesh, name, bed=220, border=5):
+    """Reject an oversized flat export, allowing a provisional border on all sides."""
+    for axis in (0, 1):
+        values = [v[axis] for tri in mesh for v in tri]
+        span = max(values)-min(values)
+        if span > bed-2*border:
+            raise ValueError(f"{name}: {span:g} mm exceeds usable bed width {bed-2*border:g}")
+
+
 def verify_meshes(folder, p):
     """Probe actual exported apertures and adjacent material, including the USB side wall."""
-    front = closed_mesh(folder / "Front_Panel_R6_4.stl", 16)
-    rear = closed_mesh(folder / "Rear_Shell_R6_4.stl", 3)
+    front = closed_mesh(folder / "Front_Panel_R6_4.stl", 26)
+    rear = closed_mesh(folder / "Rear_Shell_R6_4.stl", 7)
+    parts = {}
+    for name, count in (("bezel", 5), ("support", 8), ("tray", 4), ("join_bar", 4),
+                        ("front_left", 10), ("front_centre", 10), ("front_right", 14),
+                        ("rear_left", 3), ("rear_centre", 9), ("rear_right", 3)):
+        parts[name] = closed_mesh(folder / f"{name}.stl", count)
+        check_bed(parts[name], name)
     sticks = closed_mesh(folder / "Fit_Coupon_Joystick_R6_1.stl", 4)
     buttons = closed_mesh(folder / "Fit_Coupon_Buttons_R6_1.stl", 4)
     release = closed_mesh(folder / "Fit_Coupon_Release_Guard_R6_1.stl", 2)
@@ -285,16 +366,51 @@ def verify_meshes(folder, p):
                 if blocked(mesh, x+dx*(radius+offset), y+dy*(radius+offset), side) != solid:
                     raise ValueError(f"{name}: unexpected edge at direction {dx}, {dy}")
 
-    aperture(front, "Display", 0, p["screen_y"], p["screen_w"], p["screen_h"])
-    aperture(front, "Power", 0, p["power_y"], p["power_d"], p["power_d"])
+    aperture(parts["bezel"], "Viewing window", 0, p["screen_y"], 100, 62)
+    for face in (front, parts["front_centre"]):
+        aperture(face, "Display", 0, p["screen_y"], p["screen_w"], p["screen_h"])
+        aperture(face, "Power", 0, p["power_y"], p["power_d"], p["power_d"])
+    for shell in (rear, parts["rear_centre"]):
+        aperture(shell, "USB", 0, p["usb_z"], p["usb_w"], p["usb_h"], True)
     for key, x, y, d in controls(p):
         # The 17.6 mm collar is the limiting bore above each 18 mm cutout.
         bore = 17.6 if key in ("HL", "HR", "KL", "KR") else d
         aperture(front, key, x, y, bore, bore)
-    for side in (-1, 1):
-        aperture(front, "Stick", side*p["stick_x"], p["stick_y"], p["stick_hole"], p["stick_hole"])
-        aperture(rear, "Antenna", side*p["antenna_x"], p["antenna_y"], p["antenna_d"], p["antenna_d"])
-    aperture(rear, "USB", 0, p["usb_z"], p["usb_w"], p["usb_h"], True)
+        aperture(parts["front_left" if x < 0 else "front_right"], key, x, y, bore, bore)
+    for side, wing in ((-1, "left"), (1, "right")):
+        for face in (front, parts["front_"+wing]):
+            aperture(face, "Stick", side*p["stick_x"], p["stick_y"], p["stick_hole"], p["stick_hole"])
+            for x, y in p["lid_points"]:
+                aperture(face, "Lid bolt", side*x, y, 3.4, 3.4)
+        for shell in (rear, parts["rear_"+wing]):
+            aperture(shell, "Antenna", side*p["antenna_x"], p["antenna_y"], p["antenna_d"], p["antenna_d"])
+            # Blind pilots are open only on the post tops and closed 12 mm below.
+            top, bottom = ([t for t in shell if all(abs(v[2]-z)<.001 for v in t)]
+                           for z in (p["rear_h"], p["rear_h"]-12))
+            for x, y in p["lid_points"]:
+                aperture(top, "Lid pilot", side*x, y, 2.5, 2.5)
+                if not blocked(bottom, side*x, y):
+                    raise ValueError("Missing pilot floor")
+        for mesh in (front, parts["front_centre"], parts["bezel"], parts["support"]):
+            for y in (-23, 34):
+                aperture(mesh, "Bezel bolt", side*58, y, 3.4, 3.4)
+        for y in (-31, 37):
+            aperture(parts["support"], "Carrier pilot", side*46.5, y, 2.5, 2.5)
+        for dy in (-p["ear_y"], p["ear_y"]):
+            aperture(parts["tray"], "Cradle ear", side*p["ear_x"], dy, 2.9, 2.9)
+            for shell in (rear, parts["rear_centre"]):
+                aperture(shell, "Cradle bolt", side*p["ear_x"], dy+p["pack_y"], 2.9, 2.9)
+        for dy in (-20, 20):
+            aperture(parts["join_bar"], "Bar hole", side*3.5, dy, 2.9, 2.9)
+        for layer in ("front_", "rear_"):
+            for sign, section in ((-1, "centre"), (1, wing)):
+                mesh = parts[layer+section]
+                for dy in (-20, 20):
+                    aperture(mesh, "Bar bolt", side*(p["seam_x"]+sign*3.5), p["bar_y"]+dy, 2.9, 2.9)
+                for x, y in ((p["seam_x"], 0), (p["step_x"], 68)):
+                    edge = x + sign*p["seam_gap"]/2
+                    if blocked(mesh, side*(edge-sign*.05), y) or not blocked(mesh, side*(edge+sign*.05), y):
+                        raise ValueError(f"{layer}{section}: split joint allowance changed")
     for i, d in enumerate((24.5, 25, 25.5, 26)):
         aperture(sticks, "Stick coupon", (i-1.5)*32, 0, d, d)
     for i, d in enumerate((13.8, 14.2, 14.6, 15)):
@@ -306,7 +422,7 @@ def verify_meshes(folder, p):
     for i, w in enumerate((15, 15.5, 16)):
         for j, h in enumerate((8, 8.5, 9)):
             aperture(usb, "USB coupon", (i-1)*27, (j-1)*17, w, h)
-    print("PASS: centers and rim samples for 16 face, 3 rear and 23 coupon openings")
+    print("PASS: full and split controls, mounting patterns, seams, 210 mm bed envelope and 23 coupon openings")
 
 
 def main():

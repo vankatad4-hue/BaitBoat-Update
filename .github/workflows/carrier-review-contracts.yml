@@ -10,6 +10,7 @@ on:
       - 'Remote/source/remote_pin_assignments.h'
       - 'Remote/source/joystick_adc.h'
       - 'Remote/New_Handheld_Remote/CAD/Flytec_Remote_Enclosure_R6_3.scad'
+      - 'Remote/New_Handheld_Remote/CAD/Remote_Display_Carrier_Mount.scad'
       - '.github/workflows/carrier-review-contracts.yml'
   pull_request:
     paths:
@@ -19,6 +20,7 @@ on:
       - 'Remote/source/remote_pin_assignments.h'
       - 'Remote/source/joystick_adc.h'
       - 'Remote/New_Handheld_Remote/CAD/Flytec_Remote_Enclosure_R6_3.scad'
+      - 'Remote/New_Handheld_Remote/CAD/Remote_Display_Carrier_Mount.scad'
       - '.github/workflows/carrier-review-contracts.yml'
   workflow_dispatch:
 

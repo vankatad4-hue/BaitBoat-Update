@@ -1,6 +1,6 @@
 # Logic-carrier power, thermal and RF review
 
-Review date 2026-12-18. These are planning calculations for the Boat and Remote logic carriers. Sonar remains frozen. Motor and solenoid loads, EKM014 logic, charging, and other off-carrier branches are excluded. The totals cannot size the full Boat battery or establish runtime.
+Review date 2026-12-19. These are planning calculations for the Boat and Remote logic carriers. Sonar remains frozen. Motor and solenoid loads, EKM014 logic, charging, and other off-carrier branches are excluded. The totals cannot size the full Boat battery or establish runtime.
 
 ## Power assumptions
 
@@ -20,6 +20,43 @@ The Remote model assumes the carrier's 3V3_LOGIC load is supplied through a line
 Boat logic output is 6.180 W. At an assumed 9.9 V input and 85% efficiency, external conversion loss is 1.091 W and input current is 0.734 A, or 0.918 A with reserve. Remote logic output is 4.350 W. At an assumed 3.2 V input, conversion loss is 0.768 W and input current is 1.599 A, or 2.00 A with reserve. These input voltages are calculation points. They do not set battery cutoff limits. The Remote internal linear path would dissipate approximately 0.170 W at 0.100 A if the assumed topology applies. This loss is already included in the 5 V load.
 
 The Boat's selected Olimex main converter is listed at 5 V/2 A, and each selected Pololu buck is listed at 3.3 V/1 A. Their nominal ratings exceed the table's planning targets. Confirm sustained output at the actual input voltage, ambient temperature and enclosure conditions. The Remote converters are unselected. A converter switch-current rating does not establish available output current. Confirm startup, transients, dropout, low-battery input current and protection with the selected boards.
+
+## External protection and wiring
+
+**Design study only.** Neither carrier contains the proposed fuses, protection switches, source controller or converters. No physical pack, fuse, wiring or power path is approved. Keep both carriers unpowered.
+
+### Distribution and fault containment
+
+1. **Boat.** Retain [one protected 3S pack bus](../../../Boat/docs/BOAT_R30A_PROTOTYPE_ASSEMBLY_HANDOFF.md). Plan a DC main fuse near the protected positive terminal and a separately fused logic takeoff at distribution. Keep traction, EKM014 VL, solenoids and the switched INA231 sense branch outside this takeoff. Route load returns independently of the carrier to the power distribution reference. No actuator current through J9–J11 or the INA231 shunt.
+2. **Remote.** Retain one protected 1S4P pack, a DC fuse close to positive and a keyed service disconnect. Keep a single reviewed charging path on the protected pack side of the discharge switch. Leave the display's battery input empty. The [older onboard boost proposal](../../../Remote/New_Handheld_Remote/PCB/5V_CONTROLLER_POWER_ARCHITECTURE_REVIEW_R1.md) is a different topology. Do not mix it with J14 power. Charging during operation is unresolved and excluded from this budget.
+3. **Each logic takeoff.** Evaluate a [TI TPS259474L](https://www.ti.com/lit/ds/symlink/tps25947.pdf#page=4) with reverse-polarity and reverse-current blocking, controlled ramp, undervoltage and overvoltage cutoff, and latched breaker response before converter fanout. The device operates from 2.7–23 V. Verify 1S voltage under load and 3S spikes at the input, resistor tolerances, transients, fault clearing and thermal behavior. Limit the Boat input to the narrowest converter window, including the Olimex 16 V maximum. Keep the main fuse and protect any reduced-gauge branches at their split.
+4. **Each regulated output.** Provide independent overvoltage cutoff rated for a failed converter and a normally disabled, latched overcurrent switch at the source before the cable. On a rail fault, the proposed external supervisor should inhibit the other interacting rails and hold the system off until deliberate recovery. Check inactive signal pins and provide powered-off isolation where needed. Review every downstream pigtail against the upstream fault energy and add local protection where it is weaker.
+
+### Feed limits
+
+The [calculation](power_budget.py) assumes 9.9 V Boat or 3.2 V Remote **at the converter inputs** and 85% efficiency. Input and output targets include 25% planning reserve. The switch drop uses the unreserved load and the 135 mΩ DBV hot resistance limit. Each candidate external switch uses [TI TPS2553-1 equations 1 and 3 and table 9-2](https://www.ti.com/lit/ds/symlink/tps2553.pdf#page=16) with 1% resistance corners. The thresholds are preliminary switch settings, **never fuse ratings or fault-current bounds**.
+
+| Carrier feed / return | Regulator under review | Input target A | Output target A | ILIM kΩ | Threshold range A | Switch drop mV |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Boat J9.1 / J9.2 | [Olimex 5 V](https://www.olimex.com/Products/Power-Supply/Modules/DCDC6-16-TO5/) | 0.7464 | 1.25625 | 18.7 | 1.2745–1.4788 | 135.7 |
+| Boat J10.1 / J10.2 | [Pololu D24V10F3](https://www.pololu.com/product/2830) RF | 0.1225 | 0.3125 | 66.5 | 0.3512–0.4487 | 33.8 |
+| Boat J11.1 / J11.2 | Second D24V10F3 for sensors | 0.0490 | 0.1250 | 165 | 0.1395–0.1910 | 13.5 |
+| Remote J13.2 / J13.1 | [TPS61023](https://www.ti.com/product/TPS61023) 5 V display study | 1.2638 | 0.6875 | 32.4 | 0.7291–0.8821 | 74.2 |
+| Remote J13.3 / J13.1 | [TPS63070](https://www.ti.com/product/TPS63070) 3.3 V RF study | 0.3791 | 0.3125 | 66.5 | 0.3512–0.4487 | 33.8 |
+| Remote J13.4 / J13.1 | Separate TPS61023 5 V E22 study | 0.3562 | 0.19375 | 110 | 0.2106–0.2796 | 20.9 |
+
+Olimex supplies a USB-A output. Keep it separate from PC power. The Pololu boards lack reverse-voltage protection. The Remote converter ICs are candidate architectures only. Verify each design's input current, inductor saturation, ripple, dropout, protection and thermal performance at the lowest loaded pack voltage. Never bridge the two Remote 5 V outputs. The shared J13.1 return carries 1.19375 A with reserve. The three upper switch thresholds sum to 1.6105 A before transients. Loss of that one return can divert current into communication or USB wiring. Provide a continuous, unfused return and check its continuity before mating.
+
+**J9 has little margin.** Its minimum modeled trip level is only 18 mA above the reserved load. The [switch current rating](https://www.ti.com/lit/ds/symlink/tps2553.pdf#page=5) falls to 1.2 A above 105 °C junction temperature. At nominal 5 V, subtracting 135.7 mV for the switch and 208.3 mV for the assigned DevKit trace pair below leaves about 4.66 V before cable, jumper and contact losses. Check the actual board input specification and inrush. Prefer a lower-resistance stage or revised routing if the available input margin cannot be demonstrated. Switch drop consumes part of the modeled converter output, so its heat is already included in the conservative enclosure total.
+
+**J14 stays unplugged.** [Waveshare](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3) specifies a 5 V Type-C supply and lists 450 mA consumption. The J13.2 planning load includes a further 100 mA for the hypothetical H7 logic path. A [default USB 2.0 500 mA allowance](https://www.usb.org/sites/default/files/USB%20Type-C%20Spec%20R2.0%20-%20August%202019.pdf#page=34) is below that combined load, and the modeled switch cannot support a 1.5 A source advertisement. Select a compliant source adapter, resolve the port, CC signaling and available current, then rebudget the regulator, switch, return and wiring to cover the advertised capability. A two-wire 5 V lead alone does not provide that interface.
+
+### Power-up and service holds
+
+- **Fuse selection remains open.** Check [Littelfuse selection factors](https://www.littelfuse.com/assetdocs/fuseology-selection-guide?assetguid=fa4aa360-f6c4-4eec-88a6-3d7ec3fe57d5#page=6) against DC voltage, prospective fault current and interrupt rating, thermal derating, startup pulses and the time-current curve. Verify clearing energy against the weakest conductor, connector, trace and cell protection. A current-limited converter can prevent a fuse from opening. The 0.918 A and 2.00 A input estimates exclude startup and upstream losses. Neither figure selects a fuse.
+- **Boat USB service.** With power removed, isolate the logic feeds and open JP1. [Espressif](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide_v1.1.html) lists mutually exclusive power options. A disconnected jumper leaves GNSS, E22, nRF and I²C signals connected. Isolate those harnesses before USB-only service until powered-off behavior is established.
+- **Remote USB service.** Isolate pack, J13, J14 and the complete H7/J1 connection before a single USB service source. Keep J5 on the display empty. Exclude a second USB source and any charger connection until power routing is reviewed. J1.1 empty alone cannot isolate the data pins.
+- **Evidence still needed.** The [wiring check](module_power_review.py) finds 15 Boat and 13 Remote direct signal nets that cross supply domains. These are possible paths, not measured leakage. Check each partial-power state, input and rail sequencing, reverse current, voltage and ground drop at the farthest load, radio bursts, startup, fault shutdown and manual recovery under current-limited dummy loads before any assembly release. Include converter-failure overvoltage and source removal. Validate protection independently of firmware. No fault test on a live pack is implied.
 
 ## Copper and temperature
 
@@ -152,13 +189,13 @@ The tagged SCAD blocks are visual placeholders. The calculations use their front
 | Pair | Nominal planar gap |
 | --- | ---: |
 | Carrier to battery | 5.5 mm |
-| Carrier to charge/protection block | 29.5 mm |
-| Carrier to converter block | 8.5 mm |
-| Carrier to distribution block | 9.5 mm |
-| Battery to charge/protection block | 8 mm |
-| Battery to converter block | 8 mm |
-| Battery to distribution block | 8 mm |
+| Carrier to charge/protection block | 29.7 mm |
+| Carrier to converter block | 9.2 mm |
+| Carrier to distribution block | 10.1 mm |
+| Battery to charge/protection block | 11.5 mm |
+| Battery to converter block | 11.5 mm |
+| Battery to distribution block | 11.5 mm |
 
-The rotated 24 × 38 mm converter at (62, −62) clears the lower keys in plan. The distribution block stays at (−65, −50). The assumed one-piece battery occupies 84 × 42 × 42 mm at Z = 5–47 mm. The bottom USB opening starts at Z = 49.75 mm, giving 2.75 mm of nominal vertical separation above the pack. Check plug overhang, cable bends, protection board, restraint, wiring and actual part heights. These envelope checks cannot establish airflow, insulation, hot spots or cell temperature.
+The rotated 24 × 38 mm converter at (65.5, −62) clears the lower keys in plan. The distribution and charge blocks are at (−68.5, −50) and (−68.5, −74). The assumed one-piece battery occupies 84 × 42 × 42 mm at Z = 7–49 mm on the [removable tray](../../../Remote/New_Handheld_Remote/MECHANICAL/REMOTE_CONCEPT_AND_FIT_REVIEW_R6_4.md#prototype-parts-and-assembly). Its mounting ears leave only 2.5 mm to the adjacent blocks. The USB opening starts at Z = 52.25 mm, giving 3.25 mm of nominal vertical separation above the pack. Check plug overhang, cable bends, protection board, restraint, wiring and actual part heights. These envelope checks cannot establish airflow, insulation, hot spots or cell temperature.
 
 Run `python -B module_power_review.py` for the screening report and `python -B module_power_review.py --test` for the portable tests. The default logic-source state remains unknown.

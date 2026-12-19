@@ -7,7 +7,7 @@ This folder contains the current Remote enclosure, control-layout, electrical an
 - Waveshare ESP32-S3-Touch-LCD-4.3 Standard, 800×480 touchscreen, two joysticks, center Power key, lower USB-C access and separate nRF24/E22 antennas.
 - Left 1×4 keys: Menu, Calibration, Home and dedicated STOP.
 - Right 2×4 keys: left/right hopper, left/right hook, Lights, Slow/Fast, OK and Back.
-- Touch remains available. Left-joystick menu navigation is required but not yet implemented; when implemented it must suspend drive-axis interpretation while the menu owns focus and require neutral stick before handback.
+- Touch and [left-joystick menu navigation](../source/menu_joystick_navigation.h) are available in software. Verify neutral handback and STOP with assembled controls.
 - Battery: one removable one-piece 1S4P pack in one central/lower bay. Do not distribute cells among the grips.
 - Motor and solenoid driver/power stages are outside the Remote carrier board and outside this enclosure electronics scope.
 
@@ -24,7 +24,7 @@ This folder contains the current Remote enclosure, control-layout, electrical an
 
 ## Current status
 
-The [R6.4 CAD workflow](../../.github/workflows/build-remote-cad-r6_4.yml) exports the front and rear meshes, fit coupons and four previews. It checks the cutouts in the exported geometry. The SCAD now has separate OK and Back openings, rear-facing antenna holes and a single USB slot in the lower wall. The [carrier review](../../docs/PCB_DESIGN/logic_carriers/README.md) covers the provisional power, radio and cable placement. Keep J1 unplugged. Exact component fit, connector access, screen retention, battery restraint, fastening, printer size and print release remain open.
+The [R6.4 CAD workflow](../../.github/workflows/build-remote-cad-r6_4.yml) exports 16 checked meshes, five previews and the [assembly guide](MECHANICAL/REMOTE_CONCEPT_AND_FIT_REVIEW_R6_4.md#prototype-parts-and-assembly). Choose full shells or the six-piece split option with four joining bars. Both use a removable bezel, PCB support and single-pack tray. Check the actual printer, parts, fasteners, wiring and restraint before fabrication. The [carrier review](../../docs/PCB_DESIGN/logic_carriers/README.md) covers the provisional power, radio and cable placement. Keep J1 and J14 unplugged.
 
 Lights and Slow/Fast are physical inputs only. They remain inactive until the Boat firmware has safe, acknowledged output interfaces. The custom Remote carrier must preserve Waveshare-owned display/touch/TF/USB resources and provide connectors for the button expanders, joystick ADC and radio bridges.
 

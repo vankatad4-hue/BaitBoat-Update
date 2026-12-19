@@ -12,28 +12,47 @@ The selected R6.4 concept keeps the 4.3-inch landscape screen, two joysticks, ce
 
 - The user has now specified a left **1×4** utility column (Menu, Calibration, Home, STOP) and a right **2×4** action bank (four separate releases, Lights, Slow/Fast speed, OK, Back). This supersedes older sketches showing either two 2×4 banks or two 4×2 banks. CAD, electrical crosswalk and button map have been updated to this 12-key proposal; touch input remains available.
 - STOP is kept as an immediate dedicated action; Back handles navigation/release cancel. This avoids making an emergency STOP conditional on a UI state. The right-bank top 2×2 retains the four independently guarded release controls and OK stays a separate MCP input.
-- Left-stick menu focus navigation is a required software feature, not yet implemented. In a menu, left-stick axes must be diverted from boat motion; on closing, require a neutral stick before drive control resumes. The touchscreen remains a full navigation alternative.
+- The [left-stick policy](../../source/menu_joystick_navigation.h) and [LVGL focus group](../../source/boat_ui.cpp) support menu navigation. Verify physical travel, neutral handback, STOP priority and touch operation with the assembled controls.
 - Lights and Slow/Fast are connector/input positions only. Boat light outputs and an acknowledged, safe speed-profile command are not yet implemented; keep these actions unavailable until the separate Boat-side interface and safety policy exist.
-- The source says the current face is 310×209 mm. A one-piece 310 mm-wide panel cannot fit a typical 220×220 mm printer bed. The next revision needs either a larger printer envelope or a deliberately split center panel and two grip/side parts with positive alignment and mechanical fasteners. The split must not load the display PCB or antenna connectors.
+- The full 310×209 mm face has a split alternative. The display, PCB and power button stay together on the central section. Both bulkheads are on the shoulder wings.
 
 ## Geometry findings from the R6.4 SCAD source
 
 | Feature | Source dimensions / coordinates | Review |
 |---|---|---|
 | Outer face | W=310, H=209 mm | Too wide for a common 220 mm bed as one part; printer/build plate is not yet known. |
-| Display opening | 108×72 mm centered at Y=+7 mm | The controller PCB envelope is 106.1×67.8 mm. The cutout is larger than the board outline, leaving no board-retaining lip in the current layout. Verify the real active glass/window, bezel and connector/flex clearance; add a separate bezel or rear support ledge. |
+| Display opening | 108×72 mm centered at Y=+7 mm | A [removable bezel and support](REMOTE_INTERNAL_LAYOUT_R6_3.md) retain the assumed 106.1×67.8 mm module. Check the 100×62 clear window against the active area, ribbon, ports and edge touch. |
 | Power aperture | Ø18 mm at (0,+55) | With the screen opening top at Y=+43 and the power radius 9 mm, the nearest edge gap is only about 3 mm. Increase the bridge or shift the power key after checking the actual switch body and finger clearance. |
 | Joystick placeholder | 40×40×24 mm at X=±97, Y=+53 with Ø25 openings | The former centers at ±108, +66 put the outer body corners beyond the shell. Verify shaft travel, mounting screws, connector clearance and thumb reach. |
 | Rear antenna exits | Ø8.6 mm at X=±70, Y=+78 | Both openings now cut through the 3 mm rear floor. The nearest joystick corner is about 4.3 mm beyond the aperture edge. Check the full washer, nut, connector and tool envelopes. |
-| USB service slot | 15.5×8.5 mm at X=0, Z=54 | One lower sidewall opening replaces the front cutout and the cutter inside the hollow rear. Allow for the plug body, cable strain relief and the one-piece pack. |
+| USB service slot | 15.5×8.5 mm at X=0, Z=56.5 | Bottom of opening at Z=52.25 leaves 3.25 mm above the nominal pack. Check the plug body and cable in the support's open lower passage. |
 | Lower action keys | Ø16 OK and Ø14.2 Back | The earlier geometry repeated OK and omitted Back. The two openings are independent. Power and other moving caps appear only in the assembly visualization. |
 | Release collars | R6.4 candidate OD=20 mm; pitch=22.5×22.5 mm | Adjacent decorative/guard rings have about 2.5 mm nominal spacing in the right 2×2 cluster. Switch-body dimensions and fingertip clearance still need measurement. |
 | Body depth | Rear 66.5 mm + front 3.5 mm | Placeholder only. Battery, switches, SD/display connectors, board headers, joystick travel, USB-C plug, antenna bulkheads and screw heads need full-height envelopes. |
 | Battery | One-piece 1S4P placeholder, 84×42×42 mm | This assumes a compact pack. Confirm the protected pack dimensions, insulation, connector exit and restraint before sizing the bay. |
 
+## Prototype parts and assembly
+
+**Unpowered fit study only.** Use dummy blocks for the display and battery. No approval for live wiring, charging, sealing or a production print. Keep Remote J1 and J14 unplugged. Dimensions are millimetres. Left and right are viewed from the front. The shell's Z origin is the outside rear surface.
+
+| Option | STL parts and quantities | Flat footprint |
+|---|---|---|
+| Large printer | One each of `Front_Panel_R6_4` and `Rear_Shell_R6_4` | 310 × 209 each |
+| Split alternative | One each of `front_left`, `front_centre`, `front_right`, `rear_left`, `rear_centre`, `rear_right` and **four** copies of `join_bar` | Wings 94.85 × 209, centres 139.7 × 197.65, bars 14 × 52 |
+| Both options | One each of `bezel`, `support` and `tray` | 124 × 74, 124 × 79 and 102 × 47 |
+| Fit trials | Four `Fit_Coupon_*` files for buttons, joysticks, release guards, USB and clearance holes | Test these before the shells. Make separate pilot and strap trials for the chosen material. |
+
+1. Choose one shell option. Centre each part individually on the bed at 100% scale in the supplied orientation. Preserve handedness. A 220 × 220 bed with a 5 mm border leaves only 1 mm total spare length for a wing. Check usable bed space, brim, supports, warping and clips in the slicer. Maximum part height is 66.5. Inspect overhangs at the USB slot, bezel lip and strap channels.
+2. For the split version align the stepped edges at X ±70, stepping to ±60 above the joysticks. Leave a 0.30 joint gap. Fit two bars against the inside of each shell half at X ±70, Y −7.5. Trial sixteen M2.5 through bolts and nuts in Ø2.9 holes across the four bars. Check the 1 mm nominal gap between the front bars and display support. Test grip twist and shoulder flex before relying on the joints.
+3. Use four M3 through bolts at X ±58, Y −23 and +34 for the bezel, face and support. Trial nonconductive pads at 0.35 front and 0.45 rear installed thickness. The columns must take the clamping force. Verify glass clearance and check for pressure on components. The carrier seats 15 behind the panel on four Ø2.5 pilot lands at X ±46.5, Y −31 and +37. Verify pilot preparation, screw length, pad clearance and insulation with a dummy PCB.
+4. The tray takes a single 84 × 42 × 42 dummy pack with 0.6 side allowance. Pass two 12 mm insulating straps through the 13 × 1.5 underside channels before fitting the tray at (0, −61). Trial four M2.5 fasteners through the external ears and floor at X ±47.5, Y −75 and −47. Keep metal outside the pack footprint. Seat the dummy at Z 7–49. Route a mock lead through the left relief. Check the protection board, insulation, strap closure, edge radii and cable movement. The nearest ear is only 2.5 from the power blocks.
+5. Trial six lid screws through the Ø3.4 face holes into Ø2.5 blind pilots, 12 deep. Check material, thread engagement, tool access and bottoming before tightening. Check control travel and cables with the shell closed. For service, isolate all power, remove the lid, support the display assembly, disconnect the pack lead and release the straps. The four ear fasteners allow the entire tray to lift out.
+
+Fasteners, pads, electronics, straps and moving controls are separate. The assembled and exploded PNGs show their intended positions schematically. They are not scale templates.
+
 ## Export checks
 
-The [CAD workflow](../../../.github/workflows/build-remote-cad-r6_4.yml) renders the triggering revision. It checks the front, rear and all four fit coupons for connected surfaces, paired triangle edges and through-opening counts. Center and rim probes sample 16 face openings, both rear antenna bores, the bottom USB slot and 23 coupon openings. The joystick coupon uses a 32 mm pitch so the trials stay separate. The face has a 17.6 mm clear bore through each 18 mm release cutout due to the raised collar. These checks cover geometry only. Screen support, flex space, service access and actual component clearances remain open.
+The [CAD workflow](../../../.github/workflows/build-remote-cad-r6_4.yml) renders the triggering revision. It checks all 16 meshes for connected surfaces, paired triangle edges and through-opening counts. The probes check the 26 full face openings, seven rear openings, blind pilot floors, split panel seams, join bars, bezel, support, tray, bed spans and 23 coupon apertures. The joystick coupon uses a 32 mm pitch. The face has a 17.6 mm clear bore through each 18 mm release cutout due to the raised collar.
 
 ## Antenna and radio placement
 
@@ -46,10 +65,10 @@ The [CAD workflow](../../../.github/workflows/build-remote-cad-r6_4.yml) renders
 
 1. Retain the current user-selected one-column left utility group and 2×4 right action bank. Confirm the paper mock-up, including STOP reach and lower-row Back/OK separation.
 2. Keep the two joysticks at the upper corners and central display/power arrangement, use the candidate shoulder antenna exits in CAD, and rework radio module locations/coax routes with the actual purchased radios.
-3. Design a supported screen bezel and removable display retention that references the Waveshare board's measured PCB holes and visible glass, not a single oversized rectangular cutout.
-4. Split the shell into print-bed-sized pieces if the printer is under 310 mm wide. Use alignment keys, captured inserts/bolts and load-bearing grip joins; keep the screen and controller on a rigid central section.
+3. Compare bezel and support contact points to the exact board revision. Check the visible screen and flex routing.
+4. Validate joint stiffness with dummy loads. Inspect fastener heads and nut access at the base of each grip.
 5. Add realistic internal envelopes for connectors, USB cable insertion, SD access, battery retention/protection, switch bodies, screw heads and joystick full travel.
-6. Generate fresh front/rear/assembly/internal renders and fit coupons from the same SCAD revision. Check mesh closure and collisions, then verify dimensions against the purchased parts before a full-size print.
+6. Use the same-revision coupon set and verify the actual parts and printer before a full-size print.
 
 ## Inputs needed before manufacturing CAD can be signed
 

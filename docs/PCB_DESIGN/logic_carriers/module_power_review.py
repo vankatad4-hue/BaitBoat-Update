@@ -5,13 +5,14 @@ thermal, regulator or assembly qualification.
 """
 import argparse
 from collections import defaultdict
+from dataclasses import replace
 import math
 import re
 import unittest
 
 from carrier_model import boat, remote
 from engineering_audit import contact_for, housing
-from power_budget import BOAT, HEADROOM
+from power_budget import BOAT, REMOTE, HEADROOM
 from remote_stack_audit import BOARD_CENTER, SCAD, Zone, inside, separation, study
 from shared_path_review import BOAT_PATHS, REMOTE_PATHS
 
@@ -19,7 +20,6 @@ from shared_path_review import BOAT_PATHS, REMOTE_PATHS
 # mating parts, crimps, ambient and populated circuit count remain unverified.
 RATINGS = {"VH": (10.0, "AWG 16"), "XH": (3.0, "AWG 22"),
            "PH": (2.0, "AWG 24"), "ZH": (1.0, "AWG 26")}
-RETURN_INPUT = {"J9.1": "J9.2", "J10.1": "J10.2", "J11.1": "J11.2"}
 # One line on the H7 side of M1. Assume H8=3V3, two #5346 expanders,
 # one #1085 ADC, JP4 links removed, no J11 pulls and R7/R8 unpopulated.
 H7_PULLS = (4700, 10000, 10000, 10000)
@@ -129,26 +129,87 @@ def boat_bus_report():
               + (" (exceeds 3 mA reference)" if ma > 3 else ""))
 
 
+def check_feeds(parts, paths, remote_board):
+    """Match branch sources and returns to the budget before adding any loads."""
+    rails = REMOTE if remote_board else BOAT
+    expected = {r.name: (r.feed, r.ground, r.amps) for r in rails}
+    if remote_board:
+        # A hypothetical downstream supply, not a fourth converter input.
+        expected["3V3_LOGIC"] = ("J1.1", None, .100)
+    if len(paths) != len(expected) + 1 or sum(name == "GND" for name, *_ in paths) != 1:
+        raise ValueError("Missing or repeated supply or return path")
+    returns = {}
+    for name, sources, loads, ties in paths:
+        if any(not math.isfinite(a) or a < 0 for _, a in loads):
+            raise ValueError(f"Invalid load on {name}")
+        if len({pin for pin, _ in loads}) != len(loads):
+            raise ValueError(f"Repeated load on {name}")
+        if name == "GND":
+            grounds = {r.ground for r in rails}
+            if len(sources) != len(grounds) or set(sources) != grounds:
+                raise ValueError("Wrong supply return connector")
+            for pin in grounds | {pin for pin, _ in loads}:
+                if pin_net(parts, pin) != "GND":
+                    raise ValueError(f"Wrong return net at {pin}")
+            required = (("J1.2", "J14.2"),) if remote_board else ()
+        else:
+            rail = name.split(" + ")[0]
+            if rail not in expected:
+                raise ValueError(f"Unbudgeted or repeated rail {rail}")
+            feed, ground, amps = expected.pop(rail)
+            if sources != (feed,) or pin_net(parts, feed) != rail:
+                raise ValueError(f"Wrong input for {rail}")
+            if not math.isclose(sum(a for _, a in loads), amps):
+                raise ValueError(f"Load disagrees with {rail} allowance")
+            if ground:
+                returns[feed] = ground
+            required = (("JP1.1", "JP1.2"),) if rail == "5V_MAIN" else ()
+        if ties != required:
+            raise ValueError(f"Check isolation and return links on {name}")
+    return returns
+
+
+def signal_crossings(parts, remote_board=False):
+    """List direct shared signal nets between independently powered headers.
+
+    Treat JP1 as open and the Remote H7 feed cavity as empty. A shared
+    signal is an exposure to investigate, not proof of current flow.
+    """
+    power = {r.name for r in (REMOTE if remote_board else BOAT)}
+    power.add("3V3_LOGIC" if remote_board else "DEVKIT_5V")
+    signals = defaultdict(set)
+    for part in parts:
+        if not re.fullmatch(r"J\d+", part.ref):
+            continue
+        domains = power.intersection(part.nets)
+        if remote_board and part.ref == "J1":
+            domains = {"H7"}
+        if len(domains) != 1:  # Skip power distribution and passive contacts.
+            continue
+        for net in part.nets:
+            if net and net != "GND" and net not in power:
+                signals[net].update(domains)
+    return {net: rails for net, rails in signals.items() if len(rails) > 1}
+
+
 def contact_currents(parts, paths, remote_board=False):
     """Assign simultaneous rail loads to supply and explicit return contacts."""
     current = defaultdict(float)
+    returns = check_feeds(parts, paths, remote_board)
+    ground_loads = {}
     for name, sources, loads, ties in paths:
         if name == "GND":
             continue
-        if len(sources) != 1:
-            raise ValueError(f"Expected one source for {name}")
         source = sources[0]
         allowed = set(name.split(" + "))
         for pin in (source, *(p for p, _ in loads)):
             if pin_net(parts, pin) not in allowed:
                 raise ValueError(f"{pin} is not on {name}")
         total = sum(amps for _, amps in loads)
-        if any(amps < 0 for _, amps in loads):
-            raise ValueError(f"Negative load on {name}")
         current[source] += total
         for pin, amps in loads:
             current[pin] += amps
-            ref, index = pin.split(".")
+            ref = pin.split(".")[0]
             ground_index = "22" if pin == "J1.21" else "2"
             ground = f"{ref}.{ground_index}"
             if pin_net(parts, ground) != "GND":
@@ -160,9 +221,11 @@ def contact_currents(parts, paths, remote_board=False):
                              if n == "3V3_LOGIC")
                 if logic > amps:
                     raise ValueError("Logic load exceeds the SYS_5V allowance")
-                current[ground] += amps - logic
-            else:
-                current[ground] += amps
+                amps -= logic
+            if ground in ground_loads:
+                raise ValueError(f"Duplicate load return at {ground}")
+            ground_loads[ground] = amps
+            current[ground] += amps
         for a, b in ties:
             if pin_net(parts, a) in allowed and pin_net(parts, b) in allowed:
                 source_net = pin_net(parts, source)
@@ -172,10 +235,12 @@ def contact_currents(parts, paths, remote_board=False):
                 current[b] += through
             else:
                 raise ValueError(f"Unexpected tie {a} to {b}")
-        if remote_board and source != "J1.1":
-            current["J13.1"] += total
-        elif not remote_board:
-            current[RETURN_INPUT[source]] += total
+        if source in returns:
+            current[returns[source]] += total
+    actual = dict(next(loads for name, _, loads, _ in paths if name == "GND"))
+    if actual.keys() != ground_loads.keys() or any(
+            not math.isclose(amps, actual[pin]) for pin, amps in ground_loads.items()):
+        raise ValueError("Supply and assigned load returns disagree")
     if remote_board:
         # The Remote logic return traverses J1.2 to J14.2.
         logic = next(sum(i for _, i in ls) for n, ss, ls, _ in paths if n == "3V3_LOGIC")
@@ -277,6 +342,9 @@ def report():
         _, _, parts, _ = model()
         currents = contact_currents(parts, paths, is_remote)
         by_ref = {p.ref: p for p in parts}
+        print(f"\n{label} possible signal backfeed paths with service links open")
+        for net, domains in sorted(signal_crossings(parts, is_remote).items()):
+            print(f"  {net}: {' / '.join(sorted(domains))}")
         print(f"\n{label} contact screening, 25% planning reserve")
         for pin, amps in sorted(currents.items(), key=lambda item: (
                 re.match(r"[A-Z]+", item[0]).group(),  # Connector family
@@ -394,6 +462,34 @@ class ReviewTests(unittest.TestCase):
         self.assertAlmostEqual(r["J14.2"], .550)
         self.assertAlmostEqual(r["J1.2"], .100)
 
+    def test_supply_and_return_faults(self):
+        """Reject a missing link, swapped feed, broken return or omitted current."""
+        for factory, paths, is_remote in ((boat, BOAT_PATHS, False), (remote, REMOTE_PATHS, True)):
+            parts = factory()[2]
+            name, sources, loads, ties = paths[-1]
+            for broken in ((name, (), loads, ties), (name, sources, loads[1:], ties),
+                           (name, sources, loads + loads[:1], ties)):
+                with self.assertRaises(ValueError):
+                    contact_currents(parts, paths[:-1] + (broken,), is_remote)
+            without_link = [(n, s, l, ()) for n, s, l, _ in paths]
+            with self.assertRaisesRegex(ValueError, "isolation"):
+                contact_currents(parts, without_link, is_remote)
+            source = "J13" if is_remote else "J9"
+            swapped = [replace(p, nets=tuple(reversed(p.nets))) if p.ref == source else p for p in parts]
+            with self.assertRaises(ValueError):
+                contact_currents(swapped, paths, is_remote)
+
+    def test_independent_signal_domains(self):
+        """A disconnected power feed leaves data and clock paths exposed."""
+        b = signal_crossings(boat()[2])
+        r = signal_crossings(remote()[2], True)
+        self.assertEqual(b["I2C_SDA"], {"DEVKIT_5V", "5V_MAIN", "3V3_SENSOR"})
+        self.assertEqual(b["NRF_CSN"], {"DEVKIT_5V", "3V3_RF"})
+        self.assertEqual(b["E22_AUX"], {"DEVKIT_5V", "5V_MAIN"})
+        self.assertEqual(r["I2C_SCL"], {"H7", "3V3_LOGIC"})
+        self.assertEqual(r["E22_RX"], {"5V_E22", "3V3_LOGIC"})
+        self.assertEqual(r["NRF_CE"], {"3V3_RF", "3V3_LOGIC"})
+
     def test_rating(self):
         self.assertEqual(family_rating("Connector_JST:JST_ZH_B4B")[1][0], 1)
         self.assertEqual(screen_contact(.8, 1), "within reference")
@@ -412,8 +508,8 @@ class ReviewTests(unittest.TestCase):
     def test_envelopes(self):
         gaps = dict(clearance_rows())
         self.assertAlmostEqual(gaps["battery"], 5.5)
-        self.assertAlmostEqual(gaps["distribution"], 9.5)
-        self.assertAlmostEqual(dict(power_zone_gaps())["converter"], 8)
+        self.assertAlmostEqual(gaps["distribution"], math.hypot(3.5, 9.5))
+        self.assertAlmostEqual(dict(power_zone_gaps())["converter"], 11.5)
         self.assertEqual(placement_issues(), [])
         old = power_envelopes(SCAD.read_text(encoding="utf-8-sig"))
         old["distribution"] = Zone("distribution", 0, -35, 30, 12)

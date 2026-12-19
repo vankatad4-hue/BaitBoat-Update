@@ -28,12 +28,12 @@ The schematics describe carrier interconnections. Module internals, power conver
 
 ### Remote
 
-- J1 carries the Waveshare I²C bus and a candidate 3.3 V logic reference. J14 carries regulated system power to the candidate Waveshare input. Confirm the H8 voltage selection and power path before connecting either. Do not feed both power paths until the exact board’s power architecture is checked.
+- Keep J1 and J14 unplugged. J1 carries the Waveshare I²C bus and a candidate 3.3 V logic reference. J14 is reserved for an external USB-C source adapter. Verify H8, logic voltage, isolation and [power capacity](POWER_THERMAL_RF_REVIEW.md#feed-limits) first.
 - J2/J3 carry joystick axes and use different PH/ZH keys to prevent left/right swaps. J8 carries the filtered ADS1115 inputs. R1–R4 and C1–C4 are provisional 1 kΩ / 100 nF filters. Strap ADS1115 ADDR to SDA for the firmware’s 0x4A address.
 - J4/J5 carry the switch contacts to ground. J6 adapts the eleven button inputs to MCP23017 0x20, GPA0–3 for Menu/Calibration/Home/STOP and GPB0–6 for the seven right-bank inputs. J7 adapts MCP23017 0x21, GPA0 for nRF CE and GPA4 for OK. Configure addresses and internal pull-ups on the modules. Lights and Speed are input events only and have no Boat output on this carrier.
 - J10 adapts SC18IS606 at 0x28 to the nRF SPI signals. Its PH key differs from the XH key on J8. SS0 is CSN, SS1 stays with the EVB EEPROM and SS2 stays unconnected. CE comes from J7, with R5 holding it low. R6 pulls CSN high.
 - J11 adapts SC16IS750 at 0x48 to the E22. GPIO0/1/2/3 are M0/M1/AUX/NRST respectively. J12 is the E22 harness. TX names mean host transmit and connect to the E22 receive input. Verify the bridge clock, address straps, logic levels and reset defaults.
-- J13 accepts regulated SYS_5V, 3V3_RF and 5V_E22 with common ground. J14 supplies only the verified Waveshare power input. The one-piece 1S4P pack, charger, protection and regulators remain external. R7/R8 are optional I²C pull-ups.
+- J13 accepts regulated SYS_5V, 3V3_RF and 5V_E22 with common ground. The one-piece 1S4P pack, charger, protection and regulators remain external. R7/R8 are optional I²C pull-ups.
 
 ## Cable labels and mating housings
 
@@ -69,13 +69,43 @@ The [schedule](HARNESS.csv) gives a transition, a mating status and a check for 
 | Boat J4 and J5 | Separate XH leads to the GY-91 and INA231 | Match actual headers, supply input and bus levels. Keep the battery sense lead separate. |
 | Boat J6 | Retain the six-wire PH2.0 lead for [Waveshare H3 or H4](https://files.waveshare.com/upload/5/54/MCP23017-IO-Expansion-Board-Schematic.pdf#page=1) | Map J6 pins 1, 2, 3, 4 to module pins **1, 2, 4, 3**. Pin 3 on J6 carries SCL. Insulate unused INTA and INTB individually. |
 | Remote J6–J8 and J10 | Split each harness across the named headers | Check orientation on each branch and continuity through the STOP input and both ADC axes per stick. |
-| Boat J9–J11, Remote J2–J5 and J13–J14 | Nine cables still have project roles only | Select the actual module connectors and switches before choosing terminal pins. Display J5 is for a cell. Never use it as the J14 5 V feed. |
+| Boat J9–J11, Remote J2–J5 and J13–J14 | Nine [inline service pairs](#inline-service-pairs) have candidate housings, contacts and circuit assignments | The exact regulator, control and display adapter terminations still require part drawings and fit checks. |
 
 Use the per-pin schedule for radio adapters. Check pin orientation, module revision, wire size, polarity and continuity with all sources disconnected. The cable label cannot prevent a physically compatible swap.
 
+### Inline service pairs
+
+These are **unverified, internal wire-to-wire connections**. Each pair joins a short tail from the existing JST board plug to a separate lead for the control, regulator or display adapter. The proposal keeps the female contacts on the supplying side, including the carrier side of switch inputs with pull-ups. Label both halves with the cable ID. Use the vendor circuit 1 marks and connect carrier pin *n* through circuit *n* on both halves. Leave every listed spare empty on **both** halves.
+
+| Cable | Carrier tail housing | Module tail housing | Circuits starting at 1 in order | Empty |
+| --- | --- | --- | --- | --- |
+| BOAT-J9 | 43020-0201 | 43025-0200 | 5V_MAIN, GND | None |
+| BOAT-J10 | XARR-03VF | XAP-03V-1 | 3V3_RF, GND | 3 |
+| BOAT-J11 | PNIRR-03VF | PNIRP-03V-S | 3V3_SENSOR, GND | 3 |
+| REMOTE-J2 | PNIRP-05V-S | PNIRR-05VF | 3V3_LOGIC, GND, LX, LY | 5 |
+| REMOTE-J3 | XAP-07V-1 | XARR-07V | 3V3_LOGIC, GND, RX, RY | 5–7 |
+| REMOTE-J4 | PNIRP-10V-S | PNIRR-10VF | GND, Menu, Calibration, Home, STOP | 6–10 |
+| REMOTE-J5 | XAP-11V-1 | XARR-11V | GND, left/right hopper, left/right hook, Lights, Speed, Back, OK | 10–11 |
+| REMOTE-J13 | 43020-0401 | 43025-0400 | GND, SYS_5V, 3V3_RF, 5V_E22 | None |
+| REMOTE-J14 | 43645-0200 | 43640-0201 | SYS_5V, GND | None |
+
+The [schedule](HARNESS.csv) gives each contact by side. Its added 34 service circuits use **18 housings and 68 contacts** beyond the board-end BOM. The counts exclude spares, optional retainers and the module terminations. Each tail assumes the same proposed wire gauge and insulation tolerance through the service connection. Recheck both crimps if the actual wire differs.
+
+| Drawing and housing family | Socket contact | Pin contact | Qty of each | Proposed wire | Screened insulation OD |
+| --- | --- | --- | ---: | --- | --- |
+| Molex Micro-Fit 3.0 [43025](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/430/43025/430250200_sd.pdf) / [43020](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/430/43020/430200201_sd.pdf) dual row and [43645](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/436/43645/436450200_sd.pdf) / [43640](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/436/43640/436400201_sd.pdf) single row | [43030-0007](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/430/43030/430300010_sd.pdf) | [43031-0007](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/430/43031/430310007_sd.pdf) | 8 | AWG 22 | [1.42–1.85 mm for tool 63819-0000](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/applicationtoolingspecificationpdf/638/63819/ATS-638190000-001.pdf#page=1) |
+| [JST XA 2.5 mm XAP / XARR](https://www.jst.com/wp-content/uploads/2025/06/eXA-WW.pdf#page=2) | SXA-001T-P0.6 | SXAM-001T-P0.6 | 15 | AWG 26 | 0.8–1.9 mm |
+| [JST PNI 2.0 mm PNIRP / PNIRR](https://www.jst.com/wp-content/uploads/2025/06/ePNI-WW.pdf#page=2) | SPND-002T-C0.5 | SPNI-002T-P0.5 | 11 | AWG 26 | 0.76–1.5 mm |
+
+The new pairs each have a distinct combination of pitch, row count and total positions, including unfilled positions. The generator also checks these against the existing JST board plugs and the known six-pin SH and PH leads. This design trades extra housing width for separation. Check clearance for the XARR-07V and XARR-11V panel locks, routing and strain relief before freezing any cable length. Verify latch engagement and rejection of incorrect mates on unpowered samples. No seal, current capacity, moisture protection or physical fit has been qualified.
+
+The original carrier plugs can still be interchanged as shown in the [swap table](#cable-labels-and-mating-housings), particularly the two VHR-2N ends on BOAT-J9 and REMOTE-J14. Plan to secure each board tail in its own enclosure and disconnect at the service pair. Keep the wiring on hold until the original plug risks, module ends and backfeed paths have been checked.
+
+REMOTE-J14 feeds the proposed external 5 V USB-C source adapter. Confirm a compliant source, CC behavior, current capacity, cable and a single verified Type-C supply port against the [Waveshare standard board](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3). Check isolation from programming USB and other supplies. Never feed 5 V to the display's [J5 single-cell connector](https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4.3/ESP32-S3-Touch-LCD-4.3-Sch.pdf#page=1).
+
 ## Adapter endpoint evidence
 
-The schedule uses carrier-side pin numbers. **Vendor pad**, **Vendor header** and **Vendor schematic** identify locations in the linked manufacturer documents. **Vendor PCB reference** gives the header and pad from the specific board layout linked below. **Seller drawing** applies only to the named listing. **Signal label** identifies a functional endpoint whose connector position remains unverified. **Project role only** describes the function while the mating part and pin remain open. The project DevKit crosswalk remains a candidate pending board inspection.
+The schedule uses carrier-side pin numbers. **Vendor pad**, **Vendor header** and **Vendor schematic** identify locations in the linked manufacturer documents. **Vendor PCB reference** gives the header and pad from the specific board layout linked below. **Seller drawing** applies only to the named listing. **Signal label** identifies a functional endpoint whose connector position remains unverified. **Project role only** describes the endpoint beyond a proposed service pair. Its final module contact and pin remain open. The project DevKit crosswalk remains a candidate pending board inspection.
 
 - The [Ebyte E22-900T22S drawing](https://www.ebyte.com/product/1587.html) identifies RXD 22, TXD 23, AUX 24, VCC 25, M0 20, M1 21 and NRST 1. Host TX connects to RXD. Use the vendor land pattern and connect all required ground pads on a reviewed breakout. These pad numbers do not describe an arbitrary cable or other E22 variant.
 - Boat J7 and Remote J9 use the [Sirius i5344 / 11020025 seller drawing](https://www.sirius-pcb.com/download/YTozOntzOjY6Im9iamVjdCI7czo4OiJwcm9kdWN0cyI7czo5OiJmaWxlX3R5cGUiO3M6OToiZG9jdW1lbnRzIjtzOjc6ImZpbGVfaWQiO3M6NToiMjIxNjYiO30%3D#page=2). In the drawing's top view, carrier positions 1–7 go to 2, 1, 5, 6, 7, 4, 3 respectively. Leave IRQ 8 unused. Verify pin 1 and the antenna connector on each module.

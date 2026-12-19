@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 from carrier_model import boat, remote
 from engineering_audit import adapter_target, audit_connections, contact_for, distance_to_box, housing, overlaps, shared_housings
-from remote_stack_audit import SCAD, Zone, assembly_issues, blocked, controls, study
-from review import CABLES, tables
+from remote_stack_audit import SCAD, Zone, assembly_issues, blocked, check_bed, controls, study
+from review import CABLES, SERVICE_PAIRS, service_parts, tables
 
 
 def change(parts, ref, **changes):
@@ -113,6 +113,58 @@ class CarrierAuditTests(unittest.TestCase):
         with patch.dict(CABLES, {"BOAT-J99": CABLES["BOAT-J3"]}):
             with self.assertRaisesRegex(ValueError, "BOAT-J99"):
                 tables()
+
+    def test_inline_pairs(self):
+        """Check all 34 straight-through circuits, source ends and spare cavities."""
+        expected = {
+            # Carrier tail, module tail and the unpopulated positions on both.
+            "BOAT-J9": ("43020-0201", "43025-0200", "None"),
+            "BOAT-J10": ("XARR-03VF", "XAP-03V-1", "3"),
+            "BOAT-J11": ("PNIRR-03VF", "PNIRP-03V-S", "3"),
+            "REMOTE-J2": ("PNIRP-05V-S", "PNIRR-05VF", "5"),
+            "REMOTE-J3": ("XAP-07V-1", "XARR-07V", "5 6 7"),
+            "REMOTE-J4": ("PNIRP-10V-S", "PNIRR-10VF", "6 7 8 9 10"),
+            "REMOTE-J5": ("XAP-11V-1", "XARR-11V", "10 11"),
+            "REMOTE-J13": ("43020-0401", "43025-0400", "None"),
+            "REMOTE-J14": ("43645-0200", "43640-0201", "None"),
+        }
+        counts = Counter()
+        for row in csv.DictReader(io.StringIO(tables()["HARNESS.csv"])):
+            label, circuit = row["Label both ends"], row["Service circuit both halves"]
+            if label not in expected:
+                self.assertFalse(circuit)
+                continue
+            self.assertEqual(circuit, row["Pin"])
+            self.assertEqual((row["Service carrier tail housing"], row["Service module tail housing"],
+                              row["Empty service cavities both halves"]), expected[label])
+            counts.update((row["Service carrier tail contact"], row["Service module tail contact"]))
+        self.assertEqual(counts, {"43030-0007": 8, "43031-0007": 8,
+                                  "SXA-001T-P0.6": 15, "SXAM-001T-P0.6": 15,
+                                  "SPND-002T-C0.5": 11, "SPNI-002T-P0.5": 11})
+
+    def test_service_swap_risks(self):
+        """Reject cross-board, carrier and factory-lead lookalikes or missing pairs."""
+        example = SERVICE_PAIRS["REMOTE-J14"]
+        # A copied cross-board pair, then lookalikes for XH-2 and PH2.0-6.
+        for label, other in (("REMOTE-J14", SERVICE_PAIRS["BOAT-J9"]),
+                             ("BOAT-J10", SERVICE_PAIRS["BOAT-J10"]._replace(cavities=2)),
+                             ("BOAT-J11", SERVICE_PAIRS["BOAT-J11"]._replace(cavities=6))):
+            with patch.dict(SERVICE_PAIRS, {label: other}):
+                with self.assertRaisesRegex(ValueError, "swap risk"):
+                    tables()
+        with patch.dict(SERVICE_PAIRS):
+            del SERVICE_PAIRS["REMOTE-J14"]
+            with self.assertRaisesRegex(ValueError, "service endpoint"):
+                tables()
+        with self.assertRaisesRegex(ValueError, "cavity count"):
+            service_parts("REMOTE-J14", example, contact_for("VHR-2N"), 3)
+
+    def test_service_wire(self):
+        """Check wire gauge and full insulation tolerance at the second crimp."""
+        pair = SERVICE_PAIRS["BOAT-J9"]
+        for crimp in (contact_for("XHP-2"), replace(contact_for("VHR-2N"), od_mm=1.81)):
+            with self.assertRaisesRegex(ValueError, "service wire"):
+                service_parts("BOAT-J9", pair, crimp, 2)
 
     def test_factory_lead_transitions(self):
         """Check the two six-wire leads and H7 against their distinct endpoints."""
@@ -236,6 +288,28 @@ class CarrierAuditTests(unittest.TestCase):
         keys = {key: (x, y) for key, x, y, _ in controls(p)}
         self.assertEqual(len(set(keys.values())), 12)
         self.assertLess(keys["OK"][0], keys["Back"][0])
+
+    def test_mounting_faults(self):
+        """Catch shifted hardware, strap slots too small for webbing and joint clashes."""
+        errors, board, _, _, _, polygon, p = study(100, 75)
+        self.assertEqual(errors, [])
+        source = SCAD.read_text(encoding="utf-8-sig")
+        for field, value, message in (("tray_base", 2, "Cradle wall"), ("strap_slot", 11, "strap slots"),
+                                      ("pack_y", -56, "seating plane"), ("ear_x", 46, "Cradle approaches"),
+                                      ("seam_gap", 0, "Split geometry"), ("seam_x", 47, "Join bar clashes"),
+                                      ("lid_points", [[10, 5], [10, 5], [20, 7]], "six distinct")):
+            with self.subTest(field=field):
+                issues = assembly_issues({**p, field: value}, polygon, [board], source)
+                self.assertTrue(any(message in issue for issue in issues), issues)
+
+    def test_bed_margin(self):
+        """Use true spans for off-center print exports and reject oversize parts on either axis."""
+        shape = [((-155, -108, 0), (-61, 101, 0), (-100, 100, 66.5))]
+        check_bed(shape, "wing")
+        with self.assertRaises(ValueError):
+            check_bed(shape, "wing", border=6)
+        with self.assertRaises(ValueError):
+            check_bed([((-155, 0, 0), (155, 10, 0), (0, 5, 0))], "full panel")
 
     def test_mesh_probes(self):
         """Exercise face and lower-wall probes without requiring a local renderer."""

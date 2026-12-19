@@ -74,9 +74,72 @@ CABLES = {
     "REMOTE-J12": E22,
     "REMOTE-J13": CablePlan("VHR-4N", "Separate regulated feeds with common return",
                             "Check rail separation, polarity and combined return current."),
-    "REMOTE-J14": CablePlan("VHR-2N", "VH to verified Waveshare 5 V input only",
-                            "Exclude Waveshare battery J5. Verify USB isolation and polarity."),
+    "REMOTE-J14": CablePlan("VHR-2N", "VH to external 5 V USB-C source adapter",
+                            "Exclude display J5. Verify a single supply port, CC, current and USB isolation."),
 }
+
+
+class ServicePair(NamedTuple):
+    """Proposed inline break between a carrier tail and an unselected module lead."""
+    pitch_mm: float
+    rows: int
+    cavities: int
+    socket: str   # Housing with female contacts, on the supplying side.
+    pin: str      # Housing with male contacts, on the receiving side.
+
+
+# Use catalog combinations only. Different sizes distinguish the branches
+# even with the two sets of leads on the same bench. See README for drawings.
+SERVICE_PAIRS = {
+    "BOAT-J9":    ServicePair(3.0, 2,  2, "43025-0200",  "43020-0201"),
+    "BOAT-J10":   ServicePair(2.5, 1,  3, "XAP-03V-1",   "XARR-03VF"),
+    "BOAT-J11":   ServicePair(2.0, 1,  3, "PNIRP-03V-S", "PNIRR-03VF"),
+    "REMOTE-J2":  ServicePair(2.0, 1,  5, "PNIRP-05V-S", "PNIRR-05VF"),
+    "REMOTE-J3":  ServicePair(2.5, 1,  7, "XAP-07V-1",   "XARR-07V"),
+    "REMOTE-J4":  ServicePair(2.0, 1, 10, "PNIRP-10V-S", "PNIRR-10VF"),
+    "REMOTE-J5":  ServicePair(2.5, 1, 11, "XAP-11V-1",   "XARR-11V"),
+    "REMOTE-J13": ServicePair(3.0, 2,  4, "43025-0400",  "43020-0401"),
+    "REMOTE-J14": ServicePair(3.0, 1,  2, "43645-0200",  "43640-0201"),
+}
+SUPPLY_LEADS = {"BOAT-J9", "BOAT-J10", "BOAT-J11", "REMOTE-J13"}
+# Socket, pin, planned AWG and OD limits shared by BOTH service contacts.
+# The 3 mm pair uses the insulation window of the cited Molex hand tool.
+SERVICE_CONTACTS = {
+    3.0: ("43030-0007", "43031-0007", 22, 1.42, 1.85),
+    2.5: ("SXA-001T-P0.6", "SXAM-001T-P0.6", 26, 0.8, 1.9),
+    2.0: ("SPND-002T-C0.5", "SPNI-002T-P0.5", 26, 0.76, 1.5),
+}
+
+
+def service_parts(label, pair, crimp, used):
+    """Return carrier-tail and module-tail parts with unused cavities excluded."""
+    socket, pin, awg, low, high = SERVICE_CONTACTS[pair.pitch_mm]
+    if crimp.awg != awg or crimp.od_mm - 0.05 < low or crimp.od_mm + 0.05 > high:
+        raise ValueError(f"{label} service wire mismatch")
+    if used > pair.cavities or pair.cavities % pair.rows:
+        raise ValueError(f"{label} invalid service cavity count")
+    carrier, module = (pair.socket, socket), (pair.pin, pin)
+    if label in SUPPLY_LEADS:
+        carrier, module = module, carrier
+    empty = " ".join(str(i) for i in range(used + 1, pair.cavities + 1))
+    return [*carrier, *module, empty or "None"]
+
+
+def check_service_pairs(carriers):
+    """Reject matching pitch, row and cavity counts before generating a cable kit."""
+    # Also reserve the SH1.0 and PH2.0 six-position factory leads. The test
+    # is intentionally stricter than checking the catalog numbers alone.
+    shapes = {(1.0, 1, 6), (2.0, 1, 6)}
+    for part in carriers:
+        pitch = float(re.search(r"_P([0-9.]+)mm_", part.footprint)[1])
+        shapes.add((pitch, 1, len(part.nets)))
+    housings = set()
+    for label, pair in SERVICE_PAIRS.items():
+        shape = pair.pitch_mm, pair.rows, pair.cavities
+        if shape in shapes or pair.pin == pair.socket or housings.intersection((pair.socket, pair.pin)):
+            raise ValueError(f"{label} service connector swap risk")
+        shapes.add(shape)
+        housings.update((pair.socket, pair.pin))
 
 
 def cable_endpoint(label, net, target, evidence):
@@ -92,11 +155,11 @@ def cable_endpoint(label, net, target, evidence):
         return f"Waveshare H7 pin {pin} ({signal})", "Vendor schematic"
     if evidence != "Unmapped":
         return target, evidence
-    # These are functions only. Exact module pins and mating parts are open.
-    if label in ("BOAT-J9", "BOAT-J10", "BOAT-J11", "REMOTE-J13"):
+    # The service pair does not identify a pin on the eventual module.
+    if label in SUPPLY_LEADS:
         role = "Regulator return" if net == "GND" else f"Regulator output {net}"
     elif label == "REMOTE-J14":
-        role = "Display return" if net == "GND" else "Display 5 V input"
+        role = "USB-C source adapter return" if net == "GND" else "USB-C source adapter 5 V input"
     elif label in ("REMOTE-J2", "REMOTE-J3"):
         role = {"3V3_LOGIC": "Joystick supply", "GND": "Joystick return"}.get(net)
         if not role:
@@ -122,8 +185,12 @@ def tables():
     harness = [["Board", "Reference", "Interface", "Pin", "Net", "Endpoint target", "Evidence",
                 "Candidate cable housing", "Label both ends", "Candidate contact",
                 "Candidate AWG", "Nominal insulation OD mm", "Carrier end",
-                "Module transition", "Mating status", "Check before mating"]]
+                "Module transition", "Mating status", "Check before mating",
+                "Service circuit both halves", "Service carrier tail housing", "Service carrier tail contact",
+                "Service module tail housing", "Service module tail contact", "Empty service cavities both halves"]]
     planned = set()
+    carriers = []
+    services = set()
     for key, factory in BOARDS:
         _, _, parts, _ = factory()
         for part in sorted(parts, key=lambda a: a.ref):
@@ -132,10 +199,16 @@ def tables():
             crimp = contact_for(mate) if mate else None
             label = f"{key.upper()}-{part.ref}" if mate else ""
             plan = CABLES.get(label)
+            pair = SERVICE_PAIRS.get(label)
+            service = [""] * 5
             if mate:
                 if not plan or plan.housing != mate or label in planned:
                     raise ValueError(f"{label} needs a new module transition review for {mate}")
                 planned.add(label)
+                carriers.append(part)
+                if pair:
+                    services.add(label)
+                    service = service_parts(label, pair, crimp, len(part.nets))
             # Leave the H8-dependent supply cavity empty. The other conductors
             # are a planning count only, not permission to power the bus.
             held = {1} if (key, part.ref) == ("remote", "J1") else set()
@@ -148,6 +221,8 @@ def tables():
                     module = [""] * 3
                     if plan:
                         target, evidence = cable_endpoint(label, net, target, evidence)
+                        if bool(pair) != (evidence == "Project role only") or (pair and pin in held):
+                            raise ValueError(f"{label}.{pin} needs service endpoint review")
                         status = "HOLD - unplugged" if label == "REMOTE-J1" else "HOLD - unverified"
                         module = [plan.transition, status, plan.check]
                     if pin in held:
@@ -158,9 +233,12 @@ def tables():
                             # H8 also powers the external SDA/SCL pull-ups via H7.
                             wire[-1] = "Candidate - keep J1 unplugged pending H8 3V3 and backfeed checks"
                     harness.append([key, part.ref, part.value, pin, net or "NC", target, evidence, mate, label,
-                                    *wire, *module])
+                                    *wire, *module, pin if pair else "", *service])
     if planned != CABLES.keys():
         raise ValueError(f"Missing carrier plugs for {sorted(CABLES.keys() - planned)}")
+    if services != SERVICE_PAIRS.keys():
+        raise ValueError(f"Orphaned service pairs {sorted(SERVICE_PAIRS.keys() - services)}")
+    check_service_pairs(carriers)
     return {"BOM.csv": csv_text(bom), "HARNESS.csv": csv_text(harness)}
 
 
