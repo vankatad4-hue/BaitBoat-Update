@@ -1,8 +1,6 @@
 # Flytec V080 Remote — Carrier PCB Connection Plan (ver004)
 
-**Status:** approved modular architecture; logical connector plan, not a released PCB pinout.
-
-The newer dual-board carrier schedule and machine-readable Remote connector netlist are in [`../../docs/PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md`](../../docs/PCB_DESIGN/FLYTEC_CARRIER_SHIELDS_DESIGN_R1.md) and [`../../docs/PCB_DESIGN/REMOTE_CARRIER_NETLIST_R1.csv`](../../docs/PCB_DESIGN/REMOTE_CARRIER_NETLIST_R1.csv). Use that R1 schedule for current source-aligned nets; this document remains the broader enclosure/power requirements reference.
+**Historical reference.** Use the [current logic-carrier review](../../docs/PCB_DESIGN/logic_carriers/README.md), [pin schedule](../../docs/PCB_DESIGN/logic_carriers/HARNESS.csv) and [R6.4 enclosure](../New_Handheld_Remote/MECHANICAL/REMOTE_CONCEPT_AND_FIT_REVIEW_R6_4.md). The original enclosure, connector assignments below and subsequent R1 netlist predate those drafts. Keep Remote J1 and J14 unplugged pending the [supply and interface checks](../../docs/PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md#power-up-and-service-holds).
 
 ## 1. Architecture
 

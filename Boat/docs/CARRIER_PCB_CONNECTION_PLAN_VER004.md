@@ -1,4 +1,4 @@
-> **R15 HISTORICAL ONLY:** Previous custom Boat carrier PCB plan canceled. Use ready-made Heltec/MDD20A/EKM014/RECOM/Pololu modules and harnesses. See [new Boat module plan](BOAT_MODULE_ONLY_IMPLEMENTATION_R15.md). No board fabrication permitted.
+> **Historical reference.** The [R15 module plan](BOAT_MODULE_ONLY_IMPLEMENTATION_R15.md) superseded this revision. Use the [current logic-carrier review](../../docs/PCB_DESIGN/logic_carriers/README.md) and [pin schedule](../../docs/PCB_DESIGN/logic_carriers/HARNESS.csv) for the active draft. Check the [J9 supply margin](../../docs/PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md#feed-limits) before selecting power hardware. No board fabrication release.
 
 # Flytec V080 Boat — Carrier PCB Connection Plan (ver004)
 

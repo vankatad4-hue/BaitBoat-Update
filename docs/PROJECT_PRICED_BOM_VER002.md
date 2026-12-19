@@ -4,6 +4,8 @@
 
 The current [logic-carrier BOM](PCB_DESIGN/logic_carriers/BOM.csv) and [harness schedule](PCB_DESIGN/logic_carriers/HARNESS.csv) cover the Boat and Remote drafts. Carrier contacts and wire sizes are candidates and have no new price quote. R09 still requires a confirmed breakout. R10's historical quantity includes a second ADC, while the current Remote carrier connects one joystick ADC. The [older combined carrier list](PCB_DESIGN/CARRIER_ASSEMBLY_BOM_CANDIDATES_R1.csv) and Open Echo quote remain historical. Sonar development is frozen. The snapshot totals below are unchanged.
 
+The nine [proposed service connections](PCB_DESIGN/logic_carriers/README.md#inline-service-pairs) add 18 housings and 68 contacts to the harness plan. The [Remote mounting parts](../Remote/New_Handheld_Remote/MECHANICAL/REMOTE_CONCEPT_AND_FIT_REVIEW_R6_4.md#prototype-parts-and-assembly), pads, straps, fasteners, [external protection and USB-C adapter](PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md#external-protection-and-wiring) also need separate quotes after verification. None of these additions is priced in this snapshot.
+
 ## Summary
 
 | Scope | Rows | Price status | Provisional subtotal |
