@@ -82,7 +82,7 @@ class J9Case:
 
 
 def j9_cases(feed_v, return_v, wire_mm=100, shared_mohm=40, branch_mohm=20):
-    """Use the routed J1.21 and J1.22 drops to isolate two design changes.
+    """Compare two protection options on the same J1.21 and J1.22 copper.
 
     A 22 AWG equivalent round trip covers both tails. The shared contact
     allowance covers both poles of J9 and the service pair. Only the DevKit
@@ -100,20 +100,11 @@ def j9_cases(feed_v, return_v, wire_mm=100, shared_mohm=40, branch_mohm=20):
     rho = COPPER_RESISTIVITY * (1 + COPPER_TEMP_COEFFICIENT * (TEMPERATURE_C - 20))
     wire_ohm = rho * 2 * wire_mm * 1e-3 / (.326e-6)
     wiring = rail.amps * (wire_ohm + shared_mohm / 1000) + devkit * branch_mohm / 1000
-    # Layout targets only. Retain the isolation link on a dedicated branch
-    # from J9.1 and keep the original return estimate for the first test.
-    short_v = devkit * (trace_resistance(1.50, 90, COPPER_UM, TEMPERATURE_C) + 2 * via_resistance())
-    # Also screen a wider pair with the full simultaneous logic current on
-    # its common return. Neither study alters the routed PCB or the GND plane.
-    all_logic = sum(r.amps for r in BOAT)
-    pair_v = (devkit + all_logic) * (trace_resistance(2, 90, COPPER_UM, TEMPERATURE_C) + 2 * via_resistance())
     # 45 mOhm is characterized at 3 A. Add a separate 17 mV sensitivity
     # allowance for the low-load ideal-diode regime, not a specified bound.
     breaker_v = rail.amps * TPS259474_OHM
     return (J9Case("TPS2553-1, routed", rail.amps * .135, wiring, feed_v + return_v, 0),
-            J9Case("TPS259474L, routed", breaker_v, wiring, feed_v + return_v, BREAKER_STRESS_V),
-            J9Case("TPS259474L, short study", breaker_v, wiring, short_v + return_v, BREAKER_STRESS_V),
-            J9Case("TPS259474L, wide pair study", breaker_v, wiring, pair_v, BREAKER_STRESS_V))
+            J9Case("TPS259474L, routed", breaker_v, wiring, feed_v + return_v, BREAKER_STRESS_V))
 
 
 def report_j9(drops):
@@ -311,12 +302,60 @@ def board_graph(board, nets, ties):
     return graph, pins
 
 
+def check_open_jumper(graph, pins):
+    """Require two distinct connected islands before modelling the fitted shunt."""
+    pending = [pins["J9.1"]]
+    visited = set()
+    while pending:
+        node = pending.pop()
+        if node not in visited:
+            visited.add(node)
+            pending.extend(other for other, _, _ in graph.adj[node])
+    for pin in ("JP1.1", "J3.1", "J8.1", "TP2.1"):
+        if pins[pin] not in visited:
+            raise ValueError(f"Open JP1 also disconnected {pin} from J9")
+    if pins["JP1.2"] in visited or pins["J1.21"] in visited:
+        raise ValueError("J9 bypasses open JP1")
+    graph.paths([pins["JP1.2"]], [(pins["J1.21"], .75)])
+
+
+def verify_boat_feed(board):
+    """Compare the reviewed pads and via-free branch with actual KiCad copper."""
+    import pcbnew as pcb
+    from power_routing import boat_feed_routes
+    grouped = {"5V_MAIN": [], "DEVKIT_5V": []}
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            net = pad.GetNetname().lstrip("/")
+            if net in grouped:
+                pos = pad.GetPosition()
+                grouped[net].append(dict(ref=f"{fp.GetReference()}.{pad.GetNumber()}",
+                                         x=pcb.ToMM(pos.x), y=pcb.ToMM(pos.y)))
+    routes, _ = boat_feed_routes(grouped)
+    expected = [(a, b, c, d, w) for net, _, a, b, c, d, w in routes if net == "DEVKIT_5V"]
+    actual = []
+    for track in board.GetTracks():
+        if track.GetNetname().lstrip("/") != "DEVKIT_5V":
+            continue
+        if isinstance(track, pcb.PCB_VIA) or track.GetLayer() != pcb.B_Cu:
+            raise ValueError("DevKit branch changed layers")
+        a, b = track.GetStart(), track.GetEnd()
+        actual.append(tuple(round(pcb.ToMM(v), 6) for v in (a.x, a.y, b.x, b.y, track.GetWidth())))
+    if sorted(actual) != sorted(expected):
+        raise ValueError("Review isolated DevKit copper against the generator")
+    check_open_jumper(*board_graph(board, set(grouped), ()))
+    length = sum(math.hypot(c-a, d-b) for a, b, c, d, _ in actual)
+    print(f"  Open JP1 isolates DevKit 5 V, rear branch {length:.2f} mm, no vias")
+
+
 def review_board(key, plans):
     """Print per-load trace-only drops and the most dissipative shared edges."""
     path = HERE / key / f"{key.title()}_Logic_Carrier.kicad_pcb"
     print(f"\n{key.upper()} trace-only paths at {TEMPERATURE_C:.0f} C")
     import pcbnew as pcb
     board = pcb.LoadBoard(str(path))
+    if key == "boat":
+        verify_boat_feed(board)
     pin_nets = {f"{fp.GetReference()}.{pad.GetNumber()}": pad.GetNetname().lstrip("/")
                 for fp in board.GetFootprints() for pad in fp.Pads()}
     pin_drops = {}
@@ -369,14 +408,56 @@ class ModelTests(unittest.TestCase):
 
     def test_j9_layout_comparison(self):
         """Use rounded historical drops as a fixture independent of KiCad."""
-        old, revised, short, pair = j9_cases(.1484, .0599)
-        self.assertAlmostEqual(5 - old.drop(), 4.589, places=3)
-        self.assertAlmostEqual(old.drop() - revised.drop(), .07345)
-        self.assertAlmostEqual(5 - short.drop(), 4.783, places=3)
+        old = j9_cases(.1169, .0382)[0]
+        revised, pair = j9_cases(.0202, .0382)
+        self.assertAlmostEqual(old.drop() - revised.drop(), .0967)
+        self.assertAlmostEqual(revised.drop() - pair.drop(), .07345)
+        self.assertAlmostEqual(5 - pair.drop(), 4.812, places=3)
         self.assertGreater(5 - pair.drop(HEADROOM), 4.75)
         self.assertLess(4.79 - pair.drop(HEADROOM), 4.75)
         self.assertAlmostEqual(pair.drop(HEADROOM) - pair.fixed_v,
                                (pair.drop() - pair.fixed_v) * HEADROOM)
+
+    def test_feed_geometry(self):
+        """Keep the routed jumper coordinates in sync with the portable model."""
+        from carrier_model import boat
+        from power_routing import boat_feed_routes
+        parts = {p.ref: p for p in boat()[2]}
+        jumper = parts["JP1"]
+        self.assertEqual((jumper.angle, jumper.nets), (-90, ("5V_MAIN", "DEVKIT_5V")))
+        groups = defaultdict(list)
+        for ref in ("J9", "J3", "J8", "TP2", "JP1"):
+            part = parts[ref]
+            groups[part.nets[0]].append(dict(ref=f"{ref}.1", x=part.x, y=part.y))
+        groups["DEVKIT_5V"] = [dict(ref="JP1.2", x=jumper.x-2.54, y=jumper.y),
+                               dict(ref="J1.21", x=parts["J1"].x-20*2.54, y=parts["J1"].y)]
+        routes, vias = boat_feed_routes(groups)
+        rear = [r for r in routes if r[0] == "DEVKIT_5V"]
+        self.assertEqual(vias, [("5V_MAIN", 10, 50)])
+        self.assertEqual(rear[0][2:4], (7.46, 64.25))
+        self.assertEqual(rear[-1][4:6], (15.67, 5.57))
+        self.assertTrue(all(a[4:6] == b[2:4] for a, b in zip(rear, rear[1:])))
+        self.assertTrue(all(r[1] == 3 and r[-1] >= 1.5 for r in rear))
+        groups["DEVKIT_5V"][0]["x"] += .25
+        with self.assertRaises(ValueError):
+            boat_feed_routes(groups)
+
+    def test_open_jumper(self):
+        """A missing tee, severed DevKit feed or permanent bypass must fail."""
+        pins = {name: i for i, name in enumerate(("J9.1", "JP1.1", "J3.1", "J8.1", "TP2.1",
+                                                "JP1.2", "J1.21"))}
+        graph = RouteGraph()
+        for i in range(1, 5):
+            graph.add(0, i, .01, "main")
+        with self.assertRaises(ValueError):
+            check_open_jumper(graph, pins)
+        graph.add(5, 6, .02, "isolated")
+        check_open_jumper(graph, pins)
+        with self.assertRaises(ValueError):
+            check_open_jumper(graph, {**pins, "TP2.1": 7})
+        graph.add(1, 5, 0, "bypass")
+        with self.assertRaises(ValueError):
+            check_open_jumper(graph, pins)
 
     def test_j9_contact_currents(self):
         """The harness sees the whole rail, but JP1 sees only the DevKit."""

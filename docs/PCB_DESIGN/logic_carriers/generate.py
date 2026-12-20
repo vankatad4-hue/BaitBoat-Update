@@ -14,7 +14,7 @@ import uuid
 import pcbnew as p
 from carrier_model import boat, remote, mounting_holes
 from ground_pour import add_ground_pour
-from power_routing import widen_power_tracks
+from power_routing import boat_feed_routes, widen_power_tracks
 
 HERE = Path(__file__).resolve().parent
 NS = uuid.UUID("bce4c67a-0840-46be-8f5a-08c8852c9f49")
@@ -216,6 +216,8 @@ def make_board(name, size, parts, keepouts):
                 cy += 2.5
             elif name.startswith("Boat_") and part.ref == "J7":
                 cy += 6.8
+            elif name.startswith("Boat_") and part.ref == "JP1":
+                cx, cy = 3.0, 64.25
             else:
                 cy -= 5.5
             legend = p.PCB_TEXT(board)
@@ -459,12 +461,17 @@ class Router:
         return access
 
     def route(self):
-        """Connect every net, starting with the shorter point-to-point nets."""
+        """Reserve the isolated Boat feed before routing ground and signal nets."""
         grouped = {}
         for pad in self.fanout():
             if pad["net"]:
                 grouped.setdefault(pad["net"], []).append(pad)
         power = {"GND", "5V_MAIN", "DEVKIT_5V", "3V3_RF", "3V3_SENSOR", "3V3_LOGIC", "SYS_5V", "5V_E22"}
+        if "DEVKIT_5V" in grouped or "5V_MAIN" in grouped:
+            segments, vias = boat_feed_routes(grouped)
+            self.segments.extend(segments)
+            self.vias.extend(vias)
+            del grouped["DEVKIT_5V"], grouped["5V_MAIN"]
         # Connect the broad ground network before dense signal routes can isolate pins.
         ordered = sorted(grouped, key=lambda n: (0 if n == "GND" else 1 if n in power else 2,
                                                   len(grouped[n]), n))

@@ -20,19 +20,15 @@ BOAT_GPIO = ("GNSS_TX", "GNSS_RX", "E22_NRST", "I2C_SCL", "E22_M0", "E22_M1",
 BODY = (5.13, 4.3, 67.87, 29.7)
 HEAD_RADIUS = 3.0  # Assumed 6 mm screw head, without a washer.
 
-# Targets describe adapter endpoints. Pad numbers apply only to the named
-# manufacturer part, viewed using its own drawing. Other entries are labels.
-E22_TARGETS = {
-    "5V_MAIN": ("E22 VCC pad 25", "Vendor pad"),
-    "5V_E22": ("E22 VCC pad 25", "Vendor pad"),
-    "GND": ("E22 breakout GND (pads 2/8/11/13/14/15/16/19/26, pad 3 unresolved)", "Conflicting vendor drawings"),
-    "E22_TX": ("E22 RXD pad 22", "Vendor pad"),
-    "E22_RX": ("E22 TXD pad 23", "Vendor pad"),
-    "E22_NRST": ("E22 NRST pad 1", "Vendor pad"),
-    "E22_AUX": ("E22 AUX pad 24", "Vendor pad"),
-    "E22_M0": ("E22 M0 pad 20", "Vendor pad"),
-    "E22_M1": ("E22 M1 pad 21", "Vendor pad"),
-}
+# E22-T manual rev 2.0, section 3.1, UART T22S only. Pad numbers are on
+# the module, not the carrier or a third-party breakout. The two supplies
+# are alternative sources for VCC on different boards.
+E22_TARGETS = {"5V_MAIN": "VCC", "5V_E22": "VCC", "GND": "GND",
+               "E22_TX": "RXD", "E22_RX": "TXD", "E22_NRST": "NRST",
+               "E22_AUX": "AUX", "E22_M0": "M0", "E22_M1": "M1"}
+E22_PADS = {"GND": (2, 8, 11, 13, 14, 15, 16, 19, 26),
+            "VCC": (25,), "RXD": (22,), "TXD": (23,), "NRST": (1,),
+            "AUX": (24,), "M0": (20,), "M1": (21,)}
 SC18_TARGETS = {
     "3V3_LOGIC": ("SC18IS606-EVB JP2.5 (3V3)", "Vendor header"),
     "GND": ("SC18IS606-EVB JP2.4 (GND)", "Vendor header"),
@@ -162,6 +158,18 @@ def shared_housings(boat_parts, remote_parts):
     return result
 
 
+def check_e22_pads():
+    """Keep disputed pad 3 and all non-harness pads out of both adapter proposals."""
+    # 3–7 are NC in the manual. The table skips 9, 10, 17 and 18, and 12 is RF.
+    # Use an allowlist to prevent an unreviewed pad being added to any net.
+    if E22_PADS.get("GND") != (2, 8, 11, 13, 14, 15, 16, 19, 26):
+        raise ValueError("E22 common ground pads changed. Keep module pad 3 unconnected.")
+    if set(E22_PADS) != set(E22_TARGETS.values()) or any(
+            E22_PADS.get(name) != (number,) for name, number in
+            (("NRST", 1), ("M0", 20), ("M1", 21), ("RXD", 22), ("TXD", 23), ("AUX", 24), ("VCC", 25))):
+        raise ValueError("E22 signal or power pad outside the reviewed T22S assignment")
+
+
 def adapter_target(board, ref, pin, net):
     """Return a documented endpoint and its evidence level for one carrier pin."""
     if net is None:
@@ -172,7 +180,13 @@ def adapter_target(board, ref, pin, net):
         header = "J1" if ref == "J1" else "J3"
         return f"DevKit {header}.{pin}", "Project crosswalk"
     if (board, ref) in (("boat", "J8"), ("remote", "J12")):
-        return E22_TARGETS[net]
+        check_e22_pads()
+        name = E22_TARGETS[net]
+        pads = E22_PADS[name]
+        if name == "GND":
+            return (f"E22 breakout GND (pads {'/'.join(map(str, pads))}, pad 3 NC - leave isolated)",
+                    "Manual rev 2.0 section 3.1, global table conflicts")
+        return f"E22 {name} pad {pads[0]}", "Vendor pad"
     if (board, ref) == ("remote", "J10"):
         return SC18_TARGETS[net]
     if (board, ref) == ("remote", "J11"):
@@ -343,6 +357,10 @@ def audit_connections(boat_parts, remote_parts):
     for parts, ref, nets in contracts:
         label = "Boat" if parts is b else "Remote"
         require(parts[ref].nets == nets, f"{label} {ref} harness contract changed")
+    try:
+        check_e22_pads()
+    except ValueError as exc:
+        errors.append(str(exc))
     e22_nets = ("GND", "E22_TX", "E22_RX", "E22_NRST", "E22_AUX", "E22_M0", "E22_M1")
     require(b["J8"].nets == ("5V_MAIN", *e22_nets), "Boat E22 adapter order changed")
     require(r["J12"].nets == ("5V_E22", "GND", "E22_TX", "E22_RX", "E22_M0", "E22_M1", "E22_AUX", "E22_NRST"),
@@ -408,6 +426,17 @@ def distance_to_box(x, y, box):
 def overlaps(a, b):
     """Test positive-area intersection of two axis-aligned rectangles."""
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def jumper_obstacles(boxes, width=6.0, depth=4.0):
+    """Screen a centred trial shunt against adjacent front courtyards in plan.
+
+    The assumed body includes no grip clearance, cable overhang or tool sweep.
+    """
+    left, top, right, bottom = boxes["JP1"]
+    x, y = (left + right) / 2, (top + bottom) / 2
+    body = (x - width/2, y - depth/2, x + width/2, y + depth/2)
+    return sorted(ref for ref, box in boxes.items() if ref != "JP1" and overlaps(body, box))
 
 
 def audit_pcb_parts(footprints, parts):
@@ -501,6 +530,9 @@ def audit_geometry(path, size, is_boat):
             if other != ref and not other.startswith("H") and distance_to_box(x, y, box) < HEAD_RADIUS:
                 errors.append(f"{ref}: assumed screw head overlaps {other} courtyard")
     if is_boat:
+        if "JP1" in boxes:
+            for other in jumper_obstacles(boxes):
+                errors.append(f"Trial 6 x 4 mm JP1 shunt overlaps {other} courtyard")
         for ref, y in (("J1", 5.57), ("J2", 28.43)):
             pads = {p.GetNumber(): p for p in footprints[ref].Pads()}
             for i in range(22):

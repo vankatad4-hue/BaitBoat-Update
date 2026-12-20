@@ -110,7 +110,7 @@ def usb_source_margins(rail):
 
 # Alternate external source study only. No change to the installed harness,
 # default rail budgets, manufacturing drawings or permissions to power J1/J14.
-USB_VBUS_A = 1.500  # TPS25821 CHG high, no VCONN on this source-only path.
+USB_VBUS_A = 1.500  # Advertisement for both candidates. VCONN is separate.
 USB_SOURCE_A = USB_VBUS_A + .010  # Assumed auxiliary load.
 USB_BOOST_V = 5.14
 USB_ERROR = .02  # Target total regulation error including ripple.
@@ -141,22 +141,22 @@ def usb_source_voltage(local_ohm=.015, cable_ohm=.025, route_drop=0, extra_v=0):
     return port, port - USB_VBUS_A * cable_ohm
 
 
+def divider_window(top, tolerance, vmin, vmax):
+    """Bound a 10 kΩ bottom divider with independent errors and ±0.1 µA leakage."""
+    if not 0 <= tolerance < 1:
+        raise ValueError("Invalid divider tolerance")
+    lo, hi = top * (1-tolerance), top * (1+tolerance)
+    return (vmin * (1 + lo / (10000 * (1+tolerance))) - lo * .1e-6,
+            vmax * (1 + hi / (10000 * (1-tolerance))) + hi * .1e-6)
+
+
 def usb_ovlo_window(tolerance=.001):
     """Screen a dedicated TPS259474L two-resistor OVLO divider at the boost output.
 
-    Use independent resistor extremes, the rising and falling comparator
-    bounds and either sign of the specified 0.1 uA input leakage. Excludes
-    turnoff delay, overshoot, external leakage and dynamic ground shifts.
+    Excludes turnoff delay, overshoot, external leakage and dynamic ground shifts.
     """
-    if not 0 <= tolerance < 1:
-        raise ValueError("Invalid divider tolerance")
-    top, bottom = 34600, 10000
-    lo, hi = top * (1-tolerance), top * (1+tolerance)
-    def window(vmin, vmax):
-        """Return the input-voltage interval for one comparator transition."""
-        return (vmin * (1 + lo / (bottom * (1+tolerance))) - lo * .1e-6,
-                vmax * (1 + hi / (bottom * (1-tolerance))) + hi * .1e-6)
-    return window(1.183, 1.223), window(1.076, 1.116)
+    return (divider_window(34600, tolerance, 1.183, 1.223),
+            divider_window(34600, tolerance, 1.076, 1.116))
 
 
 def j14_trace_drop():
@@ -209,6 +209,87 @@ def tps259474_window(ohms):
     return setting * .90 / 1.01, setting * 1.10 / .99
 
 
+def usb_cable_study(*, cable_ohm=.075, local_ohm=.015, tolerance=.001,
+                    regulation_v=.025, overshoot_v=.020, efficiency=EFFICIENCY,
+                    sag_v=.050, load_uf=180, slew_v_ms=1.2):
+    """Evaluate the TUSB321AI and switched TPS259474L option at adverse corners.
+
+    Positive margins qualify only the arithmetic. The controller and VCONN
+    draw come from a second boost on the carrier *input* branch, off J13.
+    """
+    assumptions = (cable_ohm, local_ohm, tolerance, regulation_v, overshoot_v,
+                   efficiency, sag_v, load_uf, slew_v_ms)
+    if (not all(math.isfinite(x) and x >= 0 for x in assumptions)
+            or min(cable_ohm, local_ohm, load_uf, slew_v_ms) <= 0):
+        raise ValueError("Invalid USB-C candidate assumptions")
+    lo, hi = divider_window(32500, tolerance, 1.186, 1.222)
+    lo, hi = lo-regulation_v, hi+regulation_v
+    ov, _ = usb_ovlo_window(tolerance)
+    uv_on = divider_window(18500, tolerance, 1.183, 1.223)
+    uv_off = divider_window(18500, tolerance, 1.076, 1.116)
+    port = lo - USB_SOURCE_A * local_ohm - USB_VBUS_A * TPS259474_OHM - BREAKER_STRESS_V
+    sink = port - USB_VBUS_A * cable_ohm
+    # Allow for the entire specified VCONN overcurrent corner, not just
+    # the expected unmarked cable. Controller and supervisor loads are trial values.
+    control_a = .375 + .010
+    controller_v = lo - control_a * (local_ohm + TPS259474_OHM) - BREAKER_STRESS_V
+    usb_w = USB_SOURCE_A * HEADROOM * hi
+    other_w = (sum(r.watts for r in ALT_CARRIER) + hi * control_a) * HEADROOM
+    # Bracket a normal loaded bus and a late brownout trip with additional sag.
+    def branch(bus, watts):
+        """Include a separate breaker stress allowance on each input path."""
+        return usb_pack_branch(bus-BREAKER_STRESS_V, watts, efficiency=efficiency)
+    brownout = uv_off[0]-sag_v
+    boost, usb_a = branch(brownout, usb_w)
+    auxiliary, other_a = branch(brownout, other_w)
+    normal_a = sum(branch(3.3, w)[1] for w in (usb_w, other_w))
+    # Separate the sink's startup surge from the steady output reserve.
+    inrush = load_uf * slew_v_ms / 1000
+    # A switched bleed at 330 ohms +5%, starting at the protection ceiling.
+    discharge_ms = 330 * 1.05 * load_uf / 1000 * math.log(USB_PORT_MAX/.5)
+    margins = {
+        "source floor": port - USB_PORT_MIN,
+        "display floor": sink - USB_PORT_MIN,
+        "controller supply": controller_v - 4.5,
+        "OVLO nuisance": ov[0] - hi,
+        "cutoff peak": USB_PORT_MAX - ov[1] - overshoot_v,
+        "start": 3.55 - uv_on[1],
+        "run": 3.3 - uv_off[1],
+        "boost minimum": min(boost, auxiliary) - BOOST_INPUT_MIN,
+        "USB input trip": tps259474_window(680)[0] - usb_a,
+        "aux input trip": tps259474_window(1240)[0] - other_a,
+        "VBUS trip": tps259474_window(1500)[0] - USB_VBUS_A * HEADROOM,
+        "controller trip": tps259474_window(2740)[0] - control_a * HEADROOM,
+        "attach surge": USB_SOURCE_A * HEADROOM - USB_SOURCE_A - inrush,
+        "bleed time": 200 - discharge_ms,
+    }
+    # Enforce the hot harness limit even when nominal voltage still has margin.
+    misses = tuple(name for name, margin in margins.items() if margin <= 0)
+    if cable_ohm > .075:
+        misses += ("cable limit",)
+    return dict(port=port, sink=sink, controller=controller_v, low=lo, high=hi, normal_a=normal_a,
+                brownout=brownout, brownout_a=usb_a+other_a, boost=boost,
+                discharge_ms=discharge_ms, inrush=inrush, margins=margins, misses=misses)
+
+
+def report_usb_cable_study():
+    """Report nominal design assumptions and sensitivity failures, never a release."""
+    print("Remote TUSB321AI candidate HOLD, independent VBUS breaker and controller supply")
+    for label, inputs in (("design", {}), ("long loop", dict(cable_ohm=.110)),
+                          ("divider", dict(tolerance=.01)), ("ripple", dict(regulation_v=.065)),
+                          ("overshoot", dict(overshoot_v=.040)), ("sag", dict(sag_v=.150)),
+                          ("efficiency", dict(efficiency=.75)), ("capacitive load", dict(load_uf=330))):
+        s = usb_cable_study(**inputs)
+        print(f"  {label}: {s['port']:.4f} V port, {s['sink']:.4f} V sink, "
+              f"misses: {', '.join(s['misses']) or 'none in model'}")
+        if not inputs:
+            print(f"  Boost {s['low']:.4f}-{s['high']:.4f} V, combined {s['normal_a']:.3f} A at 3.3 V, "
+                  f"{s['brownout_a']:.3f} A at {s['brownout']:.4f} V, boost input {s['boost']:.4f} V")
+            print(f"  Capacitive surge {s['inrush']:.3f} A, ideal bleed {s['discharge_ms']:.1f} ms")
+            print(f"  VDD {s['controller']:.4f} V, cutoff headroom {s['margins']['cutoff peak']*1000:.1f} mV, "
+                  f"USB trip headroom {s['margins']['USB input trip']:.3f} A")
+
+
 def usb_report(with_route=False):
     """Compare the held J14 plan with a separately protected local USB-C source."""
     carrier, high = return_windows(ALT_CARRIER)["J13.1"]
@@ -244,6 +325,7 @@ def usb_report(with_route=False):
     # Contrast a TPS25810 with its full 250 mA VCONN allocation at the same setpoint.
     _, marked_a = usb_pack_branch(3.2, (USB_SOURCE_A + .250) * HEADROOM * boost_max)
     print(f"  TPS25810 with VCONN at 3.2 V: {marked_a:.3f} A, trip margin {low-marked_a:+.3f} A")
+    report_usb_cable_study()
 
 
 def converter_loss(output_watts, efficiency=EFFICIENCY):
@@ -357,6 +439,50 @@ class BudgetTests(unittest.TestCase):
         self.assertGreater(loose[1], USB_PORT_MAX)
         with self.assertRaises(ValueError):
             usb_ovlo_window(math.nan)
+
+    def test_standalone_vbus(self):
+        """Check CC controller supply and hot loop limits separately from the VBUS floor."""
+        study = usb_cable_study()
+        self.assertEqual(study["misses"], ())
+        self.assertAlmostEqual(study["controller"], 4.96445, places=5)
+        self.assertAlmostEqual(study["port"], 4.89740, places=5)
+        self.assertAlmostEqual(study["sink"], 4.78490, places=5)
+        self.assertEqual(usb_cable_study(cable_ohm=.080)["misses"], ("cable limit",))
+        self.assertIn("display floor", usb_cable_study(cable_ohm=.110)["misses"])
+        self.assertLess(usb_source_voltage(cable_ohm=.075)[1], USB_PORT_MIN)
+
+    def test_standalone_regulation(self):
+        """Challenge both sides of the protected voltage window independently."""
+        study = usb_cable_study()
+        self.assertAlmostEqual(study["low"], 5.00455, places=5)
+        self.assertAlmostEqual(study["high"], 5.22970, places=5)
+        self.assertAlmostEqual(study["margins"]["cutoff peak"], .013485, places=6)
+        loose = usb_cable_study(tolerance=.01)["misses"]
+        self.assertIn("OVLO nuisance", loose)
+        self.assertIn("cutoff peak", loose)
+        self.assertIn("OVLO nuisance", usb_cable_study(regulation_v=.065)["misses"])
+        self.assertEqual(usb_cable_study(overshoot_v=.040)["misses"], ("cutoff peak",))
+
+    def test_standalone_brownout(self):
+        """Retain the pack, input breaker and boost failure cases under late shutdown."""
+        study = usb_cable_study()
+        self.assertAlmostEqual(study["normal_a"], 5.630, places=3)
+        self.assertAlmostEqual(study["brownout_a"], 6.250, places=3)
+        self.assertAlmostEqual(study["boost"], 2.76257, places=5)
+        self.assertIn("boost minimum", usb_cable_study(sag_v=.150)["misses"])
+        self.assertIn("USB input trip", usb_cable_study(efficiency=.75)["misses"])
+
+    def test_standalone_attach(self):
+        """A capacitive overload can fail both turn-on and discharge budgets."""
+        study = usb_cable_study()
+        self.assertAlmostEqual(study["inrush"], .216)
+        self.assertAlmostEqual(study["discharge_ms"], 149.56, places=2)
+        self.assertEqual(usb_cable_study(load_uf=330)["misses"], ("attach surge", "bleed time"))
+        self.assertIn("attach surge", usb_cable_study(slew_v_ms=3)["misses"])
+        for case in (dict(load_uf=0), dict(local_ohm=math.nan), dict(sag_v=-1),
+                     dict(efficiency=1.1), dict(tolerance=1), dict(regulation_v=math.inf)):
+            with self.assertRaises(ValueError):
+                usb_cable_study(**case)
 
     def test_loaded_usb_branch(self):
         """Check reserve against loaded voltage, cable mode and input trip floor."""

@@ -2,10 +2,15 @@
 // In the assembly, Z=0 is the inner face of the front panel, +Z faces the user.
 // Import with "use" to skip the independent STL export selector at the bottom.
 
+// Splay the M3 anchors away from the USB-C plugs. Keep the four factory
+// bosses at Y -23/+37 and the carrier pilot rows at Y -31/+37.
+function _anchor_y(boss_y) = boss_y + (boss_y>0 ? 3 : -3);
+function _bridge_pitch() = sqrt(9*9+3*3);
+
 // Four shared bezel/panel/support bolts sit outside the 108 x 72 panel window.
 module display_anchor_cuts(front_th=3.5) {
     for (x=[-58,58], y=[-23,37])
-        translate([x,y,-30.1]) cylinder(d=3.4,h=front_th+32.2,$fn=56);
+        translate([x,_anchor_y(y),-30.1]) cylinder(d=3.4,h=front_th+32.2,$fn=56);
 }
 
 // Rounded prism specified by its center in plan and bottom Z.
@@ -37,13 +42,17 @@ module _display_bezel(front_th) {
 // 12.5. The outer column bears on the panel, away from the glass.
 // Local origin: centre of the factory screw on the bridge's rear face.
 module display_bridge_print() {
+    pitch = _bridge_pitch();
     difference() {
         union() {
-            _display_pad(4.5,0,0,15.8,6.8,4,1.8);
-            _display_pad(9,0,3.8,6.8,6.8,12.7,1.4);
+            // The narrow web clears the corner of the upper overmold.
+            // Both full circular lands retain their 6.8 mm OD.
+            cylinder(d=6.8,h=4,$fn=72);
+            translate([0,-2.85,0]) cube([pitch,5.7,4]);
+            translate([pitch,0,0]) cylinder(d=6.8,h=16.5,$fn=72);
         }
         translate([0,0,-0.1]) cylinder(d=2.9,h=4.2,$fn=48);
-        translate([9,0,-0.1]) cylinder(d=3.4,h=16.7,$fn=56);
+        translate([pitch,0,-0.1]) cylinder(d=3.4,h=16.7,$fn=56);
     }
 }
 
@@ -76,7 +85,7 @@ module _display_side() {
             translate([58,y,-30]) cylinder(r=4,h=4.55,$fn=56);
         }
     for (y=[-23,37])
-        _display_pad(58,y,-26,7.6,7.6,9.5,1.4);
+        _display_pad(58,_anchor_y(y),-26,7.6,7.6,9.5,1.4);
 }
 
 // The four pilot holes follow the Remote KiCad carrier's 93 x 68 pattern.
@@ -94,10 +103,11 @@ module _display_support() {
     }
 }
 
-// The same bridge reaches the left pair of bosses when turned 180 degrees.
+// Rotate a single printed bridge in plane at each of the four seats.
 module _display_bridges() {
     color("#66bdc2") for(s=[-1,1],y=[-23,37])
-        translate([s*49,y,-16.5]) scale([s,1,1]) display_bridge_print();
+        translate([s*49,y,-16.5])
+            rotate([0,0,atan2(_anchor_y(y)-y,9*s)]) display_bridge_print();
 }
 
 // Keep fasteners, compliant pads and electronics separate from print solids.

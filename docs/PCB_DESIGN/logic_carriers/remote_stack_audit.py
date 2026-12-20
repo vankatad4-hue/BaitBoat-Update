@@ -21,12 +21,20 @@ BOARD_CENTER = (0, 3)  # Candidate placement behind the display.
 CARRIER_SEAT = 30.0  # From the inside face, positive towards the rear.
 PCB_THICKNESS = 1.6
 PLAN_MARGIN = 2.0  # Planning clearance only.
+FIT_MARGIN = .5  # Minimum local plug clearance in the nominal model.
+# USB-IF Type-C Compliance Document rev 2.0, Table B-1, full-featured plug.
+# Projection beyond the socket and the strain relief require a real cable.
+USB_WIDTH, USB_HEIGHT, USB_PROJECTION = 12.35, 6.5, 16
+BOSS_ROWS = (-23, 37)
+ANCHOR_ROWS = (-26, 40)
+BRIDGE_PITCH = math.hypot(9, 3)
 
 # Native axes of the Waveshare touch STEP dated 2023-12-13. Each tuple
 # is xmin, ymin, zmin, xmax, ymax, zmax. Keep the vendor file outside git.
 STEP_SHA256 = "d535d0e3b561c8f3d45a39f51eb2f1210d5e1d4875d104c339eb33e190a161c2"
 STEP_BOUNDS = {
     "ESP32-S3-TOUCH-LCD-4_3_ASM": (-53, -36.4786, -12.1, 53.1, 31.7827, 4.8),
+    "BOARD": (-52.9586, -36.4786, -3.7, 53.0586, 31.5398, -2.1),
     "TYPE_C1_ASM": (45.1461, -6.1958, -7, 52.8547, 3.3842, -2.84),
     "TYPE_C2_ASM": (45.276, 13.7736, -7, 52.9844, 23.3537, -2.84),
     "HP2_0-4PIN-00": (-52.423, -5.7378, -12.1, -47.423, 4.2622, -2.45),
@@ -85,8 +93,8 @@ def verify_step(path):
         plane = (lo.X()-.05, lo.Y()+9.47, hi.X()-.05, hi.Y()+9.47)
         if lo.Z() <= -7.699 and hi.Z() >= -11.701:
             for x in (-53.5, 53.5):
-                for y in (-23, 37):
-                    if overlaps(plane, Zone("bridge", x, y, 15.8, 6.8).box()):
+                for boss, anchor in zip(BOSS_ROWS, ANCHOR_ROWS):
+                    if overlaps(plane, Zone("bridge", x, (boss+anchor)/2, 15.8, 9.8).box()):
                         raise ValueError(f"{key} intersects a mounting bridge envelope")
 
     def scan(item, location):
@@ -129,23 +137,71 @@ def verify_step(path):
           f"{checked_leaves} non-boss component bounds against the bridge envelopes")
 
 
-def display_fit(p, seat=CARRIER_SEAT, plug_width=10, header_escape=10):
+def plug_envelopes(width=USB_WIDTH, projection=USB_PROJECTION):
+    """Reserve full width from the +X socket faces for conservative printed-part checks."""
+    for port in ("TYPE_C1_ASM", "TYPE_C2_ASM"):
+        bounds = STEP_BOUNDS[port]
+        x = bounds[3]-.05
+        y = (bounds[1]+bounds[4])/2+9.47
+        depth = 4.8-(bounds[2]+bounds[5])/2
+        yield Zone(port, x+projection/2, y, projection, width), depth
+
+
+def bridge_gap(plug):
+    """Bound the gap to both circular lands and the inclined web on the USB side."""
+    box = plug.box()
+    gaps = []
+    for boss, anchor, side, edge in zip(BOSS_ROWS, ANCHOR_ROWS, (-1, 1), (box[1], box[3])):
+        # The inboard corner closest to each row limits the perpendicular
+        # distance to the web. Extending its edge past the lands is conservative.
+        normal = (side*(boss-edge)*9 + 3*(box[0]-49))/BRIDGE_PITCH
+        gaps.extend((normal-5.7/2, distance_to_box(49, boss, box)-3.4,
+                     distance_to_box(58, anchor, box)-3.4))
+    return min(gaps)
+
+
+def display_fit(p, seat=CARRIER_SEAT, plug_width=USB_WIDTH, header_escape=10, *,
+                plug_height=USB_HEIGHT, projection=USB_PROJECTION, seam_extra=2.5,
+                header_width=6, shoulder=.75):
     """Screen the plug corridors and opposing front and rear wiring envelopes."""
     issues = []
+    dims = (seat, plug_width, plug_height, projection, header_escape, header_width)
+    if (not all(math.isfinite(v) and v > 0 for v in dims)
+            or not math.isfinite(seam_extra) or seam_extra < 0 or not 0 <= shoulder < projection):
+        raise ValueError("Invalid trial stack or plug dimension")
     x0, y0, z0, x1, y1, z1 = STEP_BOUNDS["ESP32-S3-TOUCH-LCD-4_3_ASM"]
     # Translate (0.05, -2.47, 4.8) to the glass datum (0, 7, 0).
     if p["screen_y"] != 7 or max(.05-x0, x1-.05)+.5 > p["screen_w"]/2 or (
             max(-2.47-y0, y1+2.47)+.5 > p["screen_h"]/2):
         issues.append("Display aperture or registration no longer fits the STEP")
-    if seat < z1-z0 + header_escape + PLAN_MARGIN:
+    header = STEP_BOUNDS["HP2_0-4PIN-00"]
+    header_end = z1-header[2] + header_escape
+    if seat < header_end + PLAN_MARGIN:
         issues.append("Insufficient depth between Waveshare header and carrier")
-    # A straight, low-profile plug exits towards +X. The upper column
-    # starts at Y=33.6. A wider plug can hit it before the external shell.
-    for port in ("TYPE_C1_ASM", "TYPE_C2_ASM"):
-        bounds = STEP_BOUNDS[port]
-        y = (bounds[1]+bounds[4])/2+9.47
-        if y+plug_width/2+.5 > 37-3.4 or y-plug_width/2-.5 < -23+3.4:
-            issues.append(f"{port}: plug approaches the display bridge")
+    # H7 exits toward the rear, alongside the left support spine at X=-53.5.
+    header_x = (header[0]+header[3])/2-.05
+    if header_end+FIT_MARGIN > seat-4.55 and header_x-header_width/2 < -53.5+FIT_MARGIN:
+        issues.append("H7 cable approaches the carrier support spine")
+    stick = Zone("right stick", p["stick_x"], p["stick_y"], 40, 40)
+    bar = Zone("front join bar", p["seam_x"], p["bar_y"], 14, 52)
+    for plug, depth in plug_envelopes(plug_width, projection):
+        # Both sockets are recessed relative to the overall board edge.
+        # Only the mating metal may extend inboard of the assumed shoulder.
+        if plug.box()[0]+shoulder < x1-.05+FIT_MARGIN:
+            issues.append(f"{plug.name}: overmold shoulder approaches the display edge")
+        if bridge_gap(plug) < FIT_MARGIN:
+            issues.append(f"{plug.name}: plug approaches the display bridge")
+        if separation(plug.box(), stick.box()) < PLAN_MARGIN:
+            issues.append(f"{plug.name}: plug approaches the right stick")
+        # The split bar is 3 mm thick. Reserve a 6 mm diameter for a nut
+        # and a trial projection for the nut and thread behind the bar.
+        near_bolt = any(distance_to_box(bar.x+dx, bar.y+dy, plug.box()) < 3+FIT_MARGIN
+                        for dx in (-3.5, 3.5) for dy in (-20, 20))
+        if separation(plug.box(), bar.box()) < FIT_MARGIN:
+            if depth-plug_height/2 < 3+(seam_extra if near_bolt else 0)+FIT_MARGIN:
+                issues.append(f"{plug.name}: plug approaches the split seam hardware")
+    if p["usb_w"] < plug_width+2*FIT_MARGIN or p["usb_h"] < plug_height+2*FIT_MARGIN:
+        issues.append("Lower service aperture too small for trial USB-C shell")
     # Each board connector faces the floor. Check its own mated height,
     # including a provisional straight exit before any cable bend.
     headers = [part for part in remote()[2] if housing(part)]
@@ -281,7 +337,7 @@ def assembly_issues(p, polygon, zones, source):
                 issues.append(f"Lid post at {x},{y} approaches key {name}")
     tray_w = p["pack_w"] + 2*(p["tray_gap"]+p["tray_wall"])
     tray_h = p["pack_h"] + 2*(p["tray_gap"]+p["tray_wall"])
-    if p["strap_slot"] < 12.5 or p["strap_x"] + p["strap_slot"]/2 > p["pack_w"]/2:
+    if p["strap_slot"] < 12+2*FIT_MARGIN or p["strap_x"] + p["strap_slot"]/2 > p["pack_w"]/2:
         issues.append("Battery strap slots do not accommodate the trial webbing")
     if p["tray_base"] - 1.5 < 2 or p["tray_gap"] < .5 or p["tray_wall"] < 1.8:
         issues.append("Cradle wall, pack allowance or strap channel is too small")
@@ -348,9 +404,14 @@ def study(width, height):
 
 def preview(result):
     """Render the planning envelopes as an editable, labelled SVG."""
-    from rf_layout_audit import remote_rf_plan
+    from rf_layout_audit import remote_rf_plan, segment_hits_box
     from module_power_review import power_envelopes
     routes, errors = remote_rf_plan()
+    for key, route in routes.items():
+        for plug, _ in plug_envelopes():
+            if any(segment_hits_box(a, b, plug.box(), padding=2+FIT_MARGIN)
+                   for a, b in zip(route, route[1:])):
+                errors.append(f"{key} corridor approaches {plug.name} overmold")
     if errors:
         raise ValueError("Invalid RF planning routes: " + "; ".join(errors))
     _, board, display, obstacles, gap, polygon, p = result
@@ -401,21 +462,32 @@ def preview(result):
     for side in (-1, 1):
         sx, sy = pt(side*p["strap_x"]-6, p["pack_y"]+th/2)
         items.append(f'<rect x="{sx}" y="{sy}" width="12" height="{th}" fill="#9bb5cc" opacity=".48"/>')
-        for hx, hy in [(58,-23), (58,37), (p["ear_x"],p["pack_y"]-p["ear_y"]),
-                       (p["ear_x"],p["pack_y"]+p["ear_y"])]:
+        for hx, hy in [(p["ear_x"],p["pack_y"]-p["ear_y"]), (p["ear_x"],p["pack_y"]+p["ear_y"])]:
             cx, cy = pt(side*hx, hy)
             items.append(f'<circle cx="{cx}" cy="{cy}" r="1.6" fill="#ffba72"/>')
         cx, cy = pt(side*p["antenna_x"], p["antenna_y"])
         items.append(f'<circle cx="{cx}" cy="{cy}" r="{p["antenna_d"]/2}" stroke="#6de5ef" fill="#101b26"/>')
     items.append(f'<rect x="{170-p["usb_w"]/2}" y="221" width="{p["usb_w"]}" height="2" fill="#6de5ef"/>')
-    items += [rect(board, "#167e66", "#77e4bd"),
-              f'<circle cx="{px}" cy="{py}" r="{p["power_d"]/2}" fill="#a7433d" stroke="#ef9d88" stroke-width="0.7"/>',
+    items.append(rect(board, "#167e66", "#77e4bd"))
+    for side in (-1, 1):
+        for boss, anchor in zip(BOSS_ROWS, ANCHOR_ROWS):
+            x, y = pt(side*49, boss)
+            tx, ty = pt(side*58, anchor)
+            items.append(f'<line x1="{x}" y1="{y}" x2="{tx}" y2="{ty}" stroke="#c38b54" stroke-width="5.7"/>')
+            for cx, cy, r in ((x, y, 1.45), (tx, ty, 1.7)):
+                items += [f'<circle cx="{cx}" cy="{cy}" r="3.4" fill="#c38b54"/>',
+                          f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="#101b26"/>']
+    for plug, _ in plug_envelopes():
+        items.append(rect(Zone(plug.name[5:7], plug.x, plug.y, plug.w, plug.h), "#782e55", "#ffa5c3"))
+    items.append(rect(Zone("H7", -49.973, 8.732, 6, 10), "#782e55", "#ffa5c3"))
+    items += [f'<circle cx="{px}" cy="{py}" r="{p["power_d"]/2}" fill="#a7433d" stroke="#ef9d88" stroke-width="0.7"/>',
               f'<text x="{px}" y="{py}" class="zone">Power</text>',
               '<text x="10" y="245" class="note">Green carrier at depth 30 mm. Rear wiring allowance extends to 58.1 mm.</text>',
               '<text x="10" y="252" class="note">Blue display per Waveshare STEP, 16.9 mm deep. Verify cable and antenna access.</text>',
               f'<text x="10" y="259" class="note">Power aperture gap {gap:.1f} mm. Pack and radio blocks are provisional.</text>',
               '<text x="10" y="266" class="note">Cyan dashes show assumed coax corridors. Connector positions are unknown.</text>',
-              '<text x="10" y="273" class="note">Amber dashes mark the split option. Circles show lid posts. Outer offset omitted.</text>', '</svg>']
+              '<text x="10" y="273" class="note">Amber dashes mark the split option. Circles show lid posts. Outer offset omitted.</text>',
+              '<text x="10" y="280" class="note">Pink shows C1/C2 plug and H7 cable trials. Gold bridges connect the display to the panel.</text>', '</svg>']
     return "\n".join(items) + "\n"
 
 
@@ -506,7 +578,12 @@ def verify_meshes(folder, p):
 
     aperture(parts["bezel"], "Viewing window", 0, p["screen_y"], 100, 62)
     aperture(parts["bridge"], "Waveshare M2.5", 0, 0, 2.9, 2.9)
-    aperture(parts["bridge"], "Bridge bolt", 9, 0, 3.4, 3.4)
+    aperture(parts["bridge"], "Bridge bolt", BRIDGE_PITCH, 0, 3.4, 3.4)
+    for x, radius in ((0, 3.4), (BRIDGE_PITCH/2, 2.85), (BRIDGE_PITCH, 3.4)):
+        for sign in (-1, 1):
+            if not blocked(parts["bridge"], x, sign*(radius-.05)) or blocked(
+                    parts["bridge"], x, sign*(radius+.05)):
+                raise ValueError("Bridge land or web width changed")
     # Check printed landing heights, not just hole pitch. Both parts
     # print rear face down, then stack between the face and the carrier.
     for part, height in (("bridge", 16.5), ("support", CARRIER_SEAT-16.5)):
@@ -525,6 +602,8 @@ def verify_meshes(folder, p):
         bore = 17.6 if key in ("HL", "HR", "KL", "KR") else d
         aperture(front, key, x, y, bore, bore)
         aperture(parts["front_left" if x < 0 else "front_right"], key, x, y, bore, bore)
+    tray_bottom, channel = ([t for t in parts["tray"] if all(abs(v[2]-z)<.001 for v in t)]
+                            for z in (0, 1.5))
     for side, wing in ((-1, "left"), (1, "right")):
         for face in (front, parts["front_"+wing]):
             aperture(face, "Stick", side*p["stick_x"], p["stick_y"], p["stick_hole"], p["stick_hole"])
@@ -540,7 +619,7 @@ def verify_meshes(folder, p):
                 if not blocked(bottom, side*x, y):
                     raise ValueError("Missing pilot floor")
         for mesh in (front, parts["front_centre"], parts["bezel"], parts["support"]):
-            for y in (-23, 37):
+            for y in ANCHOR_ROWS:
                 aperture(mesh, "Bezel bolt", side*58, y, 3.4, 3.4)
         for y in (-31, 37):
             aperture(parts["support"], "Carrier pilot", side*46.5, y, 2.5, 2.5)
@@ -548,6 +627,19 @@ def verify_meshes(folder, p):
             aperture(parts["tray"], "Cradle ear", side*p["ear_x"], dy, 2.9, 2.9)
             for shell in (rear, parts["rear_centre"]):
                 aperture(shell, "Cradle bolt", side*p["ear_x"], dy+p["pack_y"], 2.9, 2.9)
+        # A strap travels below the tray and returns through both wall slots.
+        center = side*p["strap_x"]
+        for offset in (-p["strap_slot"]/2+.1, 0, p["strap_slot"]/2-.1):
+            x = center+offset
+            for y in (-18, 0, 18):
+                if blocked(tray_bottom, x, y) or not blocked(channel, x, y):
+                    raise ValueError("Missing or blocked 1.5 mm strap channel")
+            for y in (-22, 22):
+                if blocked(parts["tray"], x, y):
+                    raise ValueError("Blocked strap return slot")
+        for sign in (-1, 1):
+            if not blocked(tray_bottom, center+sign*(p["strap_slot"]/2+.1), 0):
+                raise ValueError("Oversized strap channel")
         for dy in (-20, 20):
             aperture(parts["join_bar"], "Bar hole", side*3.5, dy, 2.9, 2.9)
         for layer in ("front_", "rear_"):
@@ -570,7 +662,7 @@ def verify_meshes(folder, p):
     for i, w in enumerate((15, 15.5, 16)):
         for j, h in enumerate((8, 8.5, 9)):
             aperture(usb, "USB coupon", (i-1)*27, (j-1)*17, w, h)
-    print("PASS: full and split controls, mounting patterns, seams, 210 mm bed envelope and 23 coupon openings")
+    print("PASS: full and split controls, mounting patterns, straps, seams, 210 mm bed envelope and 23 coupon openings")
 
 
 def main():
@@ -595,6 +687,7 @@ def main():
         raise SystemExit("Stale placement preview; run with --write-preview")
     print(f"PASS: {size[0]} x {size[1]} mm nominal placement; power aperture gap {result[4]:.1f} mm")
     _, gaps = display_fit(result[-1])
+    print(f"PASS: minimum trial USB-C bridge gap {min(bridge_gap(plug) for plug, _ in plug_envelopes()):.2f} mm")
     print(f"PASS: {len(gaps)} Remote headers, minimum rear gap {min(gaps.values()):.1f} mm after trial wire exit")
     print("LIMIT: STEP is a vendor reference. Actual parts, fasteners, wiring, bends and RF fit remain open.")
 

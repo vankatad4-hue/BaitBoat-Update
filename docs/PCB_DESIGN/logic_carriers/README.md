@@ -10,7 +10,7 @@ Sonar development is frozen. The previous [combined Boat/Sonar concept](../FLYTE
 - [Generator](generate.py) creates the draft CAD using KiCad Python and standard KiCad footprints. [Ground pour](ground_pour.py) adds the interrupted In2 GND reference. [Review tool](review.py) checks the tables, exports and compares schematic pin nets, and runs KiCad ERC, DRC and schematic parity. [Engineering audit](engineering_audit.py) checks firmware crosswalks, connector keying, defaults and nominal CAD geometry.
 - [Remote placement study](remote/placement_study.svg) and [stack audit](remote_stack_audit.py) compare the carrier with the R6.4 face concept. The study assumes a stacked display and carrier.
 - The [power, thermal and RF review](POWER_THERMAL_RF_REVIEW.md) records provisional budgets, copper observations and open release gates. [Power calculations](power_budget.py) and the [RF layout audit](rf_layout_audit.py) reproduce the findings.
-- The [shared-path review](shared_path_review.py) estimates trace-only drops and enclosure heat sensitivity. [Power routing](power_routing.py) widens clear supply and return tracks during generation.
+- The [shared-path review](shared_path_review.py) checks the isolated 5 V branch with JP1 removed, then models the loaded paths with the link fitted. [Power routing](power_routing.py) reserves both Boat 5 V networks before routing other nets.
 - The [module power review](module_power_review.py) screens contact currents, [Boat sensor supplies and pull-ups](POWER_THERMAL_RF_REVIEW.md#boat-sensor-feeds-and-i2c), [Remote I²C line loading](POWER_THERMAL_RF_REVIEW.md#shared-i2c-lines) and nominal power-zone clearances from the Remote SCAD.
 - The [Remote RF plan](rf_layout_audit.py) checks provisional coax corridors against the enclosure envelopes. The [placement preview](remote/placement_study.svg) shows the proposed routes.
 
@@ -23,7 +23,7 @@ The schematics describe carrier interconnections. Module internals, power conver
 - J1 and J2 are the two DevKit socket rows. Carrier J1 corresponds to DevKit J1 and carrier J2 to DevKit J3 in the [R20 crosswalk](../../../Boat/docs/BOAT_R20_GPIO_RESOURCE_CROSSWALK.csv). Unused positions are explicitly unconnected. The EN position goes only to TP9.
 - J3 is the M100 PRO adapter, J4 the GY-91, J5 the INA231 and J6 the MCP23017. The optional M100 compass bus requires confirmation on the actual module. All I²C devices share SDA/SCL. R3/R4 are unpopulated pull-up positions pending bus measurement.
 - J7 is the nRF adapter and J8 the E22 adapter. R1 holds CE low and R2 pulls CSN high. The adapter cables must match the actual radio pinouts and voltage levels.
-- J9, J10 and J11 accept separately regulated 5V_MAIN, 3V3_RF and 3V3_SENSOR. Their candidate keys are VH, XH and PH respectively. JP1 links 5V_MAIN to the DevKit 5 V pin. Open JP1 before connecting USB if the host or DevKit can also supply that rail. Check the actual board’s power path before powering either source.
+- J9, J10 and J11 accept separately regulated 5V_MAIN, 3V3_RF and 3V3_SENSOR. Their candidate keys are VH, XH and PH respectively. [JP1](POWER_THERMAL_RF_REVIEW.md#boat-j9-margin-study) now sits beside J9 with pad 1 at (10, 64.25) mm. KiCad shows 1.69 mm between their front courtyards. A trial 6 × 4 mm shunt centred on the pin pair leaves only 0.225 mm to the C1 courtyard. Verify shunt size, extraction clearance and the mated J9 cable before assembly. Disconnect power, open JP1 and isolate the signal harnesses before USB service.
 - GPIO21, GPIO47 and all motor/solenoid signals remain unconnected here. GPIO47 must not be connected to 3.3 V peripherals without verifying its voltage domain. No Boat output is enabled by this design.
 
 ### Remote
@@ -124,7 +124,7 @@ The original carrier plugs can still be interchanged as shown in the [swap table
 
 The schedule uses carrier-side pin numbers. **Vendor pad**, **Vendor header** and **Vendor schematic** identify locations in the linked manufacturer documents. **Vendor PCB reference** gives the header and pad from the specific board layout linked below. **Seller drawing** applies only to the named listing. **Signal label** identifies a functional endpoint whose connector position remains unverified. **Project role only** describes the endpoint beyond a proposed service pair. Its final module contact and pin remain open. The project DevKit crosswalk remains a candidate pending board inspection.
 
-- **Boat J8 and Remote J12 remain on hold.** The [E22-900T22S global table](https://www.cdebyte.com/products/E22-900T22S/2) lists module pad 3 as GND. The [second Ebyte table](https://www.ebyte.com/product/1587.html) lists it as NC. Both list ground on pads 2, 8, 11, 13–16, 19 and 26. Confirm the exact module revision, breakout and land pattern before assigning pad 3. Both references identify RXD 22, TXD 23, AUX 24, VCC 25, M0 20, M1 21 and NRST 1. Carrier pin 3 carries host TX to RXD pad 22. Its numbering is independent of the module pad numbers.
+- **Boat J8 and Remote J12 remain on hold.** The [E22-900T22S pad decision](#e22-900t22s-pad-decision) leaves **module pad 3 isolated**. Both **carrier pin 3** positions carry host TX to module RXD pad 22.
 - Boat J7 and Remote J9 use the [Sirius i5344 / 11020025 seller drawing](https://www.sirius-pcb.com/download/YTozOntzOjY6Im9iamVjdCI7czo4OiJwcm9kdWN0cyI7czo5OiJmaWxlX3R5cGUiO3M6OToiZG9jdW1lbnRzIjtzOjc6ImZpbGVfaWQiO3M6NToiMjIxNjYiO30%3D#page=2). In the drawing's top view, carrier positions 1–7 go to 2, 1, 5, 6, 7, 4, 3 respectively. Leave IRQ 8 unused. Verify pin 1 and the antenna connector on each module.
 - Remote J10 splits across two headers on the [NXP SC18IS606-EVB, UM11666 tables 1–4](https://www.nxp.com/docs/en/user-manual/UM11666.pdf#page=5). J10.1–4 go to JP2 pins 5, 4, 6, 3. J10.5–8 go to JP1 pins 2, 3, 4, 7. Confirm all three JP3 links before reset. [Figure 4 in the SC18IS606 datasheet](https://www.nxp.com/docs/en/data-sheet/SC18IS606.pdf#page=7) gives 7-bit 0x28 for A2–A0 low, with write byte 0x50. Review JP4 pull-ups against the complete bus and verify JP5 pins 1–2 are linked for normal operation. Exclude JP1.5 (CS2) and JP1.6 (CS1 for the onboard EEPROM).
 - The [HGLRC M100 PRO](https://www.hglrc.com/products/hglrc-m100-pro-gps) lists a 3.6–5.5 V input, UBX at 115200 baud, a QMC5883L and a six-pin SH1.0 cable. Verify the cable order and I²C voltage before connecting it. Host GNSS TX connects to module RX.
@@ -133,6 +133,24 @@ The schedule uses carrier-side pin numbers. **Vendor pad**, **Vendor header** an
 - Remote J8 references the [Adafruit #1085 STEMMA QT layout](https://github.com/adafruit/ADS1X15-Breakout-Board-PCBs/blob/master/Adafruit%20ADS1115%20ADC%20STEMMA%20QT.brd). The [default 0x48](https://learn.adafruit.com/adafruit-4-channel-adc-breakouts/pinouts) conflicts with J11. The proposed local link is JP2.5 ADDR to JP2.4 SDA for 0x4A. Leave SJ1 open. Verify the header revision and address in isolation. Keep A+ clear of VIN and all analog inputs within the supply limits even at ±4.096 V gain.
 - For ADDR=SDA, [TI section 7.5.1.1 and table 7-2](https://www.ti.com/lit/ds/symlink/ads1115.pdf#page=20) require at least 100 ns of SDA low hold after SCL falls. Verify that separately from the [rise-time estimate](POWER_THERMAL_RF_REVIEW.md#shared-i2c-lines).
 - **Keep Remote J1 unplugged.** The [Waveshare standard-board schematic](https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4.3/ESP32-S3-Touch-LCD-4.3-Sch.pdf) and [FAQ](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3/FAQ) describe H7/H8. H8 also sets the external pull-up voltage on SDA and SCL. Leave J1.1 empty and verify 3.3 V, capacity, sequencing and backfeed before mating the cable.
+
+### E22-900T22S pad decision
+
+Use the [Ebyte E22-T manual, section 3.1, PDF pages 9–10](../../datasheets/PDF/EBYTE_E22-900T22S-V2_Manual.pdf#page=9) for the provisional UART T22S breakout. Its [revision log](../../datasheets/PDF/EBYTE_E22-900T22S-V2_Manual.pdf#page=50) identifies **document revision 2.0, 2026-11-11** and a dimensional drawing update. The [manufacturer download](https://www.cdebyte.com/pdf-down.aspx?id=4217) matched the checked-in PDF byte for byte. The document revision does not identify the hardware revision in hand.
+
+The manual explicitly designates pad 3 NC. The [earlier T22S V2.2 reference](https://www.ebyte.com/Uploadfiles/Files/2024-1-19/20241191732171010.pdf#page=8) and [Ebyte product table](https://www.ebyte.com/product/1587.html) agree. The [global pin table](https://www.cdebyte.com/products/E22-900T22S/2) instead lists pad 3 as GND. Leave the land electrically isolated in the draft. Do not add a trace, via, ground fill connection, test lead or jumper to it.
+
+| Module pad numbers | Provisional breakout treatment |
+|---|---|
+| 2, 8, 11, 13, 14, 15, 16, 19, 26 | Only these nine pads share the breakout ground. The cable return is carrier pin 2. |
+| 3–7 | Leave unconnected. Pads 6 and 7 may be used for factory programming. |
+| 9, 10, 17, 18 | Omitted from the T22S pin table. Do not infer extra connections from the numbering. |
+| 12 | Antenna path only, excluded from the eight-wire harness. |
+| 1, 20, 21, 22, 23, 24, 25 | RESET, M0, M1, RXD, TXD, AUX, VCC respectively. Check the different carrier orders in the [schedule](HARNESS.csv). |
+
+The [vendor downloads](https://www.cdebyte.com/products/E22-900T22S/4) include a family [PCB library](https://www.cdebyte.com/pdf-down.aspx?id=2167) and a [3D reference](https://www.cdebyte.com/Uploadfiles/Files/2023-8-17/2023817940279734.zip). The STEP model spans 26 × 16 × 2.5 mm and dates to 2023-08-16. It predates the revised drawing and excludes a breakout and installed coax. Neither file establishes the electrical net on pad 3 of a purchased assembly.
+
+Verify the exact UART T22S marking, revision and breakout schematic. Exclude T22D, T30S and SPI modules. With all supplies disconnected, check the unpopulated breakout for an isolated pad 3 and continuity of all nine ground lands to the return. If the breakout already ties pad 3 to ground or the module revision differs, keep it disconnected until the vendor confirms that combination. A continuity reading through a populated module cannot establish the bare board routing.
 
 ### Remote J11 clock and address
 

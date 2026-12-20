@@ -46,7 +46,7 @@ Pack concept remains 1S4P 18650, matched cells, physically retained and insulate
 
 ## DC/DC converter selection gates
 
-The display is a known 5 V load (manufacturer-listed 450 mA). E22 can peak at 150 mA TX at 5 V. The primary radio is a separate 3.3 V burst load. Choose converters only after confirming:
+The [carrier power review](../../../docs/PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md#power-assumptions) uses 450 mA for the display board and 155 mA for E22 transmission before reserve. Treat both as planning inputs. The primary radio is a separate 3.3 V burst load. Confirm the following before selecting converters.
 - minimum pack voltage under load;
 - display-board battery input and onboard boost/charger behavior;
 - radio transmit duty cycle and simultaneous operation;

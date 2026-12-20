@@ -7,8 +7,8 @@ import unittest
 from unittest.mock import patch
 
 from carrier_model import boat, remote
-from engineering_audit import (adapter_target, audit_connections, contact_for, distance_to_box,
-                               header_geometry, housing, overlaps, shared_housings)
+from engineering_audit import (E22_PADS, adapter_target, audit_connections, contact_for, distance_to_box,
+                               header_geometry, housing, jumper_obstacles, overlaps, shared_housings)
 from remote_stack_audit import SCAD, Zone, assembly_issues, blocked, check_bed, controls, study
 from review import CABLES, SERVICE_PAIRS, carrier_flow, service_parts, signal_peers, tables
 
@@ -29,6 +29,15 @@ class CarrierAuditTests(unittest.TestCase):
     def test_baseline(self):
         """The checked-in harness satisfies the independent contracts."""
         self.assertEqual(audit_connections(self.b, self.r), [])
+
+    def test_jumper_body(self):
+        """A larger trial shunt first reaches C1/R1, then the input connector."""
+        boxes = {"JP1": (5.635, 62.435, 11.815, 66.065),
+                 "C1": (3.255, 59.975, 6.745, 62.025), "R1": (11.275, 60.005, 14.725, 61.995),
+                 "J9": (7.505, 67.755, 16.455, 77.345)}
+        self.assertEqual(jumper_obstacles(boxes), [])
+        self.assertEqual(jumper_obstacles(boxes, depth=5), ["C1", "R1"])
+        self.assertIn("J9", jumper_obstacles(boxes, depth=7.1))
 
     def test_mating_parts(self):
         """Reject a footprint with a pitch inconsistent with the series drawing."""
@@ -224,7 +233,7 @@ class CarrierAuditTests(unittest.TestCase):
         self.assertEqual(rows["BOAT-J9", "1"]["Signal or power flow"], "Module to carrier")
         self.assertEqual(rows["REMOTE-J14", "1"]["Signal or power flow"], "Carrier to module")
         for label in ("BOAT-J8", "REMOTE-J12"):
-            self.assertIn("pad 3 unresolved", rows[label, "2"]["Endpoint target"])
+            self.assertIn("pad 3 NC", rows[label, "2"]["Endpoint target"])
             self.assertEqual(rows[label, "3"]["Proposed domain"], "3.3 V logic target")
             self.assertEqual(rows[label, "3"]["Signal or power flow"], "Carrier to module")
             self.assertEqual(rows[label, "4"]["Signal or power flow"], "Module to carrier")
@@ -258,12 +267,24 @@ class CarrierAuditTests(unittest.TestCase):
                              ["2", "1", "5", "6", "7", "4", "3"])
         for cable, controls in (("BOAT-J8", [1, 24, 20, 21]), ("REMOTE-J12", [20, 21, 24, 1])):
             pins = cables[cable]
-            self.assertEqual(pins[1]["Evidence"], "Conflicting vendor drawings")
-            self.assertIn("pad 3 unresolved", pins[1]["Endpoint target"])
+            self.assertIn("Manual rev 2.0", pins[1]["Evidence"])
+            self.assertIn("2/8/11/13/14/15/16/19/26, pad 3 NC", pins[1]["Endpoint target"])
+            self.assertTrue(all("Leave module pad 3 NC" in r["Check before mating"] and
+                                r["Mating status"].startswith("HOLD") for r in pins))
             self.assertEqual([int(r["Endpoint target"].split()[-1]) for r in pins if r["Net"] != "GND"],
                              [25, 22, 23, *controls])
         self.assertEqual([r["Endpoint target"].split()[1] for r in cables["REMOTE-J10"]],
                          ["JP2.5", "JP2.4", "JP2.6", "JP2.3", "JP1.2", "JP1.3", "JP1.4", "JP1.7"])
+
+    def test_e22_pad_exclusions(self):
+        """Block a grounded disputed pad, a missing common ground and stray signal assignments."""
+        for change in ({"GND": (*E22_PADS["GND"], 3)}, {"GND": E22_PADS["GND"][:-1]},
+                       {"VCC": (3,)}, {"TXD": (23, 3)}, {"RXD": (6,)},
+                       {"NRST": (9,)}, {"AUX": (12,)}, {"M0": (21,)}, {"EXTRA": (3,)}):
+            with self.subTest(change=change), patch.dict(E22_PADS, change):
+                self.assertTrue(any("E22" in e for e in audit_connections(self.b, self.r)))
+                with self.assertRaisesRegex(ValueError, "E22"):
+                    tables()
 
     def test_adafruit_headers(self):
         """Check all header positions, including reversed axes and SDA/SCL."""
@@ -393,7 +414,7 @@ class CarrierAuditTests(unittest.TestCase):
             check_bed([((-155, 0, 0), (155, 10, 0), (0, 5, 0))], "full panel")
 
     def test_waveshare_depth(self):
-        """Reject the previous seat and a seat that exhausts the rear cable space."""
+        """Check both carrier faces, including the lateral exit beside the H7 spine."""
         from remote_stack_audit import display_fit, scad_parameters
         p, _ = scad_parameters()
         errors, gaps = display_fit(p)
@@ -402,14 +423,25 @@ class CarrierAuditTests(unittest.TestCase):
         self.assertAlmostEqual(min(gaps.values()), 5.4)
         self.assertTrue(any("Waveshare" in e for e in display_fit(p, seat=15)[0]))
         self.assertTrue(any("rear floor" in e for e in display_fit(p, seat=36)[0]))
+        self.assertTrue(any("Waveshare" in e for e in display_fit(p, header_escape=14)[0]))
+        self.assertTrue(any("H7" in e for e in display_fit(p, header_width=7)[0]))
+        self.assertFalse(display_fit(p, header_width=7, header_escape=7)[0])
 
     def test_display_plug_access(self):
-        """Expose upper USB-C overmold interference and inadequate header exit depth."""
-        from remote_stack_audit import display_fit, scad_parameters
+        """Keep both USB ports clear of the angled bridges and split-panel fasteners."""
+        from remote_stack_audit import bridge_gap, display_fit, plug_envelopes, scad_parameters
         p, _ = scad_parameters()
-        self.assertTrue(any("TYPE_C2" in e for e in display_fit(p, plug_width=12)[0]))
-        self.assertTrue(any("Waveshare" in e for e in display_fit(p, header_escape=14)[0]))
+        self.assertFalse(display_fit(p, plug_width=12.35, plug_height=6.5)[0])
+        self.assertAlmostEqual(min(bridge_gap(plug) for plug, _ in plug_envelopes()), 1.04, places=2)
+        self.assertTrue(any("TYPE_C2" in e for e in display_fit(p, plug_width=14)[0]))
+        self.assertTrue(any("TYPE_C1" in e for e in display_fit(p, plug_height=7.5)[0]))
+        self.assertTrue(any("shoulder" in e for e in display_fit(p, shoulder=0)[0]))
+        self.assertTrue(any("seam" in e for e in display_fit(p, seam_extra=3)[0]))
+        self.assertTrue(any("stick" in e for e in display_fit(p, projection=25)[0]))
+        self.assertTrue(any("service" in e for e in display_fit({**p, "usb_w": 13})[0]))
         self.assertTrue(any("aperture" in e for e in display_fit({**p, "screen_h": 68})[0]))
+        with self.assertRaises(ValueError):
+            display_fit(p, plug_width=float("nan"))
 
     def test_mesh_probes(self):
         """Exercise face and lower-wall probes without requiring a local renderer."""

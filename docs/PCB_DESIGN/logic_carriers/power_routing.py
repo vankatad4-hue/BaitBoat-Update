@@ -1,4 +1,4 @@
-"""Widen clear power tracks while preserving the original routed centerlines.
+"""Reserve the Boat feed and widen other clear power tracks in place.
 
 KiCad DRC and the ground-pour refill remain mandatory after using this tool.
 The 0.25 mm fanouts are left unchanged. This is a geometric improvement only.
@@ -10,70 +10,63 @@ from rf_layout_audit import POWER_NETS, segment_hits_box
 
 HERE = Path(__file__).resolve().parent
 TARGET_MM = 0.80
-# The original pass establishes the common power widths first. Then try
-# successively wider Boat logic feeds and returns on the remaining space.
+# Never widen the reviewed Boat feeds into the edge margin.
+FIXED_FEEDS = {"5V_MAIN", "DEVKIT_5V"}
 BOAT_WIDTHS = (1.00, 1.25, 1.50, 1.75, 2.00)
-BOAT_POWER = ("5V_MAIN", "DEVKIT_5V", "GND")
 CLEARANCE_MM = 0.21  # Small margin over the 0.20 mm routing clearance.
 EDGE_MM = 0.50
 PRIORITY = ("5V_MAIN", "DEVKIT_5V", "SYS_5V", "5V_E22", "GND", "3V3_RF", "3V3_SENSOR", "3V3_LOGIC")
 
 
+def boat_feed_routes(grouped):
+    """Reserve J9, its two branches and the isolated rear feed in router units.
+
+    Check pad identities and centres before reusing this geometry. The jumper
+    bridges two separate nets only when fitted. Layer 3 is the rear copper.
+    """
+    expected = {
+        "5V_MAIN": {"J9.1": (10, 72), "JP1.1": (10, 64.25), "TP2.1": (17, 66),
+                    "J8.1": (34, 52), "J3.1": (4, 41.5)},
+        "DEVKIT_5V": {"JP1.2": (7.46, 64.25), "J1.21": (15.67, 5.57)},
+    }
+    for net, positions in expected.items():
+        pads = grouped.get(net, ())
+        actual = {pad["ref"]: (round(pad["x"], 6), round(pad["y"], 6)) for pad in pads}
+        if actual != positions or len(pads) != len(positions):
+            raise ValueError(f"Review J9 routing for changed {net} pads: {actual}")
+    segments = []
+
+    def path(net, layer, start, *steps):
+        """Append each segment with its endpoint and incoming width in mm."""
+        x, y = start
+        for nx, ny, width in steps:
+            segments.append((net, layer, x, y, nx, ny, width))
+            x, y = nx, ny
+
+    # JP1.1 sits on the 2 mm spine. TP2 tees off at Y=66, J8 at the via.
+    path("5V_MAIN", 3, (10, 72), (10, 57, 2), (10, 47, .5), (10, 43.5, 2),
+         (6, 43.5, .8), (6, 41.5, .8), (4, 41.5, .8))
+    path("5V_MAIN", 3, (17, 66), (10, 66, 2))
+    path("5V_MAIN", 0, (34, 52), (29.75, 52, .8), (29.75, 50, .8),
+         (14.75, 50, .8), (10, 50, .5))
+    # Narrow only alongside the GNSS connector. No layer changes to J1.21.
+    path("DEVKIT_5V", 3, (7.46, 64.25), (6.25, 64.25, 2), (1.6, 59.6, 2),
+         (1.6, 55, 2), (1.4, 54.8, 1.5), (1.4, 39.2, 1.5), (3.1, 37.5, 1.5),
+         (5.25, 37.5, 2), (8.25, 34.5, 2), (8.25, 4, 2), (10.25, 2, 2),
+         (13.67, 2, 2), (15.67, 4, 2), (15.67, 5.57, 2))
+    return segments, [("5V_MAIN", 10, 50)]
+
+
 def widen_power_tracks(board, size):
     """Keep routes, isolation jumper and fanouts, widening clear Boat copper."""
     changed = set()
-    _widen_pass(board, size, POWER_NETS, .50, TARGET_MM, changed)
+    _widen_pass(board, size, POWER_NETS - FIXED_FEEDS, .50, TARGET_MM, changed)
     if any(t.GetNetname().lstrip("/") == "5V_MAIN" for t in board.GetTracks()):
-        # A nearby pad can limit just one end of a long straight. Probe
-        # subspans, then join equal neighbours from the same original track.
-        groups = _split_feeds(board)
-        previous = .50
-        for width in (TARGET_MM, *BOAT_WIDTHS):
-            _widen_pass(board, size, BOAT_POWER, previous, width, changed)
+        previous = TARGET_MM
+        for width in BOAT_WIDTHS:
+            _widen_pass(board, size, {"GND"}, previous, width, changed)
             previous = width
-        for group in groups:
-            kept = group[0]
-            for other in group[1:]:
-                if other.GetWidth() == kept.GetWidth():
-                    kept.SetEnd(other.GetEnd())
-                    changed.discard(other.m_Uuid.AsString())
-                    board.Remove(other)
-                else:
-                    kept = other
     return len(changed)
-
-
-def _split_feeds(board):
-    """Split long orthogonal J9 feed traces at 5 mm intervals, preserving end pads."""
-    import pcbnew as pcb
-    groups = []
-    for track in list(board.GetTracks()):
-        if isinstance(track, pcb.PCB_VIA) or track.GetNetname().lstrip("/") not in BOAT_POWER[:2]:
-            continue
-        # SWIG returns live endpoint references. Copy both before shortening a track.
-        a = pcb.VECTOR2I(track.GetStart().x, track.GetStart().y)
-        b = pcb.VECTOR2I(track.GetEnd().x, track.GetEnd().y)
-        dx, dy = b.x-a.x, b.y-a.y
-        length = abs(dx)+abs(dy)
-        if (dx and dy) or length < pcb.FromMM(10) or track.GetWidth() < pcb.FromMM(.50):
-            continue
-        group = [track]
-        for offset in range(pcb.FromMM(5), length-pcb.FromMM(2), pcb.FromMM(5)):
-            end = pcb.VECTOR2I(a.x + dx*offset//length, a.y + dy*offset//length)
-            group[-1].SetEnd(end)
-            piece = pcb.PCB_TRACK(board)
-            piece.SetStart(end)
-            piece.SetEnd(b)
-            piece.SetLayer(track.GetLayer())
-            piece.SetWidth(track.GetWidth())
-            piece.SetNet(track.GetNet())
-            board.Add(piece)
-            group.append(piece)
-        if group[0].GetStart() != a or group[-1].GetEnd() != b or any(
-                left.GetEnd() != right.GetStart() for left, right in zip(group, group[1:])):
-            raise ValueError("J9 feed endpoints changed while splitting a track")
-        groups.append(group)
-    return groups
 
 
 def _widen_pass(board, size, allowed, initial, target, changed):

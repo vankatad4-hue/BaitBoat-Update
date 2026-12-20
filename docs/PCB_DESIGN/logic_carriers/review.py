@@ -32,7 +32,7 @@ class CablePlan(NamedTuple):
 NRF = CablePlan("VHR-7N", "VH to radio header adapter",
                 "Check pin 1, 3V3_RF and CE default low. Leave IRQ unused.")
 E22 = CablePlan("VHR-8N", "VH to E22 breakout, no direct pad wiring",
-                "Resolve module pad 3 NC/GND conflict. Check logic levels and carrier pins 5-8.")
+                "Leave module pad 3 NC. Verify the exact T22S breakout, logic levels and carrier pins 5-8.")
 KEYS = CablePlan("XHP-9", "Switch bank with shared return",
                  "Check individual closures to GND and isolate unused terminals.")
 CABLES = {

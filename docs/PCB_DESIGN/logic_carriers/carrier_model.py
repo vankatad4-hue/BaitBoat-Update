@@ -86,7 +86,7 @@ def boat():
         header("J10", "RF input", ["3V3_RF", "GND"], 24, 72, "XH"),
         header("J11", "Sensor input", ["3V3_SENSOR", "GND"], 44, 72, "PH"),
         Part("JP1", "5V USB isolation link", "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
-             ("5V_MAIN", "DEVKIT_5V"), 73, 52),
+             ("5V_MAIN", "DEVKIT_5V"), 10, 64.25, -90),
         resistor("R1", "47k", "NRF_CE", "GND", 13, 61),
         resistor("R2", "10k", "NRF_CSN", "3V3_RF", 20, 61),
         capacitor("C1", "100n 16V", "3V3_RF", "GND", 5, 61),
