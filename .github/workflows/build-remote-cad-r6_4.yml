@@ -45,7 +45,7 @@ jobs:
 
           openscad -o "$output_dir/Front_Panel_R6_4.stl" -D 'part="front"' "$source_file"
           openscad -o "$output_dir/Rear_Shell_R6_4.stl" -D 'part="rear"' "$source_file"
-          for part in bezel support tray join_bar front_left front_centre front_right rear_left rear_centre rear_right; do
+          for part in bezel bridge support tray join_bar front_left front_centre front_right rear_left rear_centre rear_right; do
             openscad -o "$output_dir/$part.stl" -D "part=\"$part\"" "$source_file"
           done
           sed -n '/^## Prototype parts and assembly/,/^## Export checks/{ /^## Export checks/d; p; }' \
@@ -63,6 +63,8 @@ jobs:
           xvfb-run -a openscad -o "$output_dir/Remote_Front_R6_4.png" --imgsize=1600,1000 --viewall --autocenter -D 'part="front"' "$source_file"
           xvfb-run -a openscad -o "$output_dir/Remote_Rear_R6_4.png" --imgsize=1600,1000 --viewall --autocenter -D 'part="rear"' "$source_file"
           xvfb-run -a openscad -o "$output_dir/Remote_Internal_R6_4.png" --imgsize=1600,1000 --viewall --autocenter -D 'part="internal"' "$source_file"
+          xvfb-run -a openscad -o "$output_dir/Remote_Display_Stack_R6_4.png" --imgsize=1350,1500 \
+            --projection=o --camera=0,0,44,67,0,339,504 -D 'part="stack"' "$source_file"
           # Render the six audited shell meshes directly to avoid preview clipping artifacts.
           xvfb-run -a openscad -o "$output_dir/Remote_Split_R6_4.png" --imgsize=1600,1200 \
             --projection=o --camera=0,0,105,58,0,345,962 -D 'part="split"' \

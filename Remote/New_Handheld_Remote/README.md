@@ -24,7 +24,7 @@ This folder contains the current Remote enclosure, control-layout, electrical an
 
 ## Current status
 
-The [R6.4 CAD workflow](../../.github/workflows/build-remote-cad-r6_4.yml) exports 16 checked meshes, five previews and the [assembly guide](MECHANICAL/REMOTE_CONCEPT_AND_FIT_REVIEW_R6_4.md#prototype-parts-and-assembly). Choose full shells or the six-piece split option with four joining bars. Both use a removable bezel, PCB support and single-pack tray. Check the actual printer, parts, fasteners, wiring and restraint before fabrication. The [carrier review](../../docs/PCB_DESIGN/logic_carriers/README.md) covers the provisional power, radio and cable placement. Keep J1 and J14 unplugged.
+The [R6.4 CAD workflow](../../.github/workflows/build-remote-cad-r6_4.yml) exports 17 checked meshes, six previews and the [assembly guide](MECHANICAL/REMOTE_CONCEPT_AND_FIT_REVIEW_R6_4.md#prototype-parts-and-assembly). Choose full shells or the six-piece split option with four joining bars. Both use a removable bezel, four [display bridges and a PCB support](MECHANICAL/REMOTE_INTERNAL_LAYOUT_R6_3.md), and a single-pack tray. The manufacturer STEP requires more clearance than the previous 15 mm seat. Use the complete updated set. Check the actual printer, parts, fasteners, wiring and restraint before fabrication. The [carrier review](../../docs/PCB_DESIGN/logic_carriers/README.md) covers the provisional power, radio and cable placement. Keep J1 and J14 unplugged.
 
 Lights and Slow/Fast are physical inputs only. They remain inactive until the Boat firmware has safe, acknowledged output interfaces. The custom Remote carrier must preserve Waveshare-owned display/touch/TF/USB resources and provide connectors for the button expanders, joystick ADC and radio bridges.
 

@@ -15,7 +15,7 @@
 <circle cx="257" cy="51" r="5" stroke="#dbba93" fill="none"/>
 <circle cx="311" cy="157" r="5" stroke="#dbba93" fill="none"/>
 <circle cx="261" cy="228" r="5" stroke="#dbba93" fill="none"/>
-<rect x="116.95" y="94.10" width="106.1" height="67.8" rx="1" fill="#285681" stroke="#77aee5" stroke-width="0.7"/><text x="170" y="116.0" class="zone">Display</text>
+<rect x="116.95" y="93.75" width="106.1" height="68.262" rx="1" fill="#285681" stroke="#77aee5" stroke-width="0.7"/><text x="170" y="115.878" class="zone">Display</text>
 <rect x="128.00" y="175.00" width="84" height="42" rx="1" fill="#654c30" stroke="#9baabb" stroke-width="0.7"/><text x="170" y="196" class="zone">1S4P pack</text>
 <rect x="53.00" y="62.00" width="40" height="40" rx="1" fill="#37495a" stroke="#9baabb" stroke-width="0.7"/><text x="73.0" y="82.0" class="zone">Left stick</text>
 <rect x="247.00" y="62.00" width="40" height="40" rx="1" fill="#37495a" stroke="#9baabb" stroke-width="0.7"/><text x="267.0" y="82.0" class="zone">Right stick</text>
@@ -51,13 +51,13 @@
 <rect x="125.5" y="172.5" width="89.0" height="47.0" stroke="#f6c88c" fill="none"/>
 <rect x="138.0" y="172.5" width="12" height="47.0" fill="#9bb5cc" opacity=".48"/>
 <circle cx="112" cy="158" r="1.6" fill="#ffba72"/>
-<circle cx="112" cy="101" r="1.6" fill="#ffba72"/>
+<circle cx="112" cy="98" r="1.6" fill="#ffba72"/>
 <circle cx="122.5" cy="210.0" r="1.6" fill="#ffba72"/>
 <circle cx="122.5" cy="182.0" r="1.6" fill="#ffba72"/>
 <circle cx="100.0" cy="57.0" r="4.3" stroke="#6de5ef" fill="#101b26"/>
 <rect x="190.0" y="172.5" width="12" height="47.0" fill="#9bb5cc" opacity=".48"/>
 <circle cx="228" cy="158" r="1.6" fill="#ffba72"/>
-<circle cx="228" cy="101" r="1.6" fill="#ffba72"/>
+<circle cx="228" cy="98" r="1.6" fill="#ffba72"/>
 <circle cx="217.5" cy="210.0" r="1.6" fill="#ffba72"/>
 <circle cx="217.5" cy="182.0" r="1.6" fill="#ffba72"/>
 <circle cx="240.0" cy="57.0" r="4.3" stroke="#6de5ef" fill="#101b26"/>
@@ -65,8 +65,8 @@
 <rect x="120.00" y="94.50" width="100" height="75" rx="1" fill="#167e66" fill-opacity="0.62" stroke="#77e4bd" stroke-width="0.7"/><text x="170" y="140" class="zone">Carrier</text>
 <circle cx="170" cy="80.0" r="9.0" fill="#a7433d" stroke="#ef9d88" stroke-width="0.7"/>
 <text x="170" y="80.0" class="zone">Power</text>
-<text x="10" y="245" class="note">Green overlaps the display in plan. Proposed carrier depth 15–34.6 mm.</text>
-<text x="10" y="252" class="note">Blue display depth 0–10 mm assumed. Verify flex, mounts and connector access.</text>
+<text x="10" y="245" class="note">Green carrier at depth 30 mm. Rear wiring allowance extends to 58.1 mm.</text>
+<text x="10" y="252" class="note">Blue display per Waveshare STEP, 16.9 mm deep. Verify cable and antenna access.</text>
 <text x="10" y="259" class="note">Power aperture gap 5.5 mm. Pack and radio blocks are provisional.</text>
 <text x="10" y="266" class="note">Cyan dashes show assumed coax corridors. Connector positions are unknown.</text>
 <text x="10" y="273" class="note">Amber dashes mark the split option. Circles show lid posts. Outer offset omitted.</text>

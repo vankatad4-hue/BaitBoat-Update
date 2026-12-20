@@ -108,6 +108,144 @@ def usb_source_margins(rail):
     return .500 - rail.amps, switch_window(rail)[0] - 1.500
 
 
+# Alternate external source study only. No change to the installed harness,
+# default rail budgets, manufacturing drawings or permissions to power J1/J14.
+USB_VBUS_A = 1.500  # TPS25821 CHG high, no VCONN on this source-only path.
+USB_SOURCE_A = USB_VBUS_A + .010  # Assumed auxiliary load.
+USB_BOOST_V = 5.14
+USB_ERROR = .02  # Target total regulation error including ripple.
+TPS259474_OHM = .045  # TPS259474L maximum specified at 3 A.
+BREAKER_STRESS_V = .017  # Rounded 10 mA figure, a stress case only at higher loads.
+USB_SWITCH_OHM = .098  # TPS25821 maximum specified at 1.5 A.
+USB_PORT_MIN = 4.75  # Also a trial target at the sink, whose limits need verification.
+USB_PORT_MAX = 5.50
+BOOST_INPUT_MIN = 2.7  # TPS61088 specified input range starts here.
+ADAPTER_A = .020  # Planning allowance on each side of an ISO1640.
+ALT_LOGIC = Rail("3V3_LOGIC", 3.3, "J1.1", "J13.1", 133,
+                 (replace(REMOTE[0].loads[1], basis="separate regulator hypothesis"),
+                  Load("I2C interface", ADAPTER_A, "assumed")))
+ALT_CARRIER = (*REMOTE[1:], ALT_LOGIC)  # J13.2 open. No 5 V display load here.
+
+
+def usb_source_voltage(local_ohm=.015, cable_ohm=.025, route_drop=0, extra_v=0):
+    """Return low-corner VBUS at source and cable end at the full advertisement.
+
+    Cable resistance is a round-trip design target including contacts. The
+    optional route drop adds the carrier trace estimate to the local path.
+    extra_v tests an additional unbudgeted loss, separate from that estimate.
+    """
+    if not all(math.isfinite(x) and x >= 0 for x in (local_ohm, cable_ohm, route_drop, extra_v)):
+        raise ValueError("Invalid USB path loss")
+    port = (USB_BOOST_V * (1 - USB_ERROR) - USB_SOURCE_A * (TPS259474_OHM + local_ohm)
+            - USB_VBUS_A * USB_SWITCH_OHM - route_drop - extra_v)
+    return port, port - USB_VBUS_A * cable_ohm
+
+
+def usb_ovlo_window(tolerance=.001):
+    """Screen a dedicated TPS259474L two-resistor OVLO divider at the boost output.
+
+    Use independent resistor extremes, the rising and falling comparator
+    bounds and either sign of the specified 0.1 uA input leakage. Excludes
+    turnoff delay, overshoot, external leakage and dynamic ground shifts.
+    """
+    if not 0 <= tolerance < 1:
+        raise ValueError("Invalid divider tolerance")
+    top, bottom = 34600, 10000
+    lo, hi = top * (1-tolerance), top * (1+tolerance)
+    def window(vmin, vmax):
+        """Return the input-voltage interval for one comparator transition."""
+        return (vmin * (1 + lo / (bottom * (1+tolerance))) - lo * .1e-6,
+                vmax * (1 + hi / (bottom * (1-tolerance))) + hi * .1e-6)
+    return window(1.183, 1.223), window(1.076, 1.116)
+
+
+def j14_trace_drop():
+    """Estimate the extra losses if the dedicated source were routed via J14.
+
+    The alternative logic regulator returns via J13.1. Remove the baseline
+    external H7 ground tie and assign the carrier-side adapter draw to J1.2.
+    Only this optional comparison requires the KiCad Python environment.
+    """
+    import pcbnew as pcb
+    from shared_path_review import HERE, REMOTE_PATHS, board_graph
+    board = pcb.LoadBoard(str(HERE / "remote/Remote_Logic_Carrier.kicad_pcb"))
+    gnd = next(loads for name, _, loads, _ in REMOTE_PATHS if name == "GND")
+    other = [(pin, amps * HEADROOM) for pin, amps in gnd if pin != "J14.2"]
+    other.append(("J1.2", ADAPTER_A * HEADROOM))
+    if not math.isclose(sum(a for _, a in other), sum(r.amps for r in ALT_CARRIER) * HEADROOM):
+        raise ValueError("Check alternate J13.1 return loads")
+    drops = []
+    for net, source, load in (("SYS_5V", "J13.2", "J14.1"), ("GND", "J13.1", "J14.2")):
+        graph, pins = board_graph(board, {net}, ())
+        loads = [(pins[load], USB_SOURCE_A)]
+        if net == "GND":
+            loads.extend((pins[pin], amps) for pin, amps in other)
+        drops.append(graph.paths([pins[source]], loads)[0][0])
+    return drops
+
+
+def usb_pack_branch(bus_v, watts, loop_ohm=.010, efficiency=EFFICIENCY):
+    """Solve I*(Vbus - I*R) = Pout/efficiency for the low-current operating point.
+
+    Vbus is the loaded distribution voltage after the pack disconnect. Each
+    branch has a separate input breaker. No pack sag or cutoff is inferred.
+    """
+    if (not all(math.isfinite(x) for x in (bus_v, watts, loop_ohm, efficiency))
+            or min(bus_v, watts) <= 0 or loop_ohm < 0 or not 0 < efficiency <= 1):
+        raise ValueError("Invalid loaded supply case")
+    power = watts / efficiency
+    discriminant = bus_v**2 - 4 * (TPS259474_OHM + loop_ohm) * power
+    if discriminant <= 0:
+        raise ValueError("No stable constant-power operating point in this model")
+    converter_v = (bus_v + math.sqrt(discriminant)) / 2
+    return converter_v, power / converter_v
+
+
+def tps259474_window(ohms):
+    """Estimate TPS259474L threshold corners with 1% RILM and 10% device error."""
+    setting = 3334 / ohms if ohms > 0 else 0
+    if not 1 < setting / 1.01 <= setting / .99 <= 6:
+        raise ValueError("Outside modeled TPS259474L current range")
+    return setting * .90 / 1.01, setting * 1.10 / .99
+
+
+def usb_report(with_route=False):
+    """Compare the held J14 plan with a separately protected local USB-C source."""
+    carrier, high = return_windows(ALT_CARRIER)["J13.1"]
+    boost_max = USB_BOOST_V * (1 + USB_ERROR)
+    boost_w = USB_SOURCE_A * HEADROOM * boost_max
+    other_w = sum(r.watts for r in ALT_CARRIER) * HEADROOM
+    port, end = usb_source_voltage()
+    print("\nRemote alternative HOLD: dedicated USB-C source, separate 3V3_LOGIC")
+    print(f"  J13.1: {carrier:.5f} A reserved, {high:.4f} A upper threshold sum, "
+          f"{carrier+USB_SOURCE_A*HEADROOM:.5f} A reserved if routed via carrier")
+    print(f"  Local TPS25821 port {port:.4f} V, cable end {end:.4f} V at {USB_VBUS_A:.2f} A")
+    print(f"  Loop budget {(port-USB_PORT_MIN)*1000/USB_VBUS_A:.1f} mOhm, "
+          f"40 mOhm contacts alone {usb_source_voltage(cable_ohm=.040)[1]:.4f} V, "
+          f"25 mOhm plus 17 mV stress {usb_source_voltage(extra_v=BREAKER_STRESS_V)[1]:.4f} V")
+    for tol in (.001, .01):
+        rising, falling = usb_ovlo_window(tol)
+        print(f"  OVLO divider at {tol*100:g}%: trip {rising[0]:.4f}-{rising[1]:.4f} V, "
+              f"recovery {falling[0]:.4f}-{falling[1]:.4f} V")
+    if with_route:
+        feed, ground = j14_trace_drop()
+        via = usb_source_voltage(route_drop=feed+ground)[0]
+        print(f"  Via J14: +{feed*1000:.1f} mV supply and +{ground*1000:.1f} mV return drop, "
+              f"port {via:.4f} V before harness losses")
+    low, high = tps259474_window(680)
+    print(f"  USB input breaker candidate {low:.3f}-{high:.3f} A, "
+          f"reserved USB {boost_w:.4f} W and carrier {other_w:.4f} W")
+    for bus in (3.0, 3.2, 3.5):
+        boost_v, boost_a = usb_pack_branch(bus, boost_w)
+        _, other_a = usb_pack_branch(bus, other_w)
+        print(f"  {bus:.1f} V loaded bus: boost input {boost_v:.3f} V, {boost_a:.3f} A, "
+              f"total {boost_a+other_a:.3f} A, USB trip margin {low-boost_a:+.3f} A, "
+              f"boost input margin {boost_v-BOOST_INPUT_MIN:+.3f} V")
+    # Contrast a TPS25810 with its full 250 mA VCONN allocation at the same setpoint.
+    _, marked_a = usb_pack_branch(3.2, (USB_SOURCE_A + .250) * HEADROOM * boost_max)
+    print(f"  TPS25810 with VCONN at 3.2 V: {marked_a:.3f} A, trip margin {low-marked_a:+.3f} A")
+
+
 def converter_loss(output_watts, efficiency=EFFICIENCY):
     """Estimate external converter dissipation at the assumed efficiency."""
     if not 0 < efficiency <= 1:
@@ -123,7 +261,7 @@ def trace_resistance(width_mm, length_mm, copper_um=35, temperature_c=20):
     return COPPER_RESISTIVITY * (1 + COPPER_TEMP_COEFFICIENT * (temperature_c - 20)) * length_mm * 1e-3 / area_m2
 
 
-def report():
+def report(with_route=False):
     """Print per-rail headroom, converter losses and battery-side estimates."""
     print("OPEN: external protection study only. No fuse, wiring or USB source approved.")
     for label, rails, input_v in (("Boat", BOAT, 9.9), ("Remote", REMOTE, 3.2)):
@@ -150,6 +288,7 @@ def report():
     load_margin, trip_margin = usb_source_margins(REMOTE[0])
     print(f"J14 HOLD: USB 2.0 configured 500 mA minus load {load_margin*1000:+.0f} mA, "
           f"minimum switch trip minus 1.5 A advertisement {trip_margin*1000:+.0f} mA")
+    usb_report(with_route)
     print("\nCopper at 20 C, assumed 35 um, 100 mm one-way")
     for width in (0.50, 0.25):
         print(f"  {width:.2f} mm: {trace_resistance(width, 100):.4f} ohm")
@@ -187,6 +326,55 @@ class BudgetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             usb_source_margins(REMOTE[1])
 
+    def test_alternate_usb_return(self):
+        """Exclude the display branch from J13 and budget both I2C interface halves."""
+        self.assertEqual({r.feed for r in ALT_CARRIER}, {"J13.3", "J13.4", "J1.1"})
+        self.assertAlmostEqual(ALT_LOGIC.amps, .120)
+        self.assertAlmostEqual(return_windows(ALT_CARRIER)["J13.1"][0], .65625)
+        self.assertLess((REMOTE[0].loads[0].amps + ADAPTER_A) * HEADROOM, USB_VBUS_A)
+        self.assertLess(USB_SOURCE_A * HEADROOM, tps259474_window(1330)[0])
+
+    def test_alternate_usb_drop(self):
+        """Expose a cable or carrier route that loses the provisional 4.75 V floor."""
+        port, end = usb_source_voltage()
+        self.assertAlmostEqual(port, 4.7996)
+        self.assertGreater(end, 4.75)
+        self.assertLess(usb_source_voltage(extra_v=BREAKER_STRESS_V)[1], USB_PORT_MIN)
+        self.assertLess(usb_source_voltage(cable_ohm=.040)[1], USB_PORT_MIN)
+        self.assertLess(usb_source_voltage(cable_ohm=.090)[1], 4.75)
+        self.assertLess(usb_source_voltage(route_drop=.290)[0], 4.75)
+        with self.assertRaises(ValueError):
+            usb_source_voltage(route_drop=-.1)
+
+    def test_usb_ovlo_tolerance(self):
+        """Separate a narrow DC window from a wider divider that misses both bounds."""
+        rising, falling = usb_ovlo_window()
+        self.assertGreater(rising[0], USB_BOOST_V * (1+USB_ERROR))
+        self.assertLess(rising[1], USB_PORT_MAX)
+        self.assertLess(falling[1], USB_BOOST_V * (1-USB_ERROR))
+        loose, _ = usb_ovlo_window(.01)
+        self.assertLess(loose[0], USB_BOOST_V * (1+USB_ERROR))
+        self.assertGreater(loose[1], USB_PORT_MAX)
+        with self.assertRaises(ValueError):
+            usb_ovlo_window(math.nan)
+
+    def test_loaded_usb_branch(self):
+        """Check reserve against loaded voltage, cable mode and input trip floor."""
+        load = USB_SOURCE_A * HEADROOM * USB_BOOST_V * (1 + USB_ERROR)
+        volts, amps = usb_pack_branch(3.2, load)
+        self.assertAlmostEqual(volts * amps * EFFICIENCY, load)
+        self.assertAlmostEqual(volts + amps * (.010 + TPS259474_OHM), 3.2)
+        trip = tps259474_window(680)[0]
+        self.assertLess(amps, trip)
+        self.assertGreater(usb_pack_branch(3.2, load * (USB_SOURCE_A + .250) / USB_SOURCE_A)[1], trip)
+        self.assertAlmostEqual(usb_pack_branch(3.0, load)[0]-BOOST_INPUT_MIN, .069, places=3)
+        self.assertLess(usb_pack_branch(2.93, load)[0], BOOST_INPUT_MIN)
+        for case in ((3.2, math.nan), (0, load), (3.2, load, -.1), (3.2, load, 1)):
+            with self.assertRaises(ValueError):
+                usb_pack_branch(*case)
+        with self.assertRaises(ValueError):
+            tps259474_window(0)
+
     def test_switch_failures(self):
         """Reject overvoltage, bad loads, premature trips and excessive thresholds."""
         for changes in (dict(volts=12.6), dict(ilim_kohm=14), dict(ilim_kohm=20),
@@ -217,8 +405,9 @@ class BudgetTests(unittest.TestCase):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--test", action="store_true")
+    parser.add_argument("--usb-route", action="store_true", help="Include J14 routed losses using KiCad Python")
     args = parser.parse_args()
     if args.test:
         unittest.main(argv=[__file__])
     else:
-        report()
+        report(args.usb_route)

@@ -153,8 +153,9 @@ module block(x,y,w,h,z=4,t=5,col="#91b7a5"){
 module internal_layout(){
  // Z is measured from the outside of the rear floor. These are assumed
  // occupied volumes, not production components or mounting features.
- block(0,screen_y,106.1,67.8,rear_h-5,10,"#78b89a");
- block(0,3,100,75,rear_h-24.8,19.6,"#168b76");
+ translate([0,0,rear_h]) display_reference();
+ // PCB and nominal component zone. Cable escape is checked separately.
+ block(0,3,100,75,rear_h-39.8,19.6,"#168b76");
  for(s=[-1,1]) block(s*stick_x,stick_y,40,40,rear_h-12,24,"#b7c2d0");
  // Primary nRF PA/LNA and backup E22 radio near antenna exits
  block(-119,17,42,26,10,10,"#7c9bd0"); // review-rf: nrf
@@ -210,6 +211,8 @@ else if(part=="join_bar") join_bar();
 else if(part=="split") split_view();
 else if(part=="bezel") display_bezel_print();
 else if(part=="support") display_support_print();
+else if(part=="bridge") display_bridge_print();
+else if(part=="stack") display_stack_preview(front_th);
 else for(s=[-1,0,1]){
  suffix=["left","centre","right"][s+1];
  if(part==str("front_",suffix)) panel_piece(s) front();

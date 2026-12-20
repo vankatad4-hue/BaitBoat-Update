@@ -1,10 +1,11 @@
-"""Check a provisional Remote carrier placement against the R6.4 face concept.
+"""Compare the R6.4 carrier and shells with the Waveshare touch model.
 
-This is a planar envelope and assumed depth study. It does not verify physical
-parts, connectors, screw patterns, coax, cooling or a printable enclosure.
+The reference dimensions come from STEP. Cable allowance, manufacturing
+tolerances, installed hardware, RF, thermal and physical fit remain open.
 """
 import argparse
 import ast
+import hashlib
 from collections import Counter
 from dataclasses import dataclass
 import math
@@ -12,14 +13,150 @@ from pathlib import Path
 import re
 
 from carrier_model import remote
-from engineering_audit import distance_to_box, overlaps
+from engineering_audit import distance_to_box, header_geometry, housing, overlaps
 
 HERE = Path(__file__).resolve().parent
 SCAD = HERE.parents[2] / "Remote/New_Handheld_Remote/CAD/Flytec_Remote_Enclosure_R6_3.scad"
 BOARD_CENTER = (0, 3)  # Candidate placement behind the display.
-DISPLAY_DEPTH = 10.0  # Assumed envelope from the inside face.
-CARRIER_DEPTH = (15.0, 34.6)  # Assumed 1.6 mm PCB plus 18 mm component envelope.
+CARRIER_SEAT = 30.0  # From the inside face, positive towards the rear.
+PCB_THICKNESS = 1.6
 PLAN_MARGIN = 2.0  # Planning clearance only.
+
+# Native axes of the Waveshare touch STEP dated 2023-12-13. Each tuple
+# is xmin, ymin, zmin, xmax, ymax, zmax. Keep the vendor file outside git.
+STEP_SHA256 = "d535d0e3b561c8f3d45a39f51eb2f1210d5e1d4875d104c339eb33e190a161c2"
+STEP_BOUNDS = {
+    "ESP32-S3-TOUCH-LCD-4_3_ASM": (-53, -36.4786, -12.1, 53.1, 31.7827, 4.8),
+    "TYPE_C1_ASM": (45.1461, -6.1958, -7, 52.8547, 3.3842, -2.84),
+    "TYPE_C2_ASM": (45.276, 13.7736, -7, 52.9844, 23.3537, -2.84),
+    "HP2_0-4PIN-00": (-52.423, -5.7378, -12.1, -47.423, 4.2622, -2.45),
+    "MICRO_SD_SOCKET_PU": (-36.805, 14.0442, -5.55, -20.705, 29.0468, -3.1),
+    "U9_ASM": (14.8731, 6.0035, -6.8, 32.8731, 31.5035, -3.7),
+    "J5_ASM": (-51.4822, -21.6496, -8.7, -42.8492, -13.4708, -3.3),
+}
+BOSS_NAME = "SMTSO-M2_5-4ET"
+
+
+def verify_step(path):
+    """Re-extract the reviewed features using optional Open CASCADE 8 XCAF."""
+    if hashlib.sha256(path.read_bytes()).hexdigest() != STEP_SHA256:
+        raise ValueError("Unreviewed STEP revision. Check the touch model and feature coordinates.")
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    from OCP.collections import Sequence_TDF_Label
+    from OCP.IFSelect import IFSelect_RetDone
+    from OCP.STEPCAFControl import STEPCAFControl_Reader
+    from OCP.TCollection import TCollection_ExtendedString
+    from OCP.TDataStd import TDataStd_Name
+    from OCP.TDF import TDF_Label
+    from OCP.TDocStd import TDocStd_Document
+    from OCP.TopLoc import TopLoc_Location
+    from OCP.XCAFDoc import XCAFDoc_DocumentTool, XCAFDoc_ShapeTool as shapes
+
+    doc = TDocStd_Document(TCollection_ExtendedString("XCAF"))
+    reader = STEPCAFControl_Reader()
+    reader.SetNameMode(True)
+    if reader.ReadFile(str(path)) != IFSelect_RetDone or not reader.Transfer(doc):
+        raise ValueError("Cannot load reference STEP assembly")
+    roots = Sequence_TDF_Label()
+    XCAFDoc_DocumentTool.ShapeTool_s(doc.Main()).GetFreeShapes(roots)
+    found = {}
+    bosses = []
+    checked_leaves = 0
+
+    def check_bridge(shape, key):
+        """Check each leaf against the thick flange behind each boss seat.
+
+        The narrow columns start at |X|=54.6, outside the whole board.
+        For the flanges, use the rectangular bounds including rounded
+        corners. Only the four mounting bosses may touch their faces.
+        """
+        nonlocal checked_leaves
+        box = Bnd_Box()
+        BRepBndLib.Add_s(shape, box, False)
+        if box.IsVoid():
+            return
+        checked_leaves += 1
+        if box.CornerMin().Z() > -7.6:
+            return
+        precise = Bnd_Box()
+        BRepBndLib.AddOptimal_s(shape, precise, False, False)
+        lo, hi = precise.CornerMin(), precise.CornerMax()
+        plane = (lo.X()-.05, lo.Y()+9.47, hi.X()-.05, hi.Y()+9.47)
+        if lo.Z() <= -7.699 and hi.Z() >= -11.701:
+            for x in (-53.5, 53.5):
+                for y in (-23, 37):
+                    if overlaps(plane, Zone("bridge", x, y, 15.8, 6.8).box()):
+                        raise ValueError(f"{key} intersects a mounting bridge envelope")
+
+    def scan(item, location):
+        """Resolve instance placements before comparing assembly-space extents."""
+        label = item
+        if shapes.IsReference_s(item):
+            location = location * shapes.GetLocation_s(item)
+            label = TDF_Label()
+            shapes.GetReferredShape_s(item, label)
+        name = TDataStd_Name()
+        key = name.Get().ToExtString() if label.FindAttribute(TDataStd_Name.GetID_s(), name) else ""
+        if key in STEP_BOUNDS or key == BOSS_NAME:
+            box = Bnd_Box()
+            BRepBndLib.AddOptimal_s(shapes.GetShape_s(label).Moved(location), box, False, False)
+            values = tuple(round(v, 4) for c in (box.CornerMin(), box.CornerMax())
+                           for v in (c.X(), c.Y(), c.Z()))
+            if key == BOSS_NAME:
+                bosses.append(values)
+            elif key in found or any(abs(u-v) > .001 for u, v in zip(values, STEP_BOUNDS[key])):
+                raise ValueError(f"{key}: changed or repeated feature in STEP")
+            else:
+                found[key] = values
+        children = Sequence_TDF_Label()
+        shapes.GetComponents_s(label, children)
+        if not children.Length() and key != BOSS_NAME:
+            check_bridge(shapes.GetShape_s(label).Moved(location), key)
+        for i in range(1, children.Length()+1):
+            scan(children.Value(i), location)
+
+    for i in range(1, roots.Length()+1):
+        scan(roots.Value(i), TopLoc_Location())
+    expected = [(x-2.75, y-2.75, -7.7, x+2.75, y+2.75, -2.04)
+                for x in (-48.95, 49.05) for y in (-32.47, 27.53)]
+    if found.keys() != STEP_BOUNDS.keys() or len(bosses) != 4 or any(
+            abs(u-v) > .001 for a, b in zip(sorted(bosses), expected) for u, v in zip(a, b)):
+        raise ValueError("Missing or displaced touch board features")
+    if not checked_leaves:
+        raise ValueError("No component bounds checked in STEP")
+    print(f"PASS: Waveshare STEP revision, USB-C, four-pin header, SD, U9, J5, four bosses and "
+          f"{checked_leaves} non-boss component bounds against the bridge envelopes")
+
+
+def display_fit(p, seat=CARRIER_SEAT, plug_width=10, header_escape=10):
+    """Screen the plug corridors and opposing front and rear wiring envelopes."""
+    issues = []
+    x0, y0, z0, x1, y1, z1 = STEP_BOUNDS["ESP32-S3-TOUCH-LCD-4_3_ASM"]
+    # Translate (0.05, -2.47, 4.8) to the glass datum (0, 7, 0).
+    if p["screen_y"] != 7 or max(.05-x0, x1-.05)+.5 > p["screen_w"]/2 or (
+            max(-2.47-y0, y1+2.47)+.5 > p["screen_h"]/2):
+        issues.append("Display aperture or registration no longer fits the STEP")
+    if seat < z1-z0 + header_escape + PLAN_MARGIN:
+        issues.append("Insufficient depth between Waveshare header and carrier")
+    # A straight, low-profile plug exits towards +X. The upper column
+    # starts at Y=33.6. A wider plug can hit it before the external shell.
+    for port in ("TYPE_C1_ASM", "TYPE_C2_ASM"):
+        bounds = STEP_BOUNDS[port]
+        y = (bounds[1]+bounds[4])/2+9.47
+        if y+plug_width/2+.5 > 37-3.4 or y-plug_width/2-.5 < -23+3.4:
+            issues.append(f"{port}: plug approaches the display bridge")
+    # Each board connector faces the floor. Check its own mated height,
+    # including a provisional straight exit before any cable bend.
+    headers = [part for part in remote()[2] if housing(part)]
+    gaps = {part.ref: p["rear_h"]-p["floor_th"]-seat-PCB_THICKNESS-header_geometry(part).escape_mm
+            for part in headers}
+    if len(gaps) != 14:
+        issues.append("Recheck carrier connector inventory")
+    for ref, gap in gaps.items():
+        if gap < PLAN_MARGIN:
+            issues.append(f"{ref} wire exit approaches the rear floor")
+    return issues, gaps
 
 
 @dataclass(frozen=True)
@@ -172,7 +309,7 @@ def study(width, height):
     p, raw = scad_parameters()
     polygon = [(x*p["W"]/318, y*p["H"]/206) for x, y in raw]
     board = Zone("Carrier", *BOARD_CENTER, width, height)
-    display = Zone("Display", 0, p["screen_y"], 106.1, 67.8)
+    display = Zone("Display", 0, p["screen_y"]+.122, 106.1, 68.262)
     obstacles = [Zone("1S4P pack", 0, -61, 84, 42),
                  Zone("Left stick", -p["stick_x"], p["stick_y"], 40, 40),
                  Zone("Right stick", p["stick_x"], p["stick_y"], 40, 40),
@@ -196,12 +333,13 @@ def study(width, height):
     power_gap = distance_to_box(0, p["power_y"], board.box()) - p["power_d"]/2
     if power_gap < PLAN_MARGIN:
         errors.append("Carrier approaches the power-key aperture")
-    if CARRIER_DEPTH[0] - DISPLAY_DEPTH < 3 or CARRIER_DEPTH[1] > p["rear_h"] - p["floor_th"]:
-        errors.append("Assumed display/carrier depth stack exceeds its clearance")
+    errors.extend(display_fit(p)[0])
     if not overlaps(board.box(), display.box()):
         errors.append("Carrier no longer overlaps the intended display stack")
     from module_power_review import power_envelopes
     source = SCAD.read_text(encoding="utf-8-sig")
+    if "block(0,3,100,75,rear_h-39.8,19.6," not in source or "display_reference();" not in source:
+        errors.append("Update carrier depth and the STEP placement study")
     power = power_envelopes(source)
     zones = [board, display, *obstacles, *(z for key,z in power.items() if key != "battery")]
     errors.extend(assembly_issues(p, polygon, zones, source))
@@ -263,7 +401,7 @@ def preview(result):
     for side in (-1, 1):
         sx, sy = pt(side*p["strap_x"]-6, p["pack_y"]+th/2)
         items.append(f'<rect x="{sx}" y="{sy}" width="12" height="{th}" fill="#9bb5cc" opacity=".48"/>')
-        for hx, hy in [(58,-23), (58,34), (p["ear_x"],p["pack_y"]-p["ear_y"]),
+        for hx, hy in [(58,-23), (58,37), (p["ear_x"],p["pack_y"]-p["ear_y"]),
                        (p["ear_x"],p["pack_y"]+p["ear_y"])]:
             cx, cy = pt(side*hx, hy)
             items.append(f'<circle cx="{cx}" cy="{cy}" r="1.6" fill="#ffba72"/>')
@@ -273,8 +411,8 @@ def preview(result):
     items += [rect(board, "#167e66", "#77e4bd"),
               f'<circle cx="{px}" cy="{py}" r="{p["power_d"]/2}" fill="#a7433d" stroke="#ef9d88" stroke-width="0.7"/>',
               f'<text x="{px}" y="{py}" class="zone">Power</text>',
-              '<text x="10" y="245" class="note">Green overlaps the display in plan. Proposed carrier depth 15–34.6 mm.</text>',
-              '<text x="10" y="252" class="note">Blue display depth 0–10 mm assumed. Verify flex, mounts and connector access.</text>',
+              '<text x="10" y="245" class="note">Green carrier at depth 30 mm. Rear wiring allowance extends to 58.1 mm.</text>',
+              '<text x="10" y="252" class="note">Blue display per Waveshare STEP, 16.9 mm deep. Verify cable and antenna access.</text>',
               f'<text x="10" y="259" class="note">Power aperture gap {gap:.1f} mm. Pack and radio blocks are provisional.</text>',
               '<text x="10" y="266" class="note">Cyan dashes show assumed coax corridors. Connector positions are unknown.</text>',
               '<text x="10" y="273" class="note">Amber dashes mark the split option. Circles show lid posts. Outer offset omitted.</text>', '</svg>']
@@ -347,7 +485,7 @@ def verify_meshes(folder, p):
     front = closed_mesh(folder / "Front_Panel_R6_4.stl", 26)
     rear = closed_mesh(folder / "Rear_Shell_R6_4.stl", 7)
     parts = {}
-    for name, count in (("bezel", 5), ("support", 8), ("tray", 4), ("join_bar", 4),
+    for name, count in (("bezel", 5), ("support", 8), ("bridge", 2), ("tray", 4), ("join_bar", 4),
                         ("front_left", 10), ("front_centre", 10), ("front_right", 14),
                         ("rear_left", 3), ("rear_centre", 9), ("rear_right", 3)):
         parts[name] = closed_mesh(folder / f"{name}.stl", count)
@@ -367,6 +505,16 @@ def verify_meshes(folder, p):
                     raise ValueError(f"{name}: unexpected edge at direction {dx}, {dy}")
 
     aperture(parts["bezel"], "Viewing window", 0, p["screen_y"], 100, 62)
+    aperture(parts["bridge"], "Waveshare M2.5", 0, 0, 2.9, 2.9)
+    aperture(parts["bridge"], "Bridge bolt", 9, 0, 3.4, 3.4)
+    # Check printed landing heights, not just hole pitch. Both parts
+    # print rear face down, then stack between the face and the carrier.
+    for part, height in (("bridge", 16.5), ("support", CARRIER_SEAT-16.5)):
+        zs = [v[2] for t in parts[part] for v in t]
+        if abs(min(zs)) > .001 or abs(max(zs)-height) > .001:
+            raise ValueError(f"{part}: incorrect seating height")
+    boss_land = [t for t in parts["bridge"] if all(abs(v[2]-4)<.001 for v in t)]
+    aperture(boss_land, "Factory boss landing at depth 12.5", 0, 0, 2.9, 2.9)
     for face in (front, parts["front_centre"]):
         aperture(face, "Display", 0, p["screen_y"], p["screen_w"], p["screen_h"])
         aperture(face, "Power", 0, p["power_y"], p["power_d"], p["power_d"])
@@ -392,7 +540,7 @@ def verify_meshes(folder, p):
                 if not blocked(bottom, side*x, y):
                     raise ValueError("Missing pilot floor")
         for mesh in (front, parts["front_centre"], parts["bezel"], parts["support"]):
-            for y in (-23, 34):
+            for y in (-23, 37):
                 aperture(mesh, "Bezel bolt", side*58, y, 3.4, 3.4)
         for y in (-31, 37):
             aperture(parts["support"], "Carrier pilot", side*46.5, y, 2.5, 2.5)
@@ -430,7 +578,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write-preview", action="store_true")
     parser.add_argument("--mesh-dir", type=Path, help="Inspect OpenSCAD ASCII STL exports")
+    parser.add_argument("--waveshare-step", type=Path, help="Re-extract the original touch STEP with OCP 8")
     args = parser.parse_args()
+    if args.waveshare_step:
+        verify_step(args.waveshare_step)
     _, size, _, _ = remote()
     result = study(*size)
     if result[0]:
@@ -443,7 +594,9 @@ def main():
     elif not target.exists() or target.read_text(encoding="utf-8") != preview(result):
         raise SystemExit("Stale placement preview; run with --write-preview")
     print(f"PASS: {size[0]} x {size[1]} mm nominal placement; power aperture gap {result[4]:.1f} mm")
-    print("LIMIT: display stacking, module envelopes and depth are assumptions; fit is unverified")
+    _, gaps = display_fit(result[-1])
+    print(f"PASS: {len(gaps)} Remote headers, minimum rear gap {min(gaps.values()):.1f} mm after trial wire exit")
+    print("LIMIT: STEP is a vendor reference. Actual parts, fasteners, wiring, bends and RF fit remain open.")
 
 
 if __name__ == "__main__":

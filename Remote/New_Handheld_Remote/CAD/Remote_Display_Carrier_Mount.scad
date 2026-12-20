@@ -4,8 +4,8 @@
 
 // Four shared bezel/panel/support bolts sit outside the 108 x 72 panel window.
 module display_anchor_cuts(front_th=3.5) {
-    for (x=[-58,58], y=[-23,34])
-        translate([x,y,-15.1]) cylinder(d=3.4,h=front_th+17.2,$fn=56);
+    for (x=[-58,58], y=[-23,37])
+        translate([x,y,-30.1]) cylinder(d=3.4,h=front_th+32.2,$fn=56);
 }
 
 // Rounded prism specified by its center in plan and bottom Z.
@@ -33,26 +33,50 @@ module _display_bezel(front_th) {
     }
 }
 
-// Mirror this half across X=0. The open waist leaves a side cable passage.
-// Z=-15 seats the carrier. Z=-10.45 is the display rear pad plane.
+// Four identical bridges sit on the manufacturer's M2.5 seats at depth
+// 12.5. The outer column bears on the panel, away from the glass.
+// Local origin: centre of the factory screw on the bridge's rear face.
+module display_bridge_print() {
+    difference() {
+        union() {
+            _display_pad(4.5,0,0,15.8,6.8,4,1.8);
+            _display_pad(9,0,3.8,6.8,6.8,12.7,1.4);
+        }
+        translate([0,0,-0.1]) cylinder(d=2.9,h=4.2,$fn=48);
+        translate([9,0,-0.1]) cylinder(d=3.4,h=16.7,$fn=56);
+    }
+}
+
+// Model the 2023-12-13 Waveshare STEP in the display frame. The module
+// features are separate bounds, not a solid block filling the plug passages.
+module display_reference() {
+    color("#408589") translate([0,7,-0.95]) cube([106.1,67.8,1.9],center=true);
+    color("#3f494f") translate([-0.05,7.065,-4.4]) cube([105.42,67.07,5],center=true);
+    color("#107867") translate([0,7,-7.7]) cube([106.02,68.02,1.6],center=true);
+    color("#d6aa59") for(x=[-49,49],y=[-23,37])
+        translate([x,y,-12.5]) cylinder(d=5.5,h=4,$fn=48);
+    color("#d9e3eb") for(row=[[8.064,52.805],[28.034,52.934]])
+        translate([row[1]-7.71,row[0]-4.79,-11.8]) cube([7.71,9.58,3.3]);
+    color("#d4dfe3") for(row=[[3.732,10],[20.6,8],[14.6,6],[-2.983,6]])
+        translate([-52.473,row[0],-16.9]) cube([5,row[1],8.4]);
+    color("#aaaeb8") translate([-36.855,23.514,-10.35]) cube([16.1,15.003,1.85]);
+    color("#252f40") translate([14.823,15.474,-11.6]) cube([18,25.5,3.1]);
+    color("#efe7cc") translate([-51.532,-12.18,-13.5]) cube([8.633,8.179,5]);
+}
+
+// The carrier sits at depth 30. A removable frame leaves access to all
+// four factory screws after removing the PCB and the four long bolts.
 module _display_side() {
     // Outboard spine and the two standoff wings, printed flat on the bed.
-    _display_pad(57.75,6,-15,8.5,76,4.55,2);
+    _display_pad(57.75,6,-30,8.5,76,4.55,2);
     for (y=[-31,37])
         hull() {
             // Taper to a 6 mm land at the pilot to leave space for TP1.
-            translate([46.5,y,-15]) cylinder(r=3,h=4.55,$fn=56);
-            translate([58,y,-15]) cylinder(r=4,h=4.55,$fn=56);
+            translate([46.5,y,-30]) cylinder(r=3,h=4.55,$fn=56);
+            translate([58,y,-30]) cylinder(r=4,h=4.55,$fn=56);
         }
-    // Lower display pad lies beyond the carrier edge. Keep its center open
-    // for the display flex and the lower USB service path.
-    _display_pad(53.5,-27,-15,6.2,8,4.55,0.8);
-    // Fixed-height columns take the clamp force between panel and support.
-    for (y=[-23,34])
-        _display_pad(57.75,y,-11,8.5,10,11,1.4);
-    // Short end fences constrain the display without enclosing either edge.
-    _display_pad(54.5,-28.7,-11,8,2.8,11,0.6);
-    _display_pad(54.5,42.65,-11,8,2.7,11,0.6);
+    for (y=[-23,37])
+        _display_pad(58,y,-26,7.6,7.6,9.5,1.4);
 }
 
 // The four pilot holes follow the Remote KiCad carrier's 93 x 68 pattern.
@@ -62,18 +86,41 @@ module _display_support() {
         union() {
             _display_side();
             mirror([1,0,0]) _display_side();
-            _display_pad(0,42.65,-15,117,2.7,4.55,0.8);
+            _display_pad(0,42.65,-30,117,2.7,4.55,0.8);
         }
         display_anchor_cuts();
         for (x=[-46.5,46.5], y=[-31,37])
-            translate([x,y,-15.1]) cylinder(d=2.5,h=5,$fn=48);
+            translate([x,y,-30.1]) cylinder(d=2.5,h=5,$fn=48);
     }
 }
 
-// Place both detachable parts, leaving all fasteners, pads and electronics separate.
+// The same bridge reaches the left pair of bosses when turned 180 degrees.
+module _display_bridges() {
+    color("#66bdc2") for(s=[-1,1],y=[-23,37])
+        translate([s*49,y,-16.5]) scale([s,1,1]) display_bridge_print();
+}
+
+// Keep fasteners, compliant pads and electronics separate from print solids.
 module display_mount(front_th=3.5) {
     color("#364956") _display_bezel(front_th);
+    _display_bridges();
     color("#dd9c47") _display_support();
+}
+
+// Rear view. Only the exploded preview separates the parts. The last plate
+// shows the bare logic carrier outline and its four clearance holes.
+module display_stack_preview(front_th=3.5) {
+    rotate([0,180,0]) {
+        color("#364956") translate([0,0,26]) _display_bezel(front_th);
+        display_reference();
+        translate([0,0,-25]) _display_bridges();
+        color("#dd9c47") translate([0,0,-48]) _display_support();
+        color("#225877") translate([0,0,-117]) difference(){
+            translate([0,3,-0.8]) cube([100,75,1.6],center=true);
+            for(x=[-46.5,46.5],y=[-31,37])
+                translate([x,y,-2]) cylinder(d=3.2,h=3,$fn=48);
+        }
+    }
 }
 
 // Lay the outer face on the bed, preserving all hole locations by symmetry.
@@ -83,10 +130,11 @@ module display_bezel_print(front_th=3.5) {
 
 // Lay the carrier seats on the bed so the columns build upward.
 module display_support_print() {
-    translate([0,0,15]) _display_support();
+    translate([0,0,30]) _display_support();
 }
 
 part="bezel";
 if (part=="bezel") display_bezel_print();
 else if (part=="support") display_support_print();
-else assert(false,"Choose bezel or support");
+else if (part=="bridge") display_bridge_print();
+else assert(false,"Choose bezel, support or bridge");

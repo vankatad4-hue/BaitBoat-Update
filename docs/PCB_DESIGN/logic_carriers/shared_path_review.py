@@ -2,7 +2,8 @@
 
 Run with KiCad Python for actual routed paths. The trace-only shortest-path
 model ignores the GND pour, parallel current sharing, contacts and module copper.
-It is a routing diagnostic, not a circuit solution or thermal qualification.
+The separate J9 study adds trial external losses to the DevKit paths.
+These are routing diagnostics, not circuit solutions or thermal qualification.
 """
 import argparse
 from collections import defaultdict
@@ -12,7 +13,9 @@ import math
 from pathlib import Path
 import unittest
 
-from power_budget import BOAT, REMOTE, EFFICIENCY, trace_resistance
+from power_budget import (BOAT, REMOTE, COPPER_RESISTIVITY, COPPER_TEMP_COEFFICIENT,
+                          BREAKER_STRESS_V, EFFICIENCY, HEADROOM, TPS259474_OHM, switch_window,
+                          tps259474_window, trace_resistance)
 
 HERE = Path(__file__).resolve().parent
 COPPER_UM = 35.0
@@ -20,7 +23,6 @@ TEMPERATURE_C = 60.0
 BOARD_MM = 1.6
 VIA_DRILL_MM = 0.4
 VIA_PLATING_UM = 25.0
-RHO = 1.724e-8
 
 # Each tuple identifies a source pin and the simultaneous load pins in amperes.
 # The DevKit ground is assigned to one pin to expose a possible shared return.
@@ -46,8 +48,92 @@ REMOTE_PATHS = (
 def via_resistance():
     """Estimate a full through-via barrel resistance at the assumed temperature."""
     area = math.pi * VIA_DRILL_MM * 1e-3 * VIA_PLATING_UM * 1e-6
-    rho = RHO * (1 + .00393 * (TEMPERATURE_C - 20))
+    rho = COPPER_RESISTIVITY * (1 + COPPER_TEMP_COEFFICIENT * (TEMPERATURE_C - 20))
     return rho * BOARD_MM * 1e-3 / area
+
+
+def j9_breaker_window(ilm_ohm=2100):
+    """Screen a distinct downstream TPS259474L against reserved load and source.
+
+    TI SLVSFC9C equation 5, ±10% above 1 A and a 1% setting resistor.
+    This is a timed breaker. Its trip setting cannot bound fault current.
+    """
+    rail = BOAT[0]
+    low, high = tps259474_window(ilm_ohm)
+    if low <= rail.amps * HEADROOM or rail.candidate_amps is None or high > rail.candidate_amps:
+        raise ValueError("J9 breaker window outside planning margins")
+    return low, high
+
+
+@dataclass(frozen=True)
+class J9Case:
+    """Voltage losses in V at the planning load, with a separate fixed allowance."""
+    name: str
+    switch_v: float
+    wiring_v: float
+    pcb_v: float
+    fixed_v: float
+
+    def drop(self, scale=1.0):
+        """Stress all simultaneous currents together without scaling fixed losses."""
+        if not math.isfinite(scale) or scale <= 0:
+            raise ValueError("Invalid J9 load scale")
+        return (self.switch_v + self.wiring_v + self.pcb_v) * scale + self.fixed_v
+
+
+def j9_cases(feed_v, return_v, wire_mm=100, shared_mohm=40, branch_mohm=20):
+    """Use the routed J1.21 and J1.22 drops to isolate two design changes.
+
+    A 22 AWG equivalent round trip covers both tails. The shared contact
+    allowance covers both poles of J9 and the service pair. Only the DevKit
+    current crosses the second allowance for JP1 and socket connections.
+    """
+    if any(not math.isfinite(x) or x <= 0 for x in (feed_v, return_v, wire_mm, shared_mohm, branch_mohm)):
+        raise ValueError("J9 requires positive path, wire and contact assumptions")
+    rail = BOAT[0]
+    _, sources, loads, links = BOAT_PATHS[0]
+    if (rail.feed != "J9.1" or rail.ground != "J9.2" or rail.volts != 5
+            or sources != (rail.feed,) or links != (("JP1.1", "JP1.2"),)
+            or not math.isclose(sum(a for _, a in loads), rail.amps)):
+        raise ValueError("Review J9 feed, loads and isolation before projecting margins")
+    devkit = dict(loads)["J1.21"]
+    rho = COPPER_RESISTIVITY * (1 + COPPER_TEMP_COEFFICIENT * (TEMPERATURE_C - 20))
+    wire_ohm = rho * 2 * wire_mm * 1e-3 / (.326e-6)
+    wiring = rail.amps * (wire_ohm + shared_mohm / 1000) + devkit * branch_mohm / 1000
+    # Layout targets only. Retain the isolation link on a dedicated branch
+    # from J9.1 and keep the original return estimate for the first test.
+    short_v = devkit * (trace_resistance(1.50, 90, COPPER_UM, TEMPERATURE_C) + 2 * via_resistance())
+    # Also screen a wider pair with the full simultaneous logic current on
+    # its common return. Neither study alters the routed PCB or the GND plane.
+    all_logic = sum(r.amps for r in BOAT)
+    pair_v = (devkit + all_logic) * (trace_resistance(2, 90, COPPER_UM, TEMPERATURE_C) + 2 * via_resistance())
+    # 45 mOhm is characterized at 3 A. Add a separate 17 mV sensitivity
+    # allowance for the low-load ideal-diode regime, not a specified bound.
+    breaker_v = rail.amps * TPS259474_OHM
+    return (J9Case("TPS2553-1, routed", rail.amps * .135, wiring, feed_v + return_v, 0),
+            J9Case("TPS259474L, routed", breaker_v, wiring, feed_v + return_v, BREAKER_STRESS_V),
+            J9Case("TPS259474L, short study", breaker_v, wiring, short_v + return_v, BREAKER_STRESS_V),
+            J9Case("TPS259474L, wide pair study", breaker_v, wiring, pair_v, BREAKER_STRESS_V))
+
+
+def report_j9(drops):
+    """Show positive and negative margins without claiming a safe input range."""
+    rail = BOAT[0]
+    # Alternate TSR 2-2450 sensitivity: set, line, load and 35 K drift.
+    spread = rail.volts * (.02 + .005 + .01 + .0002 * 35)
+    print("\nJ9 HOLD: external protection options, no physical acceptance")
+    for label, (lo, hi) in (("TPS2553-1", switch_window(rail)), ("TPS259474L", j9_breaker_window())):
+        print(f"  {label} {lo:.4f}-{hi:.4f} A, above reserved load by "
+              f"{(lo-rail.amps*HEADROOM)*1000:.1f} mA at low trip")
+    print(f"  TSR 2-2450 static study {rail.volts-spread:.3f}-{rail.volts+spread:.3f} V, "
+          "4.75 V pin target is illustrative only")
+    for case in j9_cases(drops["J1.21"], drops["J1.22"]):
+        print(f"  {case.name}: protection {(case.switch_v+case.fixed_v)*1000:.1f} mV, "
+              f"wire + contacts {case.wiring_v*1000:.1f} mV, PCB {case.pcb_v*1000:.1f} mV, "
+              f"pin {rail.volts-case.drop():.3f} V nominal, "
+              f"{rail.volts-case.drop(HEADROOM):.3f} V nominal with reserve, "
+              f"{rail.volts-spread-case.drop(HEADROOM):.3f} V low source with reserve, "
+              f"needs {4.75+case.drop(HEADROOM):.3f} V at source for target with reserve")
 
 
 def thermal_rise(watts, resistance_k_per_w):
@@ -233,6 +319,7 @@ def review_board(key, plans):
     board = pcb.LoadBoard(str(path))
     pin_nets = {f"{fp.GetReference()}.{pad.GetNumber()}": pad.GetNetname().lstrip("/")
                 for fp in board.GetFootprints() for pad in fp.Pads()}
+    pin_drops = {}
     for name, sources, loads, ties in plans:
         # Include only nets belonging to the source, loads and explicit jumper.
         nets = {pin_nets[p] for p in sources + tuple(p for p, _ in loads)}
@@ -241,12 +328,15 @@ def review_board(key, plans):
         drops, current = graph.paths([pins[p] for p in sources], [(pins[p], a) for p, a in loads])
         print(f"  {name}")
         for (pin, amps), drop in zip(loads, drops):
+            pin_drops[pin] = drop
             print(f"    {pin}: {amps:.3f} A, assigned path drop {drop*1000:.1f} mV")
         ranked = sorted(current, key=lambda e: graph.edges[e][0]*current[e]**2, reverse=True)
         for e in ranked[:3]:
             resistance, label = graph.edges[e]
             if resistance:
                 print(f"    shared loss {resistance*current[e]**2*1000:.2f} mW at {current[e]:.3f} A, {label}")
+    if key == "boat":
+        report_j9(pin_drops)
 
 
 def report_thermal():
@@ -266,6 +356,44 @@ def report_thermal():
 
 class ModelTests(unittest.TestCase):
     """Check shared-edge accounting, geometry and thermal arithmetic."""
+    def test_j9_breaker(self):
+        """Check adverse setting corners against the budget and converter."""
+        low, high = j9_breaker_window()
+        self.assertAlmostEqual(low, 1.41471, places=5)
+        self.assertAlmostEqual(high, 1.76402, places=5)
+        self.assertGreater(low - BOAT[0].amps * HEADROOM, .15)
+        self.assertLess(high, BOAT[0].candidate_amps)
+        for value in (0, math.nan, 1600, 2400):
+            with self.assertRaises(ValueError):
+                j9_breaker_window(value)
+
+    def test_j9_layout_comparison(self):
+        """Use rounded historical drops as a fixture independent of KiCad."""
+        old, revised, short, pair = j9_cases(.1484, .0599)
+        self.assertAlmostEqual(5 - old.drop(), 4.589, places=3)
+        self.assertAlmostEqual(old.drop() - revised.drop(), .07345)
+        self.assertAlmostEqual(5 - short.drop(), 4.783, places=3)
+        self.assertGreater(5 - pair.drop(HEADROOM), 4.75)
+        self.assertLess(4.79 - pair.drop(HEADROOM), 4.75)
+        self.assertAlmostEqual(pair.drop(HEADROOM) - pair.fixed_v,
+                               (pair.drop() - pair.fixed_v) * HEADROOM)
+
+    def test_j9_contact_currents(self):
+        """The harness sees the whole rail, but JP1 sees only the DevKit."""
+        def loss(**options):
+            """Evaluate one fixture with a changed external path."""
+            return j9_cases(.1484, .0599, **options)[0].wiring_v
+        self.assertAlmostEqual(loss(shared_mohm=50) - loss(), .01005)
+        self.assertAlmostEqual(loss(branch_mohm=30) - loss(), .00750)
+        self.assertAlmostEqual(loss(wire_mm=200) - loss(), .01230, places=5)
+        for options in (dict(wire_mm=-1), dict(shared_mohm=math.inf), dict(branch_mohm=0)):
+            with self.assertRaises(ValueError):
+                loss(**options)
+        with self.assertRaises(ValueError):
+            j9_cases(math.nan, .0599)
+        with self.assertRaises(ValueError):
+            j9_cases(.1484, .0599)[0].drop(-.1)
+
     def test_shared_path(self):
         g = RouteGraph()
         g.add(0, 1, .1, "shared")

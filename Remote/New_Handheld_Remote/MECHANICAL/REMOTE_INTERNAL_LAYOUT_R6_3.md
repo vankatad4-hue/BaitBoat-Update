@@ -2,38 +2,46 @@
 
 ## Detachable display mount for the R6.4 layout
 
-The [bezel and rear support](../CAD/Remote_Display_Carrier_Mount.scad) are separate fit-study parts. The front opening is larger than the touch module. A stepped bezel provides a front lip and a removable U-shaped support locates the module from behind. Four corner lands on this support carry the logic PCB. No holes are assumed in the display itself.
+Use the [standard Waveshare ESP32-S3-Touch-LCD-4.3, SKU 25948](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3) and its [manufacturer STEP archive](https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4.3/ESP32-S3-Touch-LCD-4in3_3D_Drawing.zip). The drawing is dated 2023-12-13. Compare it to the purchased revision before relying on a connector location. The other screen variants have different hardware.
 
-The [Waveshare standard 4.3-inch touch board](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3) measures 106.1 × 67.8 mm in plan. Use the touch version only. The 10 mm installed depth, glass edge, usable window, contact lands and port clearance are assumptions pending inspection. The [carrier model](../../../docs/PCB_DESIGN/logic_carriers/carrier_model.py) and [KiCad layout](../../../docs/PCB_DESIGN/logic_carriers/remote/Remote_Logic_Carrier.kicad_pcb) define the provisional PCB and its four M3 holes.
+**The earlier 15 mm carrier seat overlaps the four-pin header by 1.9 mm.** The [revised mount](../CAD/Remote_Display_Carrier_Mount.scad) uses four identical bridges bolted to the factory display bosses and a separate U-shaped frame with the carrier at 30 mm. Use the complete set of parts, including the updated face and bezel. Earlier top anchors at Y +34 do not align.
 
-All coordinates below are in millimetres, viewed from the front. The standalone mount uses Z = 0 at the **inner face of the front panel**. Positive Z points toward the operator. Translate this datum to the panel's installed position in the main shell.
+Dimensions below are in millimetres, viewed from the front. X increases right and Y increases up. Depth increases toward the rear from the inside face of the panel. Convert model points as X = STEP X − 0.05, Y = STEP Y + 9.47 and depth = 4.8 − STEP Z. The main enclosure's rear-floor Z is 66.5 minus depth. The SCAD display mock shows selected feature envelopes for inspection.
 
-| Interface | Nominal geometry | Fit check |
+| Interface | Geometry | Check |
 |---|---|---|
-| Window and bezel | Center (0, 7). The 107.2 × 71.2 insert enters the 108 × 72 panel opening. The clear aperture grows from 100 × 62 to about 105 × 67. | 0.4 clearance per straight side. The lip overlaps the assumed display outline by 3.05 on each side and 2.9 at top and bottom. Verify the visible image and edge touch response. |
-| Glass and rear lands | Display occupies Z −10 to 0. Bezel contact plane +0.35. Support pads at −10.45. | Allow 0.35 front and 0.45 rear for compliant nonconductive pads at installed thickness. Check that they bear only on approved surfaces, clear of components, antenna, flex and glass edges. |
-| Detachable anchors | Four Ø3.4 through holes at X ±58 and Y −23, +34. The columns span the 15 mm from the panel to the PCB seats. | Use separate M3 through bolts with washers and rear nuts. The nominal grip is 20.5 before hardware. Check thread engagement, tool access and RF clearance. The columns must carry the clamp load. |
-| Carrier supports | PCB center (0, 3), outline 100 × 75. Mounting centers X ±46.5 and Y −31, +37 give a 93 × 68 pitch. The Ø2.5 printed pilots lie under the Ø3.2 board holes. | Fit-test M3 pilot preparation in the chosen material. A 5 mm under-head screw through a 1.6 mm board projects 3.4 into a 4.55 mm land. Check actual stack and stop short of the display side. No thread strength is assumed. |
-| Installed stack | PCB base at −15 with populated envelope to −34.6, leaving nominally 5 between PCB and display outside the lands. | Check solder tails, insulation and fastener heads. The nearest numbered reverse-side pad bounding box in the current layout is TP1, about 1.14 from the projected support contact. This excludes solder, tolerances and hardware. |
-| Enclosure and service | Combined X ±62 and Y −35 to +44. Power hole starts at Y +46. A cradle edge at Y −37.5 leaves 2.5 below the support. | The lower center stays open over X ±40. Side posts leave a window between Y −18 and +29 from the panel to the 10.45-deep spine. Verify both USB ports, plug shell, strain relief, SD access and cable bend before choosing a service route. |
+| Display | Manufacturer's nominal touch outline 106.1 × 67.8. STEP assembly bounds 106.1 × 68.2613 × 16.9 including protrusions. | The 108 × 72 face window at (0, 7) clears the modeled outline. The separate 107.2 × 71.2 bezel step has 0.4 per edge and a 100 × 62 clear opening. Verify edge touch and the visible image. |
+| Display bosses | Four SMTSO-M2_5-4ET seats at X ±49, Y −23 and +37, depth 12.5. | Fit four bridges through Ø2.9 holes. Each flange occupies depths 12.5–16.5. Verify the actual thread and usable engagement before choosing screw lengths. The 0.35 space ahead of the glass is provisional. No hard clamp on glass or components. |
+| Face and frame | Four Ø3.4 anchors at X ±58, Y −23 and +37. The outer column and frame bear on one another. | M3 through bolts with nominal grip 35.5 before washers and nuts. Check the upper corner clearances. The frame runs from depth 16.5 to 30. Screw heads on the inner bosses must clear the frame. |
+| [Logic carrier](../../../docs/PCB_DESIGN/logic_carriers/remote/Remote_Logic_Carrier.kicad_pcb) | 100 × 75 PCB at (0, 3), thickness 1.6. Four Ø3.2 holes at X ±46.5, Y −31 and +37 over Ø2.5 printed pilots. | Test M3 pilot preparation in the chosen material. A 5 mm screw through the board projects 3.4 into a 4.55 land before hardware tolerances. The projected land is about 1.14 from TP1 before solder and fastener allowances. |
+| Rear wiring | 14 vertical JST positions, component face at depth 31.6. The tallest mated housings reach 48.1. | The trial straight 10 mm wire exit ends at 58.1. This leaves 5.4 to the floor at 63.5. Verify crimp tails, strain relief and actual bend radii. See the [pin schedule](../../../docs/PCB_DESIGN/logic_carriers/HARNESS.csv). |
+| Four-pin header | Left edge X −52.473 to −47.473, Y +3.732 to +13.732. Rear depth 16.9. | The 13.1 space to the carrier leaves 3.1 after a trial 10 plug and exit allowance. Check the exact plug, unlocking access and rear solder tails. Keep Remote J1 and J14 unplugged. |
+| USB-C | Right-side TYPE_C1 and TYPE_C2 near Y +8.064 and +28.034, envelope mid-depth 9.72. | A 10-wide straight overmold at the upper port leaves just 0.566 to the upper column at Y +33.6. A 12-wide one overlaps by 0.434. Verify the actual plug centre, seam bolt, fastener heads and turn to the lower-wall service opening. That opening is not a direct plug path. The model names do not identify the electrical port to power. |
+| SD and Wi-Fi | MicroSD socket at X −36.855 to −20.755, Y +23.514 to +38.517. U9 occupies X +14.823 to +32.823 and Y +15.474 to +40.974. | Check card ejection and removal with the lid open. Verify the antenna keep-out with the real PCB, cables and screen. The depth test cannot establish RF performance. |
 
-### Fit and removal sequence
+### Assembly and service
 
-1. With the module and power disconnected, dry-fit the bezel and support against the bare panel. Check hole alignment and confirm that all four posts seat independently of the display. Start with a dummy display block.
-2. Check the real board revision against the [manufacturer resources](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3/Resources-And-Documents). Confirm pad contact, glass height, Wi-Fi antenna region and service cable orientation. Change the lands or spacers if any component would carry pressure.
-3. Fit the front and rear pads, then secure the retainer evenly. Confirm the module stays located without bowing. Route and strain-relieve cables while the carrier is removed. Keep the unverified J1 harness unplugged.
-4. Fit the carrier with its connector side facing the rear shell. Verify access to every connector and check the gap to the battery cradle before closing the shell. Remove the carrier screws first to service the display without loosening the front anchors.
+1. Start with an unpowered mock-up. Face the bezel outward, check all anchors and keep pressure off the glass. Fit the short ends of the four bridges over the factory seats. Turn each left bridge 180° in its plane so the long column is outboard.
+2. Secure the display to the bridges first. Dry-fit the frame against the bridges with all four columns seated. Check the display cable, SD card and USB plug with the carrier removed. The [power review](../../../docs/PCB_DESIGN/logic_carriers/POWER_THERMAL_RF_REVIEW.md#standalone-remote-usb-c-source) describes a separate external source candidate. Its converter and isolator have no approved enclosure placement.
+3. Secure the face stack with the four through bolts. Then attach the logic carrier with the JST connectors facing the rear shell. Check the cradle gap, cable exit, tools and button travel before closing. For removal, isolate power, support the display and reverse the sequence.
 
-### Mesh checks
+### Reproduce the fit checks
 
-From the CAD directory, export `Remote_Display_Carrier_Mount.scad` with `part="bezel"` or `part="support"`. The bezel prints face down and the support prints with the four PCB lands down. The orientation preserves the X/Y hole pattern.
+The [geometry audit](../../../docs/PCB_DESIGN/logic_carriers/remote_stack_audit.py) uses the recorded STEP dimensions without external dependencies in CI. For a fresh extraction, unpack the manufacturer's archive outside the checkout. Use Python 3.11 with `cadquery-ocp-novtk==8.0.1.1.0` on its import path. From the repository root run
 
-| Print | Bounds X × Y × Z | Expected mesh |
+```text
+python -B docs/PCB_DESIGN/logic_carriers/remote_stack_audit.py --waveshare-step <path-to-esp32-s3-touch-lcd-4_3.stp> --mesh-dir <extracted-CAD-package>
+```
+
+The STEP SHA-256 is `d535d0e3b561c8f3d45a39f51eb2f1210d5e1d4875d104c339eb33e190a161c2`. The reader checks the transformed assembly, sockets, module, battery connector, four boss seats and the bounds of 691 other component instances against the four bridge flanges. It rejects a different STEP revision for review. These are geometric checks on the manufacturer's reference, with no manufactured tolerances, flex deformation, electrical validation or waterproofing claim.
+
+| Print | Bounds X × Y × height | Quantity |
 |---|---|---|
-| Bezel | 124 × 74 × 5.15 | One closed surface with five openings, including the display aperture |
-| Support | 124 × 79 × 15 | One closed surface with eight openings, four through bolts and four carrier pilots |
+| Bezel | 124 × 74 × 5.15 | 1, outer face down |
+| Bridge | 15.8 × 6.8 × 16.5 | 4, rear bearing face down |
+| Carrier support | 124 × 79 × 13.5 | 1, PCB seats down |
 
-Check all centers and rim samples against the coordinates above. The open lower cable path must remain unobstructed. STL continuity and nominal CAD clearances do not validate print accuracy, display retention, protection against water, wiring or thermal performance.
+The packaged exploded rear view separates the parts for clarity. Blue is the bare carrier outline, amber is the support frame, turquoise marks the four bridges and green is the simplified display module. Fasteners, wiring and pads are excluded.
 
 ## Historical R6.3 placement plan
 

@@ -7,9 +7,10 @@ import unittest
 from unittest.mock import patch
 
 from carrier_model import boat, remote
-from engineering_audit import adapter_target, audit_connections, contact_for, distance_to_box, housing, overlaps, shared_housings
+from engineering_audit import (adapter_target, audit_connections, contact_for, distance_to_box,
+                               header_geometry, housing, overlaps, shared_housings)
 from remote_stack_audit import SCAD, Zone, assembly_issues, blocked, check_bed, controls, study
-from review import CABLES, SERVICE_PAIRS, service_parts, tables
+from review import CABLES, SERVICE_PAIRS, carrier_flow, service_parts, signal_peers, tables
 
 
 def change(parts, ref, **changes):
@@ -162,9 +163,72 @@ class CarrierAuditTests(unittest.TestCase):
     def test_service_wire(self):
         """Check wire gauge and full insulation tolerance at the second crimp."""
         pair = SERVICE_PAIRS["BOAT-J9"]
-        for crimp in (contact_for("XHP-2"), replace(contact_for("VHR-2N"), od_mm=1.81)):
+        for crimp in (contact_for("XHP-2"), replace(contact_for("VHR-2N"), od_mm=1.81),
+                      replace(contact_for("VHR-2N"), od_mm=float("nan"))):
             with self.assertRaisesRegex(ValueError, "service wire"):
                 service_parts("BOAT-J9", pair, crimp, 2)
+
+    def test_jst_pad_positions_and_heights(self):
+        """Check all top-view cable positions and representative mated heights."""
+        expected = {"VHR": (3.96, 16.5), "XHP": (2.5, 9.8), "PHR": (2, 8), "ZHR": (1.5, 5.6)}
+        rows = {(r["Label both ends"], int(r["Pin"])): r
+                for r in csv.DictReader(io.StringIO(tables()["HARNESS.csv"])) if r["Label both ends"]}
+        for name, parts in (("BOAT", self.b), ("REMOTE", self.r)):
+            for part in parts:
+                if not housing(part):
+                    continue
+                shape = header_geometry(part)
+                pitch, height = expected[housing(part).split("-")[0]]
+                for pin in range(1, len(part.nets)+1):
+                    row = rows.pop((name+"-"+part.ref, pin))
+                    self.assertAlmostEqual(float(row["PCB top X mm"]), part.x+(pin-1)*pitch)
+                    self.assertEqual(float(row["PCB top Y mm"]), part.y)
+                    self.assertEqual(float(row["Mated height mm"]), height)
+                    self.assertEqual(float(row["Height with 10 mm wire exit mm"]), height+10)
+                with self.assertRaises(ValueError):
+                    shape.point(replace(part, angle=180), 1)
+                with self.assertRaises(ValueError):
+                    shape.point(part, len(part.nets)+1)
+        self.assertFalse(rows)
+
+    def test_signal_peers(self):
+        """Verify the two radio links, STOP and four resistive joystick paths end to end."""
+        boat_map = signal_peers("boat", self.b)
+        remote_map = signal_peers("remote", self.r)
+        self.assertEqual((len(boat_map), len(remote_map)), (26, 54))
+        self.assertEqual(boat_map["J3.3"], "J1.4")
+        self.assertEqual(boat_map["J8.3"], "J1.10")
+        for src, dst in (("J4.5", "J6.8"), ("J5.9", "J7.6"), ("J7.5", "J9.7"),
+                         ("J9.6", "J10.8"), ("J11.5", "J12.4"), ("J11.6", "J12.3")):
+            self.assertEqual((remote_map[src], remote_map[dst]), (dst, src))
+        for i, pin in enumerate(("J2.3", "J2.4", "J3.3", "J3.4"), 1):
+            self.assertEqual(remote_map[pin], f"J8.{4+i} via R{i} (1k)")
+
+    def test_peer_failures(self):
+        """Reject a missing receiver, duplicate sender, absent filter or unknown signal."""
+        bad = [p for p in self.r if p.ref != "J12"]
+        for parts in (bad, [*bad, next(p for p in self.r if p.ref == "J11")],
+                      change(self.r, "R1", dnp=True)):
+            with self.assertRaises(ValueError):
+                signal_peers("remote", parts)
+        with self.assertRaises(ValueError):
+            carrier_flow("REMOTE-J14", "UNKNOWN")
+
+    def test_flow_and_holds(self):
+        """Distinguish supply direction from logic levels and keep both display cables off."""
+        rows = {(r["Label both ends"], r["Pin"]): r
+                for r in csv.DictReader(io.StringIO(tables()["HARNESS.csv"])) if r["Label both ends"]}
+        self.assertEqual({label for (label, _), r in rows.items() if r["Mating status"] == "HOLD - unplugged"},
+                         {"REMOTE-J1", "REMOTE-J14"})
+        self.assertEqual(rows["REMOTE-J1", "1"]["Signal or power flow"], "Empty cavity")
+        self.assertEqual(rows["BOAT-J9", "1"]["Signal or power flow"], "Module to carrier")
+        self.assertEqual(rows["REMOTE-J14", "1"]["Signal or power flow"], "Carrier to module")
+        for label in ("BOAT-J8", "REMOTE-J12"):
+            self.assertIn("pad 3 unresolved", rows[label, "2"]["Endpoint target"])
+            self.assertEqual(rows[label, "3"]["Proposed domain"], "3.3 V logic target")
+            self.assertEqual(rows[label, "3"]["Signal or power flow"], "Carrier to module")
+            self.assertEqual(rows[label, "4"]["Signal or power flow"], "Module to carrier")
+        self.assertTrue(all(r["Signal or power flow"] and r["Proposed domain"] for r in rows.values()))
 
     def test_factory_lead_transitions(self):
         """Check the two six-wire leads and H7 against their distinct endpoints."""
@@ -183,6 +247,23 @@ class CarrierAuditTests(unittest.TestCase):
                          [f"Waveshare H7 pin {p} ({signal})" for p, signal in
                           enumerate(["I2C_VCC isolated", "GND", "D_SDA", "D_SCL"], 1)])
         self.assertTrue(all(r["Mating status"] == "HOLD - unplugged" for r in lcd))
+
+    def test_radio_endpoint_drawing_order(self):
+        """Check each cable against the reviewed module, including the two E22 wire orders."""
+        cables = {}
+        for row in csv.DictReader(io.StringIO(tables()["HARNESS.csv"])):
+            cables.setdefault(row["Label both ends"], []).append(row)
+        for cable in ("BOAT-J7", "REMOTE-J9"):
+            self.assertEqual([r["Endpoint target"].split()[3] for r in cables[cable]],
+                             ["2", "1", "5", "6", "7", "4", "3"])
+        for cable, controls in (("BOAT-J8", [1, 24, 20, 21]), ("REMOTE-J12", [20, 21, 24, 1])):
+            pins = cables[cable]
+            self.assertEqual(pins[1]["Evidence"], "Conflicting vendor drawings")
+            self.assertIn("pad 3 unresolved", pins[1]["Endpoint target"])
+            self.assertEqual([int(r["Endpoint target"].split()[-1]) for r in pins if r["Net"] != "GND"],
+                             [25, 22, 23, *controls])
+        self.assertEqual([r["Endpoint target"].split()[1] for r in cables["REMOTE-J10"]],
+                         ["JP2.5", "JP2.4", "JP2.6", "JP2.3", "JP1.2", "JP1.3", "JP1.4", "JP1.7"])
 
     def test_adafruit_headers(self):
         """Check all header positions, including reversed axes and SDA/SCL."""
@@ -310,6 +391,25 @@ class CarrierAuditTests(unittest.TestCase):
             check_bed(shape, "wing", border=6)
         with self.assertRaises(ValueError):
             check_bed([((-155, 0, 0), (155, 10, 0), (0, 5, 0))], "full panel")
+
+    def test_waveshare_depth(self):
+        """Reject the previous seat and a seat that exhausts the rear cable space."""
+        from remote_stack_audit import display_fit, scad_parameters
+        p, _ = scad_parameters()
+        errors, gaps = display_fit(p)
+        self.assertFalse(errors)
+        self.assertEqual(len(gaps), 14)
+        self.assertAlmostEqual(min(gaps.values()), 5.4)
+        self.assertTrue(any("Waveshare" in e for e in display_fit(p, seat=15)[0]))
+        self.assertTrue(any("rear floor" in e for e in display_fit(p, seat=36)[0]))
+
+    def test_display_plug_access(self):
+        """Expose upper USB-C overmold interference and inadequate header exit depth."""
+        from remote_stack_audit import display_fit, scad_parameters
+        p, _ = scad_parameters()
+        self.assertTrue(any("TYPE_C2" in e for e in display_fit(p, plug_width=12)[0]))
+        self.assertTrue(any("Waveshare" in e for e in display_fit(p, header_escape=14)[0]))
+        self.assertTrue(any("aperture" in e for e in display_fit({**p, "screen_h": 68})[0]))
 
     def test_mesh_probes(self):
         """Exercise face and lower-wall probes without requiring a local renderer."""

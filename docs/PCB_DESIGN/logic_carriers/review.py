@@ -13,7 +13,7 @@ from typing import NamedTuple
 import xml.etree.ElementTree as ET
 
 from carrier_model import boat, remote
-from engineering_audit import adapter_target, audit_connections, contact_for, housing
+from engineering_audit import adapter_target, audit_connections, contact_for, header_geometry, housing
 
 HERE = Path(__file__).resolve().parent
 BOARDS = (("boat", boat), ("remote", remote))
@@ -32,7 +32,7 @@ class CablePlan(NamedTuple):
 NRF = CablePlan("VHR-7N", "VH to radio header adapter",
                 "Check pin 1, 3V3_RF and CE default low. Leave IRQ unused.")
 E22 = CablePlan("VHR-8N", "VH to E22 breakout, no direct pad wiring",
-                "Confirm ground pads, logic levels and board-specific pins 5-8.")
+                "Resolve module pad 3 NC/GND conflict. Check logic levels and carrier pins 5-8.")
 KEYS = CablePlan("XHP-9", "Switch bank with shared return",
                  "Check individual closures to GND and isolate unused terminals.")
 CABLES = {
@@ -68,14 +68,14 @@ CABLES = {
                           "Verify 0x4A via ADDR to SDA locally, SJ1 open and A+ isolated."),
     "REMOTE-J9": NRF,
     "REMOTE-J10": CablePlan("PHR-8", "PH split to JP2 and JP1",
-                            "Verify 0x28 and JP4 pull-ups. Exclude JP1.5 and JP1.6."),
+                            "Verify 7-bit 0x28, JP4 pull-ups and JP5 link. Exclude JP1.5 (CS2) and JP1.6 (EEPROM CS1)."),
     "REMOTE-J11": CablePlan("XHP-10", "XH to selected bridge by label",
                             "Check 3.3 V input path, 0x48, crystal and GPIO0-3 access."),
     "REMOTE-J12": E22,
     "REMOTE-J13": CablePlan("VHR-4N", "Separate regulated feeds with common return",
-                            "Check rail separation, polarity and combined return current."),
-    "REMOTE-J14": CablePlan("VHR-2N", "VH to external 5 V USB-C source adapter",
-                            "Exclude display J5. Verify a single supply port, CC, current and USB isolation."),
+                            "Verify each rail and common return. Standalone USB-C study leaves J13.2 open."),
+    "REMOTE-J14": CablePlan("VHR-2N", "Original VH to USB-C proposal only",
+                            "Keep J14 unplugged. Exclude display J5. Standalone USB-C study omits J14."),
 }
 
 
@@ -114,9 +114,9 @@ SERVICE_CONTACTS = {
 def service_parts(label, pair, crimp, used):
     """Return carrier-tail and module-tail parts with unused cavities excluded."""
     socket, pin, awg, low, high = SERVICE_CONTACTS[pair.pitch_mm]
-    if crimp.awg != awg or crimp.od_mm - 0.05 < low or crimp.od_mm + 0.05 > high:
+    if crimp.awg != awg or not low <= crimp.od_mm - 0.05 <= crimp.od_mm + 0.05 <= high:
         raise ValueError(f"{label} service wire mismatch")
-    if used > pair.cavities or pair.cavities % pair.rows:
+    if not 0 < used <= pair.cavities or pair.rows not in (1, 2) or pair.cavities % pair.rows:
         raise ValueError(f"{label} invalid service cavity count")
     carrier, module = (pair.socket, socket), (pair.pin, pin)
     if label in SUPPLY_LEADS:
@@ -171,6 +171,65 @@ def cable_endpoint(label, net, target, evidence):
     return role, "Project role only"
 
 
+RAILS = {"5V_MAIN", "SYS_5V", "5V_E22", "3V3_LOGIC", "3V3_RF", "3V3_SENSOR"}
+
+
+def carrier_flow(label, net):
+    """Describe the intended direction at a carrier connection, pending measurement."""
+    incoming, outgoing = "Module to carrier", "Carrier to module"
+    if net == "GND":
+        return "Common return", "GND"
+    if net in RAILS:
+        if label == "REMOTE-J1":
+            return "Empty cavity", "3V3_LOGIC held"
+        return (incoming if label in SUPPLY_LEADS else outgoing), net
+    if net in ("I2C_SCL", "I2C_SDA"):
+        return "Shared bus", "3.3 V open-drain target"
+    if net.startswith(("JOY_", "ADC_")):
+        return (incoming if net.startswith("JOY_") else outgoing), "0 to 3V3_LOGIC target"
+    if net.startswith("KEY_"):
+        # A closure to ground is an input to the carrier, despite the bias current
+        # flowing in the opposite direction through an expander pull-up.
+        return (incoming if label in ("REMOTE-J4", "REMOTE-J5") else outgoing), "3V3_LOGIC active low"
+    if net in ("GNSS_RX", "GNSS_TX", "NRF_MISO", "NRF_MOSI", "NRF_SCK", "NRF_CSN", "NRF_CE",
+               "E22_RX", "E22_TX", "E22_AUX", "E22_NRST", "E22_M0", "E22_M1"):
+        # Transmit and receive are named at the controller, not the radio.
+        peripheral_drives = net in ("GNSS_RX", "NRF_MISO", "E22_RX", "E22_AUX")
+        host_end = label in ("BOAT-J1", "BOAT-J2", "REMOTE-J7", "REMOTE-J10", "REMOTE-J11")
+        return (incoming if peripheral_drives != host_end else outgoing), "3.3 V logic target"
+    raise ValueError(f"{label} lacks direction and logic review for {net}")
+
+
+def signal_peers(key, parts):
+    """Pair point-to-point signal pads, distinguishing copper from joystick filters."""
+    signals = {}
+    filters = {}
+    for part in parts:
+        if not re.fullmatch(r"J\d+", part.ref):
+            continue
+        for pin, net in enumerate(part.nets, 1):
+            if not net or net in RAILS or net in ("DEVKIT_EN", "DEVKIT_5V", "GND", "I2C_SCL", "I2C_SDA"):
+                continue
+            label = f"{key.upper()}-{part.ref}"
+            flow, _ = carrier_flow(label, net)
+            signal = net
+            if net.startswith(("JOY_", "ADC_")):
+                signal = net[-2:]
+                resistor = next((p for p in parts if p.kind == "R" and not p.dnp and
+                                  p.nets == ("JOY_"+signal, "ADC_"+signal) and p.value == "1k"), None)
+                if not resistor:
+                    raise ValueError(f"{signal} lacks its reviewed series filter")
+                filters[signal] = f" via {resistor.ref} (1k)"
+            signals.setdefault(signal, []).append((f"{part.ref}.{pin}", flow))
+    peers = {}
+    for signal, endpoints in signals.items():
+        if len(endpoints) != 2 or {flow for _, flow in endpoints} != {"Module to carrier", "Carrier to module"}:
+            raise ValueError(f"{key} {signal} requires exactly one sender and one receiver")
+        (a, _), (b, _) = endpoints
+        peers[a], peers[b] = b+filters.get(signal, ""), a+filters.get(signal, "")
+    return peers
+
+
 def csv_text(rows):
     """Produce stable, platform-independent CSV text."""
     stream = io.StringIO(newline="")
@@ -187,12 +246,15 @@ def tables():
                 "Candidate AWG", "Nominal insulation OD mm", "Carrier end",
                 "Module transition", "Mating status", "Check before mating",
                 "Service circuit both halves", "Service carrier tail housing", "Service carrier tail contact",
-                "Service module tail housing", "Service module tail contact", "Empty service cavities both halves"]]
+                "Service module tail housing", "Service module tail contact", "Empty service cavities both halves",
+                "Signal or power flow", "Proposed domain", "Signal peer on carrier",
+                "PCB top X mm", "PCB top Y mm", "Mated height mm", "Height with 10 mm wire exit mm"]]
     planned = set()
     carriers = []
     services = set()
     for key, factory in BOARDS:
         _, _, parts, _ = factory()
+        peers = signal_peers(key, parts)
         for part in sorted(parts, key=lambda a: a.ref):
             population = "DNP" if part.dnp else "PCB pad" if part.ref.startswith("TP") else "Fit candidate"
             mate = housing(part)
@@ -202,6 +264,7 @@ def tables():
             pair = SERVICE_PAIRS.get(label)
             service = [""] * 5
             if mate:
+                geometry = header_geometry(part)
                 if not plan or plan.housing != mate or label in planned:
                     raise ValueError(f"{label} needs a new module transition review for {mate}")
                 planned.add(label)
@@ -219,12 +282,16 @@ def tables():
                     target, evidence = adapter_target(key, part.ref, pin, net)
                     wire = [""] * 4
                     module = [""] * 3
+                    detail = [""] * 7
                     if plan:
                         target, evidence = cable_endpoint(label, net, target, evidence)
                         if bool(pair) != (evidence == "Project role only") or (pair and pin in held):
                             raise ValueError(f"{label}.{pin} needs service endpoint review")
-                        status = "HOLD - unplugged" if label == "REMOTE-J1" else "HOLD - unverified"
+                        status = "HOLD - unplugged" if label in ("REMOTE-J1", "REMOTE-J14") else "HOLD - unverified"
                         module = [plan.transition, status, plan.check]
+                        x, y = geometry.point(part, pin)
+                        detail = [*carrier_flow(label, net), peers.get(f"{part.ref}.{pin}", ""),
+                                  f"{x:.2f}", f"{y:.2f}", f"{geometry.height_mm:.1f}", f"{geometry.escape_mm:.1f}"]
                     if pin in held:
                         wire[-1] = "HOLD - leave empty pending H8 and supply verification"
                     elif crimp:
@@ -233,7 +300,7 @@ def tables():
                             # H8 also powers the external SDA/SCL pull-ups via H7.
                             wire[-1] = "Candidate - keep J1 unplugged pending H8 3V3 and backfeed checks"
                     harness.append([key, part.ref, part.value, pin, net or "NC", target, evidence, mate, label,
-                                    *wire, *module, pin if pair else "", *service])
+                                    *wire, *module, pin if pair else "", *service, *detail])
     if planned != CABLES.keys():
         raise ValueError(f"Missing carrier plugs for {sorted(CABLES.keys() - planned)}")
     if services != SERVICE_PAIRS.keys():

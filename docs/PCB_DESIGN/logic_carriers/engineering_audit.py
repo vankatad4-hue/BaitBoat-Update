@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 import re
+from typing import NamedTuple
 
 from carrier_model import boat, remote
 
@@ -24,7 +25,7 @@ HEAD_RADIUS = 3.0  # Assumed 6 mm screw head, without a washer.
 E22_TARGETS = {
     "5V_MAIN": ("E22 VCC pad 25", "Vendor pad"),
     "5V_E22": ("E22 VCC pad 25", "Vendor pad"),
-    "GND": ("E22 GND pads per vendor land pattern", "Vendor label"),
+    "GND": ("E22 breakout GND (pads 2/8/11/13/14/15/16/19/26, pad 3 unresolved)", "Conflicting vendor drawings"),
     "E22_TX": ("E22 RXD pad 22", "Vendor pad"),
     "E22_RX": ("E22 TXD pad 23", "Vendor pad"),
     "E22_NRST": ("E22 NRST pad 1", "Vendor pad"),
@@ -116,6 +117,36 @@ def housing(part):
         if n in sizes and part.footprint == expected:
             return mate
     raise ValueError(f"{part.ref} needs a renewed mating connector review")
+
+
+class HeaderGeometry(NamedTuple):
+    """Top-entry JST dimensions from the manufacturer drawings in the review guide."""
+    pitch_mm: float
+    height_mm: float
+
+    @property
+    def escape_mm(self):
+        """Allow a provisional 10 mm of straight wire above a mated housing."""
+        return self.height_mm + 10
+
+    def point(self, part, pin):
+        """Locate a pad in PCB top view, origin at the upper left and Y down."""
+        if part.angle != 0 or not 1 <= pin <= len(part.nets):
+            raise ValueError(f"{part.ref}.{pin} needs a renewed pin-position review")
+        return round(part.x+(pin-1)*self.pitch_mm, 3), part.y
+
+
+HEADER_GEOMETRY = {"VHR": HeaderGeometry(3.96, 16.5), "XHP": HeaderGeometry(2.5, 9.8),
+                   "PHR": HeaderGeometry(2.0, 8.0), "ZHR": HeaderGeometry(1.5, 5.6)}
+
+
+def header_geometry(part):
+    """Accept only the vertical single-row JST plugs and reviewed footprint pitch."""
+    family = housing(part).split("-")[0]
+    geometry = HEADER_GEOMETRY.get(family)
+    if not geometry or f"_P{geometry.pitch_mm:.2f}mm_" not in part.footprint:
+        raise ValueError(f"{part.ref} has no reviewed JST dimensions")
+    return geometry
 
 
 def shared_housings(boat_parts, remote_parts):
@@ -425,9 +456,25 @@ def audit_geometry(path, size, is_boat):
     footprints = {f.GetReference(): f for f in items}
     if len(footprints) != len(items):
         errors.append("Duplicate PCB footprint reference")
-    errors += audit_pcb_parts(footprints, (boat if is_boat else remote)()[2])
+    parts = (boat if is_boat else remote)()[2]
+    errors += audit_pcb_parts(footprints, parts)
     if errors:
         return [f"{path.name}: {error}" for error in errors]
+    # Checking nets alone misses a correctly numbered but rotated or relocated
+    # plug. Compare every schedule position with actual front-layer copper.
+    for part in parts:
+        if not housing(part):
+            continue
+        fp = footprints[part.ref]
+        if fp.IsFlipped():
+            errors.append(f"{part.ref}: header moved to the back face")
+        geometry = header_geometry(part)
+        for pad in fp.Pads():
+            pin = int(pad.GetNumber())
+            expected = geometry.point(part, pin)
+            actual = tuple(pcb.ToMM(v) for v in pad.GetPosition())
+            if math.dist(actual, expected) > .01:
+                errors.append(f"{part.ref}.{pin}: JST position differs from schedule")
     boxes = {}
     for ref, footprint in footprints.items():
         court = footprint.GetCourtyard(pcb.F_CrtYd)
